@@ -35,6 +35,8 @@ export const AI_FEATURES_PHASE_1 = [
   "cover_letter",
 ] as const;
 
+export type AiFeature = (typeof AI_FEATURES_PHASE_1)[number];
+
 const featureList = sql.raw(AI_FEATURES_PHASE_1.map((f) => `'${f}'`).join(", "));
 
 export const aiCalls = pgTable(

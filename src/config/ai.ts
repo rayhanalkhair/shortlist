@@ -1,0 +1,38 @@
+import type { AiFeature } from "@/lib/db/schema/ai-calls";
+
+/** Groq's free catalog changes; model ids live only here. */
+export const AI_MODELS = {
+  small: "openai/gpt-oss-20b",
+  large: "openai/gpt-oss-120b",
+} as const;
+
+export type ReasoningEffort = "low" | "medium" | "high";
+
+export interface FeatureConfig {
+  model: string;
+  maxOutputTokens: number;
+  reasoningEffort: ReasoningEffort;
+}
+
+/**
+ * Per-feature model and budget (spec §5.1). The prompt version is not here: each feature's
+ * `prompt.ts` owns `PROMPT_VERSION` and passes it with the call.
+ */
+export const AI_FEATURES: Record<AiFeature, FeatureConfig> = {
+  import: { model: AI_MODELS.large, maxOutputTokens: 2500, reasoningEffort: "low" },
+  parse_job: { model: AI_MODELS.small, maxOutputTokens: 1500, reasoningEffort: "low" },
+  fit: { model: AI_MODELS.small, maxOutputTokens: 1200, reasoningEffort: "low" },
+  tailor: { model: AI_MODELS.large, maxOutputTokens: 2000, reasoningEffort: "low" },
+  critic: { model: AI_MODELS.large, maxOutputTokens: 1500, reasoningEffort: "low" },
+  cover_letter: { model: AI_MODELS.large, maxOutputTokens: 1200, reasoningEffort: "low" },
+};
+
+/**
+ * Vercel function duration for pages and actions that call AI (spec: verify the Hobby limit).
+ * Next reads `export const maxDuration = 60` as a literal in each route segment file, so segments
+ * repeat the number; this constant keeps the provider timeout below it.
+ */
+export const AI_MAX_DURATION_SECONDS = 60;
+
+/** Abort the provider call before the platform kills the function. */
+export const AI_PROVIDER_TIMEOUT_MS = (AI_MAX_DURATION_SECONDS - 10) * 1000;

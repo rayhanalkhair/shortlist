@@ -14,6 +14,8 @@ export const env = createEnv({
     OWNER_EMAIL: z.email(),
     /** Unset → the fake AI provider is used (tests, previews, local runs without a key). */
     GROQ_API_KEY: z.string().min(1).optional(),
+    /** Force a provider. Tests and E2E set "fake"; unset picks by whether a key exists. */
+    AI_PROVIDER: z.enum(["groq", "fake"]).optional(),
   },
   client: {},
   experimental__runtimeEnv: {},
