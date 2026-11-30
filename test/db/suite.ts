@@ -1,0 +1,324 @@
+import { and, eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  aiCalls,
+  fitAssessments,
+  jobs,
+  resumeVersions,
+  skills,
+  user,
+} from "../../src/lib/db/schema/index.ts";
+import type { TestDbHandle } from "./harness.ts";
+
+/** Message of an error plus every `cause` below it (Drizzle wraps driver errors). */
+function errorText(err: unknown): string {
+  const parts: string[] = [];
+  let current: unknown = err;
+  while (current instanceof Error) {
+    parts.push(current.message);
+    current = current.cause;
+  }
+  return parts.join(" | ");
+}
+
+/** First row of an INSERT ... RETURNING, or a clear failure instead of a non-null assertion. */
+function firstId(rows: { id: string }[]): string {
+  const row = rows[0];
+  if (!row) throw new Error("insert returned no row");
+  return row.id;
+}
+
+/** `db.execute()` returns `{ rows }` on node-postgres and PGlite alike; normalise defensively. */
+function rowsOf(result: unknown): Record<string, unknown>[] {
+  if (Array.isArray(result)) return result as Record<string, unknown>[];
+  if (typeof result === "object" && result !== null && "rows" in result) {
+    return (result as { rows: Record<string, unknown>[] }).rows;
+  }
+  throw new Error("unexpected execute() result shape");
+}
+
+async function expectDbError(promise: Promise<unknown>, pattern: RegExp) {
+  const err = await promise.then(
+    () => undefined,
+    (e: unknown) => e,
+  );
+  expect(err, "expected the statement to fail").toBeDefined();
+  expect(errorText(err)).toMatch(pattern);
+}
+
+/**
+ * Constraint and trigger tests that run against both PGlite (fast, always) and a real Postgres
+ * server (when TEST_PG_URL is set). Migrations are the real ones in ./drizzle.
+ */
+export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>, skip = false) {
+  describe.skipIf(skip)(`db constraints (${label})`, () => {
+    let handle: TestDbHandle;
+    let n = 0;
+
+    beforeAll(async () => {
+      handle = await setup();
+    }, 120_000);
+
+    afterAll(async () => {
+      await handle.close();
+    });
+
+    const newOwner = async () => {
+      n += 1;
+      return firstId(
+        await handle.db
+          .insert(user)
+          .values({ name: "Test", email: `owner${String(n)}@example.test` })
+          .returning({ id: user.id }),
+      );
+    };
+
+    const newJob = async (ownerId: string, hash = `hash-${String(++n)}`) => {
+      return firstId(
+        await handle.db
+          .insert(jobs)
+          .values({ ownerId, rawText: "post", contentHash: hash, title: "Engineer" })
+          .returning({ id: jobs.id }),
+      );
+    };
+
+    const newVersion = async (
+      ownerId: string,
+      jobId: string | null,
+      version: number,
+      extra: Partial<typeof resumeVersions.$inferInsert> = {},
+    ) => {
+      return firstId(
+        await handle.db
+          .insert(resumeVersions)
+          .values({ ownerId, jobId, version, content: { summary: "s" }, ...extra })
+          .returning({ id: resumeVersions.id }),
+      );
+    };
+
+    it("applies all migrations, including the frozen-row trigger", async () => {
+      const tables = rowsOf(
+        await handle.db.execute(
+          sql`select count(*)::int as n from information_schema.tables where table_schema = 'public'`,
+        ),
+      );
+      expect(tables[0]?.n).toBe(13);
+      const triggers = rowsOf(
+        await handle.db.execute(
+          sql`select tgname from pg_trigger where tgname = 'resume_versions_frozen_guard' and not tgisinternal`,
+        ),
+      );
+      expect(triggers).toHaveLength(1);
+    });
+
+    describe("jobs", () => {
+      it("rejects the same content_hash for one owner", async () => {
+        const owner = await newOwner();
+        await newJob(owner, "dup-hash");
+        await expectDbError(newJob(owner, "dup-hash"), /unique|duplicate/i);
+      });
+
+      it("allows the same content_hash for different owners", async () => {
+        const a = await newOwner();
+        const b = await newOwner();
+        await newJob(a, "shared-hash");
+        await expect(newJob(b, "shared-hash")).resolves.toBeTypeOf("string");
+      });
+    });
+
+    describe("skills", () => {
+      it("rejects a case-only duplicate name for one owner", async () => {
+        const owner = await newOwner();
+        await handle.db.insert(skills).values({ ownerId: owner, name: "React" });
+        await expectDbError(
+          handle.db.insert(skills).values({ ownerId: owner, name: "react" }),
+          /unique|duplicate/i,
+        );
+      });
+
+      it("allows the same skill name for different owners", async () => {
+        const a = await newOwner();
+        const b = await newOwner();
+        await handle.db.insert(skills).values({ ownerId: a, name: "Go" });
+        await expect(
+          handle.db.insert(skills).values({ ownerId: b, name: "Go" }),
+        ).resolves.toBeDefined();
+      });
+    });
+
+    describe("resume_versions", () => {
+      it("treats a null job_id as equal (NULLS NOT DISTINCT) for version numbers", async () => {
+        const owner = await newOwner();
+        await newVersion(owner, null, 1);
+        await expectDbError(newVersion(owner, null, 1), /unique|duplicate/i);
+        await expect(newVersion(owner, null, 2)).resolves.toBeTypeOf("string");
+      });
+
+      it("rejects a duplicate idempotency_key", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        const key = crypto.randomUUID();
+        await newVersion(owner, job, 1, { idempotencyKey: key });
+        await expectDbError(
+          newVersion(owner, job, 2, { idempotencyKey: key }),
+          /unique|duplicate/i,
+        );
+      });
+
+      it("allows draft edits and the draft -> frozen update", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        const id = await newVersion(owner, job, 1);
+        await handle.db
+          .update(resumeVersions)
+          .set({ content: { summary: "edited" } })
+          .where(eq(resumeVersions.id, id));
+        await handle.db
+          .update(resumeVersions)
+          .set({ status: "frozen", frozenAt: new Date() })
+          .where(eq(resumeVersions.id, id));
+        const [row] = await handle.db
+          .select({ status: resumeVersions.status })
+          .from(resumeVersions)
+          .where(eq(resumeVersions.id, id));
+        expect(row?.status).toBe("frozen");
+      });
+
+      it("blocks UPDATE of a frozen row", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        const id = await newVersion(owner, job, 1, { status: "frozen", frozenAt: new Date() });
+        await expectDbError(
+          handle.db
+            .update(resumeVersions)
+            .set({ content: { summary: "tamper" } })
+            .where(eq(resumeVersions.id, id)),
+          /is frozen/,
+        );
+      });
+
+      it("blocks un-freezing a frozen row", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        const id = await newVersion(owner, job, 1, { status: "frozen", frozenAt: new Date() });
+        await expectDbError(
+          handle.db
+            .update(resumeVersions)
+            .set({ status: "draft" })
+            .where(eq(resumeVersions.id, id)),
+          /is frozen/,
+        );
+      });
+
+      it("blocks DELETE of a frozen row but allows DELETE of a draft", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        const frozen = await newVersion(owner, job, 1, { status: "frozen", frozenAt: new Date() });
+        const draft = await newVersion(owner, job, 2);
+        await expectDbError(
+          handle.db.delete(resumeVersions).where(eq(resumeVersions.id, frozen)),
+          /is frozen/,
+        );
+        await handle.db.delete(resumeVersions).where(eq(resumeVersions.id, draft));
+        const left = await handle.db
+          .select({ id: resumeVersions.id })
+          .from(resumeVersions)
+          .where(and(eq(resumeVersions.ownerId, owner), eq(resumeVersions.jobId, job)));
+        expect(left.map((r) => r.id)).toEqual([frozen]);
+      });
+
+      it("lets a new draft clone point at a frozen parent without touching the parent", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        const parent = await newVersion(owner, job, 1, { status: "frozen", frozenAt: new Date() });
+        await expect(newVersion(owner, job, 2, { parentId: parent })).resolves.toBeTypeOf("string");
+      });
+
+      it("restricts deleting a job that still has versions", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        await newVersion(owner, job, 1);
+        await expectDbError(
+          handle.db.delete(jobs).where(eq(jobs.id, job)),
+          /foreign key|violates/i,
+        );
+      });
+    });
+
+    describe("fit_assessments", () => {
+      const base = (ownerId: string, jobId: string, score: number) => ({
+        ownerId,
+        jobId,
+        score,
+        verdict: "possible" as const,
+        requirements: [],
+        relevantItemIds: [],
+        summary: "s",
+        profileHash: "h",
+      });
+
+      it("accepts scores 0 and 100 and rejects 101 and -1", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        await handle.db.insert(fitAssessments).values(base(owner, job, 0));
+        await handle.db.insert(fitAssessments).values(base(owner, job, 100));
+        await expectDbError(
+          handle.db.insert(fitAssessments).values(base(owner, job, 101)),
+          /check/i,
+        );
+        await expectDbError(
+          handle.db.insert(fitAssessments).values(base(owner, job, -1)),
+          /check/i,
+        );
+      });
+    });
+
+    describe("ai_calls", () => {
+      const call = (
+        ownerId: string,
+        feature: string,
+        targetId: string | null,
+        status: "pending" | "ok" = "pending",
+      ) => ({
+        ownerId,
+        feature,
+        targetId,
+        provider: "fake",
+        model: "openai/gpt-oss-20b",
+        promptVersion: "v1",
+        estTokens: 100,
+        status,
+      });
+
+      it("rejects an unknown feature", async () => {
+        const owner = await newOwner();
+        await expectDbError(
+          handle.db.insert(aiCalls).values(call(owner, "not_a_feature", null)),
+          /check/i,
+        );
+      });
+
+      it("allows only one pending call per owner + feature + target", async () => {
+        const owner = await newOwner();
+        const target = crypto.randomUUID();
+        await handle.db.insert(aiCalls).values(call(owner, "fit", target));
+        await expectDbError(
+          handle.db.insert(aiCalls).values(call(owner, "fit", target)),
+          /unique|duplicate/i,
+        );
+        // another feature, another target and a finished call are all fine
+        await handle.db.insert(aiCalls).values(call(owner, "tailor", target));
+        await handle.db.insert(aiCalls).values(call(owner, "fit", crypto.randomUUID()));
+        await handle.db.insert(aiCalls).values(call(owner, "fit", target, "ok"));
+      });
+
+      it("does not apply the claim to calls without a target", async () => {
+        const owner = await newOwner();
+        await handle.db.insert(aiCalls).values(call(owner, "import", null));
+        await expect(
+          handle.db.insert(aiCalls).values(call(owner, "import", null)),
+        ).resolves.toBeDefined();
+      });
+    });
+  });
+}

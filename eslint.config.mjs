@@ -35,4 +35,8 @@ export default tseslint.config(
     files: ["**/*.mjs", "**/*.config.ts"],
     ...tseslint.configs.disableTypeChecked,
   },
+  {
+    files: ["scripts/**/*.mjs"],
+    languageOptions: { globals: { process: "readonly", console: "readonly" } },
+  },
 );

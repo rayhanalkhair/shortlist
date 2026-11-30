@@ -1,0 +1,11 @@
+# Throwaway Postgres for `pnpm test:pg`. Start: docker compose -f docker-compose.test.yml up -d
+# Then: TEST_PG_URL=postgres://postgres:postgres@localhost:5433/postgres pnpm test:pg
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data

@@ -16,6 +16,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:pg": "node scripts/test-pg.mjs",
+    "db:generate": "drizzle-kit generate",
     "smoke:groq": "node --env-file-if-exists=.env.local scripts/smoke-groq.ts"
   },
   "dependencies": {
