@@ -33,7 +33,15 @@ function strip(node: unknown): unknown {
   const out: JsonNode = {};
   for (const [key, value] of Object.entries(node)) {
     if ((STRIPPED_KEYWORDS as readonly string[]).includes(key)) continue;
-    out[key] = strip(value);
+    if (key === "properties" && isNode(value)) {
+      // The keys of a `properties` map are field names, not keywords: keep them all and strip
+      // inside each field's own schema. (A field called `format` must survive.)
+      out[key] = Object.fromEntries(
+        Object.entries(value).map(([name, child]) => [name, strip(child)]),
+      );
+    } else {
+      out[key] = strip(value);
+    }
   }
   return out;
 }
@@ -46,8 +54,8 @@ export function toGroqSchema(schema: z.ZodType): JsonNode {
 
 /**
  * Lists everything in a JSON Schema that strict mode rejects: objects that allow extra
- * properties, properties missing from `required` (i.e. `.optional()`), `$ref`, and any
- * stripped keyword. An empty array means the schema is clean.
+ * properties, properties missing from `required` (i.e. `.optional()`), required keys with no
+ * property, `$ref`, and any stripped keyword. An empty array means the schema is clean.
  */
 export function findStrictViolations(schema: unknown, path = "$"): string[] {
   if (Array.isArray(schema)) {
@@ -66,9 +74,15 @@ export function findStrictViolations(schema: unknown, path = "$"): string[] {
       violations.push(`${path}: additionalProperties must be false`);
     }
     const required = Array.isArray(schema.required) ? (schema.required as string[]) : [];
-    for (const key of isNode(properties) ? Object.keys(properties) : []) {
+    const propertyNames = isNode(properties) ? Object.keys(properties) : [];
+    for (const key of propertyNames) {
       if (!required.includes(key)) {
         violations.push(`${path}.${key}: property is missing from required`);
+      }
+    }
+    for (const key of required) {
+      if (!propertyNames.includes(key)) {
+        violations.push(`${path}.${key}: required key has no matching property`);
       }
     }
   }

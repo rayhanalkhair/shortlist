@@ -1,5 +1,5 @@
-import { and, eq, gte, notInArray, sql } from "drizzle-orm";
-import { GROQ_LIMITS } from "@/config/ai";
+import { and, eq, gte, lt, notInArray, sql } from "drizzle-orm";
+import { AI_PENDING_STALE_MS, GROQ_LIMITS } from "@/config/ai";
 import { aiCalls } from "@/lib/db/schema";
 import { isUniqueViolation } from "@/lib/db/errors";
 import type { Db } from "@/lib/db/types";
@@ -104,27 +104,50 @@ export async function readUsage(db: Pick<Db, "select">, model: string, now: Date
  * the second one waits, then sees the first one's pending row in its sums.
  *
  * Refusals are recorded as `blocked_quota` rows (visible, but not counted). A duplicate pending
- * call for the same owner, feature and target returns `conflict`.
+ * call for the same owner, feature and target returns `conflict`. Pending rows left by dead calls
+ * (older than `AI_PENDING_STALE_MS`) are closed as `abandoned` first, so they cannot block retries.
+ *
+ * Correctness depends on READ COMMITTED: after waiting for the lock, the usage read must see the
+ * previous holder's pending row. The isolation level is therefore pinned, not left to defaults.
+ * The clock is read after the lock is held, so waiting for it never ages a row out of its window.
+ * `now` is only for tests.
  */
 export async function reserveWithQuota(
   db: Db,
   args: ReserveArgs,
-  now: Date = new Date(),
+  now?: Date,
 ): Promise<Result<{ id: string }>> {
   try {
-    return await db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(${LOCK_NAMESPACE}, hashtext(${args.model}))`,
-      );
-      const decision = evaluateQuota(args.estTokens, await readUsage(tx, args.model, now), now);
-      if (!decision.ok) {
+    return await db.transaction(
+      async (tx) => {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(${LOCK_NAMESPACE}, hashtext(${args.model}))`,
+        );
+        const at = now ?? new Date();
         await tx
-          .insert(aiCalls)
-          .values({ ...args, status: "blocked_quota", errorCode: decision.reason, createdAt: now });
-        return fail("limit", decision.message, decision.resetsAt?.toISOString());
-      }
-      return ok({ id: await insertPending(tx, args, now) });
-    });
+          .update(aiCalls)
+          .set({ status: "upstream_error", errorCode: "abandoned" })
+          .where(
+            and(
+              eq(aiCalls.model, args.model),
+              eq(aiCalls.status, "pending"),
+              lt(aiCalls.createdAt, new Date(at.getTime() - AI_PENDING_STALE_MS)),
+            ),
+          );
+        const decision = evaluateQuota(args.estTokens, await readUsage(tx, args.model, at), at);
+        if (!decision.ok) {
+          await tx.insert(aiCalls).values({
+            ...args,
+            status: "blocked_quota",
+            errorCode: decision.reason,
+            createdAt: at,
+          });
+          return fail("limit", decision.message, decision.resetsAt?.toISOString());
+        }
+        return ok({ id: await insertPending(tx, args, at) });
+      },
+      { isolationLevel: "read committed" },
+    );
   } catch (error) {
     if (isUniqueViolation(error)) {
       return fail("conflict", "This is already being processed. Wait for it to finish.");

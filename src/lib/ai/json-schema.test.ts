@@ -60,6 +60,22 @@ describe("toGroqSchema", () => {
     expect(schema.required).toEqual(["note"]);
   });
 
+  it("keeps a property whose NAME looks like a stripped keyword", () => {
+    const schema = toGroqSchema(
+      z.object({
+        format: z.string(),
+        default: z.string().nullable(),
+        pattern: z.string(),
+        minimum: z.number().int(),
+        maxLength: z.string(),
+      }),
+    ) as { properties: Record<string, unknown>; required: string[] };
+    const names = ["format", "default", "pattern", "minimum", "maxLength"];
+    expect(Object.keys(schema.properties)).toEqual(names);
+    expect(schema.required).toEqual(names);
+    expect(findStrictViolations(schema)).toEqual([]);
+  });
+
   it("does not mutate the schema it was given", () => {
     const zodSchema = z.object({ n: z.number().int().min(1) });
     toGroqSchema(zodSchema);
@@ -72,6 +88,16 @@ describe("findStrictViolations", () => {
     const raw = z.toJSONSchema(z.object({ a: z.string(), b: z.string().optional() }));
     const violations = findStrictViolations(raw);
     expect(violations.some((v) => v.includes("b") && v.includes("required"))).toBe(true);
+  });
+
+  it("flags a required key that has no property", () => {
+    const violations = findStrictViolations({
+      type: "object",
+      properties: { a: { type: "string" } },
+      required: ["a", "ghost"],
+      additionalProperties: false,
+    });
+    expect(violations.some((v) => v.includes("ghost"))).toBe(true);
   });
 
   it("flags an object that allows extra properties", () => {

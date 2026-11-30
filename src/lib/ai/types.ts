@@ -26,7 +26,8 @@ export interface ProviderResponse {
   content: string | null;
   /** "stop" on a normal finish, "length" when the output was cut off. */
   finishReason: string;
-  usage: ProviderUsage;
+  /** Null when the provider sent no usage block; the quota guard then keeps the estimate. */
+  usage: ProviderUsage | null;
 }
 
 /** Thrown by adapters for expected failures; anything else thrown is a bug. */

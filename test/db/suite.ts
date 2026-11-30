@@ -105,10 +105,13 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
       expect(tables[0]?.n).toBe(13);
       const triggers = rowsOf(
         await handle.db.execute(
-          sql`select tgname from pg_trigger where tgname = 'resume_versions_frozen_guard' and not tgisinternal`,
+          sql`select tgname from pg_trigger where tgname like 'resume_versions_%_guard' and not tgisinternal order by tgname`,
         ),
       );
-      expect(triggers).toHaveLength(1);
+      expect(triggers.map((t) => t.tgname)).toEqual([
+        "resume_versions_frozen_guard",
+        "resume_versions_truncate_guard",
+      ]);
     });
 
     describe("jobs", () => {
@@ -225,6 +228,13 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
           .from(resumeVersions)
           .where(and(eq(resumeVersions.ownerId, owner), eq(resumeVersions.jobId, job)));
         expect(left.map((r) => r.id)).toEqual([frozen]);
+      });
+
+      it("blocks TRUNCATE of the table", async () => {
+        await expectDbError(
+          handle.db.execute(sql`truncate table resume_versions`),
+          /cannot be truncated/,
+        );
       });
 
       it("lets a new draft clone point at a frozen parent without touching the parent", async () => {

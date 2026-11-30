@@ -95,16 +95,22 @@ export function createGroqAdapter({
           "The AI provider sent an unreadable answer.",
         );
       }
-      const input = body.usage?.prompt_tokens ?? 0;
-      const output = body.usage?.completion_tokens ?? 0;
+      const u = body.usage;
+      const hasUsage =
+        u !== undefined && Number.isFinite(u.prompt_tokens) && Number.isFinite(u.completion_tokens);
+      const input = u?.prompt_tokens ?? 0;
+      const output = u?.completion_tokens ?? 0;
       return {
         content: choice.message?.content ?? null,
         finishReason: choice.finish_reason,
-        usage: {
-          inputTokens: input,
-          outputTokens: output,
-          totalTokens: body.usage?.total_tokens ?? input + output,
-        },
+        // No usage block means "unknown", never "zero": the guard then counts the estimate.
+        usage: hasUsage
+          ? {
+              inputTokens: input,
+              outputTokens: output,
+              totalTokens: u.total_tokens ?? input + output,
+            }
+          : null,
       };
     },
   };

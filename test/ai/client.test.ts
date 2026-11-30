@@ -120,6 +120,25 @@ describe("generate: success", () => {
   });
 });
 
+describe("generate: usage unknown", () => {
+  it("leaves token columns null so the quota guard keeps counting the estimate", async () => {
+    const client = buildClient(
+      scripted(() => Promise.resolve({ ...ok(FIT), usage: null })),
+      handle.db,
+    );
+    const req = fitRequest();
+    expect((await client.generate(req)).ok).toBe(true);
+    const [row] = await rowsFor(req.targetId);
+    expect(row).toMatchObject({
+      status: "ok",
+      inputTokens: null,
+      outputTokens: null,
+      totalTokens: null,
+    });
+    expect(row?.estTokens).toBeGreaterThan(0);
+  });
+});
+
 describe("generate: the pending row", () => {
   it("exists while the provider call is in flight, then becomes final", async () => {
     const gate = deferred();

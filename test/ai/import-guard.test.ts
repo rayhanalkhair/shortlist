@@ -26,6 +26,43 @@ function walk(dir: string, out: string[] = []): string[] {
   return out;
 }
 
+/** Calling the provider's API directly would skip the adapter, and with it the quota guard. */
+const PROVIDER_HOST = /api\.groq\.com/;
+const PROVIDER_HOST_ALLOWED = ["src/lib/ai/adapters/groq.ts", "scripts/smoke-groq.ts"];
+
+export function findDirectProviderUse(path: string, source: string): boolean {
+  const p = path.split(sep).join("/");
+  return !PROVIDER_HOST_ALLOWED.includes(p) && PROVIDER_HOST.test(source);
+}
+
+describe("direct provider call guard", () => {
+  it("no production module names the provider's API host except the adapter and the manual smoke script", () => {
+    const offenders = ["src", "scripts"].flatMap((root) =>
+      walk(join(process.cwd(), root))
+        .map((file) => ({ rel: relative(process.cwd(), file), source: readFileSync(file, "utf8") }))
+        .filter((f) => findDirectProviderUse(f.rel, f.source))
+        .map((f) => f.rel),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("catches a feature module that calls the provider with fetch", () => {
+    expect(
+      findDirectProviderUse(
+        "src/features/jobs/service.ts",
+        `await fetch("https://api.groq.com/openai/v1/chat/completions")`,
+      ),
+    ).toBe(true);
+  });
+
+  it("allows the adapter and the smoke script", () => {
+    expect(findDirectProviderUse("src/lib/ai/adapters/groq.ts", "https://api.groq.com")).toBe(
+      false,
+    );
+    expect(findDirectProviderUse("scripts/smoke-groq.ts", "https://api.groq.com")).toBe(false);
+  });
+});
+
 describe("adapter import guard", () => {
   it("no production module imports an adapter except the createAiClient factory", () => {
     const offenders = ["src", "scripts"].flatMap((root) =>

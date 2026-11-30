@@ -20,5 +20,6 @@ export const env = createEnv({
   client: {},
   experimental__runtimeEnv: {},
   emptyStringAsUndefined: true,
-  skipValidation: Boolean(process.env.SKIP_ENV_VALIDATION),
+  // Only the exact value "1" skips validation ("0" or "false" must not).
+  skipValidation: process.env.SKIP_ENV_VALIDATION === "1",
 });

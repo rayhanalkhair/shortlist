@@ -15,7 +15,9 @@ function walk(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
     const full = join(dir, entry);
     if (statSync(full).isDirectory()) walk(full, out);
-    else if (/\.(ts|tsx)$/.test(entry) && !/\.test\.(ts|tsx)$/.test(entry)) out.push(full);
+    else if (/\.(ts|tsx|js|jsx|mjs)$/.test(entry) && !/\.test\.(ts|tsx|js|jsx)$/.test(entry)) {
+      out.push(full);
+    }
   }
   return out;
 }
@@ -40,15 +42,16 @@ describe("auth sweep over the real source tree", () => {
 
   it("every allowlisted public route still exists (no stale allowlist entries)", () => {
     const existing = new Set(
-      files.filter((f) => /\/route\.tsx?$/.test(f.path)).map((f) => routePathOf(f.path)),
+      files.filter((f) => /(^|\/)route\.[jt]sx?$/.test(f.path)).map((f) => routePathOf(f.path)),
     );
     const stale = Object.keys(PUBLIC_ROUTES).filter((p) => !existing.has(p));
     expect(stale).toEqual([]);
   });
 
   it("every public route names the mechanism that protects it", () => {
-    for (const [route, mechanism] of Object.entries(PUBLIC_ROUTES)) {
-      expect(mechanism.trim().length, route).toBeGreaterThan(0);
+    for (const [route, entry] of Object.entries(PUBLIC_ROUTES)) {
+      expect(entry.mechanism.trim().length, route).toBeGreaterThan(0);
+      expect(entry.verbs.length, route).toBeGreaterThan(0);
     }
   });
 });
@@ -96,6 +99,11 @@ describe("checkActionSource (finds unwrapped actions)", () => {
     expect(check(src)).toHaveLength(1);
   });
 
+  it("covers a JavaScript file that declares use server", () => {
+    const src = `"use server";\nexport async function save() { return 1; }\n`;
+    expect(checkActionSource("src/features/x/actions.js", src)).toHaveLength(1);
+  });
+
   it("finds an inline use-server action inside a component file", () => {
     const src = `export function Form() {\n  async function go() {\n    "use server";\n  }\n  return null;\n}\n`;
     expect(checkActionSource("src/app/form.tsx", src)).toHaveLength(1);
@@ -130,6 +138,21 @@ describe("checkRouteSource (finds unwrapped route handlers)", () => {
     expect(check("src/app/api/health/route.ts", src)).toEqual([]);
   });
 
+  it("finds a verb that is not on the route's allowlisted verbs", () => {
+    const src =
+      `export function GET() { return Response.json({ ok: true }); }\n` +
+      `export function POST() { return Response.json({}); }\n`;
+    expect(check("src/app/api/health/route.ts", src).map((f) => f.name)).toEqual(["POST"]);
+  });
+
+  it("covers JavaScript route files and a route at the app root", () => {
+    const bad = `export async function GET() { return new Response(); }\n`;
+    expect(check("src/app/api/things/route.js", bad)).toHaveLength(1);
+    expect(check("src/app/api/things/route.jsx", bad)).toHaveLength(1);
+    expect(check("src/app/route.ts", bad)).toHaveLength(1);
+    expect(check("src/app/(group)/route.tsx", bad)).toHaveLength(1);
+  });
+
   it("finds a withOwner that is not the one from the guard module", () => {
     const src = `import { withOwner } from "./fake";\nexport const GET = withOwner(async () => new Response());\n`;
     expect(check("src/app/api/things/route.ts", src)).toHaveLength(1);
@@ -148,5 +171,7 @@ describe("routePathOf", () => {
     expect(routePathOf("src/app/api/health/route.ts")).toBe("/api/health");
     expect(routePathOf("src/app/api/auth/[...all]/route.ts")).toBe("/api/auth/[...all]");
     expect(routePathOf("src/app/(app)/x/route.ts")).toBe("/x");
+    expect(routePathOf("src/app/route.ts")).toBe("/");
+    expect(routePathOf("src/app/api/x/route.js")).toBe("/api/x");
   });
 });

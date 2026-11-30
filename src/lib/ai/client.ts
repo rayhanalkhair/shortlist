@@ -101,9 +101,11 @@ export function buildClient(adapter: ProviderAdapter, db: Db): AiClient {
       const common = {
         latencyMs: elapsed(),
         finishReason: response.finishReason,
-        inputTokens: response.usage.inputTokens,
-        outputTokens: response.usage.outputTokens,
-        totalTokens: response.usage.totalTokens,
+        ...(response.usage && {
+          inputTokens: response.usage.inputTokens,
+          outputTokens: response.usage.outputTokens,
+          totalTokens: response.usage.totalTokens,
+        }),
       };
 
       if (response.finishReason === "length") {

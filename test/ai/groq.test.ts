@@ -114,7 +114,22 @@ describe("groq adapter responses and errors", () => {
     );
     const response = await adapter().complete(requestFor("fit"));
     expect(response.finishReason).toBe("length");
-    expect(response.usage.totalTokens).toBe(1010);
+    expect(response.usage?.totalTokens).toBe(1010);
+  });
+
+  it("reports usage as unknown (null), not zero, when the response has no usage block", async () => {
+    server.use(
+      http.post(URL, () =>
+        HttpResponse.json({
+          choices: [
+            { message: { content: JSON.stringify(FAKE_FIXTURES.fit) }, finish_reason: "stop" },
+          ],
+        }),
+      ),
+    );
+    const response = await adapter().complete(requestFor("fit"));
+    expect(response.usage).toBeNull();
+    expect(response.content).not.toBeNull();
   });
 
   it("maps 429 to rate_limited and reads retry-after", async () => {

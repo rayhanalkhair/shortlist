@@ -84,17 +84,19 @@ src/
 ```
 
 **Entry points:**
-- Server Actions for all UI mutations. Every one is built with `ownerAction(schema, fn)`, which parses the input with Zod, then calls `requireOwner()` (session exists and `session.user.email === env.OWNER_EMAIL`), then calls the service. The proxy redirect is only for UX; the real check is inside each action and route.
+- Server Actions for all UI mutations. Every one is built with `ownerAction(schema, fn)`, which first calls `requireOwner()` (session exists and `session.user.email === env.OWNER_EMAIL`), then parses the input with Zod, then calls the service. The session is checked before the input is parsed, so a signed-out caller learns nothing about an action's shape from its validation errors. The proxy redirect is only for UX; the real check is inside each action and route. Route handlers use `withOwner(...)` (401 with no session, 403 for a non-owner). Public routes are an explicit allowlist, per route and per verb, in `test/auth/sweep.ts`; the sweep fails on anything else.
 - `GET /api/resume-versions/[id]/pdf` (owner only).
 - `GET /api/health`.
 - Pages and actions that call AI set `export const maxDuration = 60` *(verify the Hobby limit)*.
 
-**Results:** services return `{ ok: true, data } | { ok: false, error: { code, message } }`. Codes: `validation | not_found | forbidden | conflict | upstream | limit | schema | truncated`.
+**Results:** services return `{ ok: true, data } | { ok: false, error: { code, message } }`. Codes: `validation | unauthorized | not_found | forbidden | conflict | upstream | limit | schema | truncated` (`unauthorized` means no session; `forbidden` means signed in but not the owner). A `limit` error may carry `resetsAt` (ISO time) when the reset is known.
 
 **Auth details:**
 - Better Auth uses email + password with sign-up disabled.
 - The owner is created by `scripts/seed-owner.ts` through Better Auth's server API or password hasher *(verify that this works with sign-up disabled)*.
-- Rate limit storage is `database`, not memory *(verify the option name)*.
+- Rate limit storage is `database`, not memory (verified: `rateLimit.storage: "database"`). Sign-in is limited to 5 attempts a minute per client address.
+- **Deployment rule:** Better Auth keys the limiter on a single-value `x-forwarded-for`. That is safe only where the host overwrites the header with the real client address (Vercel documents that it does; confirm once on a preview). On any other host, set `advanced.ipAddress.trustedProxies` first. A test pins this behaviour.
+- A second layer keeps strangers out even if the sign-up flag regressed: the user table refuses any email but `OWNER_EMAIL`.
 
 ## 4. Data model (Drizzle, Postgres 16+)
 
@@ -114,7 +116,8 @@ Better Auth's tables (`user`, `session`, `account`, `verification`, plus rate li
 **Phase 1b adds:** `reviews` (id, owner_id, resume_version_id, type enum(`ai`,`human`), reviewer_name null, score null, summary, items jsonb, ai_call_id null, created_at) and `cover_letters` (id, owner_id, job_id, resume_version_id null, content jsonb, status, version, created_at). `comments` waits for phase 3.
 
 **Rules:**
-- **Frozen immutability.** A `BEFORE UPDATE OR DELETE` trigger on `resume_versions` raises an error when `OLD.status = 'frozen'`, so the draft-to-frozen update itself is allowed. It is a hand-written SQL migration (`drizzle-kit generate --custom`), because drizzle-kit doesn't generate triggers. Restrict FKs mean nothing cascades into a frozen row.
+- **Frozen immutability.** A `BEFORE UPDATE OR DELETE` trigger on `resume_versions` raises an error when `OLD.status = 'frozen'`, so the draft-to-frozen update itself is allowed. It is a hand-written SQL migration (`drizzle-kit generate --custom`), because drizzle-kit doesn't generate triggers. Restrict FKs mean nothing cascades into a frozen row. A second trigger blocks `TRUNCATE`. Both guard against application bugs, not against someone who owns the table and can disable triggers.
+- **Stale pending calls.** A `pending` `ai_calls` row older than 90 seconds belongs to a call that died. The quota guard closes it as `upstream_error` / `abandoned` before it reserves, so it cannot block retries or count against the quota forever.
 - **New version number** = `max(version) + 1` for (owner, job) inside a transaction. A unique violation maps to `conflict`.
 - The PDF is always rendered from `content`; it is never stored.
 - `content_hash` = sha256 of the whitespace-normalised raw text. A concurrent duplicate insert catches the unique violation and returns the existing job.

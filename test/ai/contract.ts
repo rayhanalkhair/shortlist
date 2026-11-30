@@ -55,6 +55,8 @@ export function defineAdapterContract(label: string, make: () => ProviderAdapter
 
     it("reports usage as non-negative whole numbers that add up", async () => {
       const { usage } = await make().complete(requestFor("fit"));
+      expect(usage).not.toBeNull();
+      if (!usage) return;
       for (const n of [usage.inputTokens, usage.outputTokens, usage.totalTokens]) {
         expect(Number.isInteger(n)).toBe(true);
         expect(n).toBeGreaterThanOrEqual(0);

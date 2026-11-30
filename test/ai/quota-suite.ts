@@ -8,6 +8,7 @@ import type { ProviderAdapter } from "../../src/lib/ai/types.ts";
 import { FitResult } from "../../src/features/fit/schema.ts";
 import { FAKE_FIXTURES } from "../../src/lib/ai/adapters/fixtures.ts";
 import { aiCalls, user } from "../../src/lib/db/schema/index.ts";
+import type { Db } from "../../src/lib/db/types.ts";
 import type { TestDbHandle } from "../db/harness.ts";
 
 const L = GROQ_LIMITS;
@@ -34,8 +35,8 @@ export function defineQuotaSuite(label: string, setup: () => Promise<TestDbHandl
     // guard is org-wide on purpose, so isolation here is by model + a far-apart clock per test.
     const clockFor = () => new Date(Date.UTC(2030, 0, 1 + ++n, 10, 30, 0));
 
-    const newOwner = async () => {
-      const [row] = await handle.db
+    const newOwner = async (db: Db = handle.db) => {
+      const [row] = await db
         .insert(user)
         .values({ name: "T", email: `quota${String(++n)}@example.test` })
         .returning({ id: user.id });
@@ -52,13 +53,17 @@ export function defineQuotaSuite(label: string, setup: () => Promise<TestDbHandl
         status?: (typeof aiCalls.$inferInsert)["status"];
         tokens?: number | null;
         est?: number;
+        feature?: string;
+        targetId?: string;
       }[],
+      db: Db = handle.db,
     ) => {
       if (rows.length === 0) return;
-      await handle.db.insert(aiCalls).values(
+      await db.insert(aiCalls).values(
         rows.map((r) => ({
           ownerId,
-          feature: "fit",
+          feature: r.feature ?? "fit",
+          targetId: r.targetId ?? null,
           provider: "groq",
           model: r.model ?? SMALL,
           promptVersion: "v1",
@@ -326,7 +331,58 @@ export function defineQuotaSuite(label: string, setup: () => Promise<TestDbHandl
       });
     });
 
+    describe("stale pending rows", () => {
+      it("reaps a pending row left by a dead call so the same target can be retried", async () => {
+        const owner = await newOwner();
+        const now = clockFor();
+        const target = crypto.randomUUID();
+        await seed(owner, now, [
+          { agoSeconds: 300, status: "pending", tokens: null, est: 1000, targetId: target },
+        ]);
+        expect((await reserve(owner, now, 1000, SMALL, target)).ok).toBe(true);
+        const rows = await handle.db.select().from(aiCalls).where(eq(aiCalls.targetId, target));
+        const old = rows.find((r) => r.estTokens === 1000 && r.status !== "pending");
+        expect(old).toMatchObject({ status: "upstream_error", errorCode: "abandoned" });
+        expect(rows.filter((r) => r.status === "pending")).toHaveLength(1);
+      });
+
+      it("keeps a recent pending row: a live call still blocks a duplicate with conflict", async () => {
+        const owner = await newOwner();
+        const now = clockFor();
+        const target = crypto.randomUUID();
+        await seed(owner, now, [
+          { agoSeconds: 20, status: "pending", tokens: null, est: 1000, targetId: target },
+        ]);
+        expect(await reserve(owner, now, 1000, SMALL, target)).toMatchObject({
+          ok: false,
+          error: { code: "conflict" },
+        });
+      });
+
+      it("reaps stale pending rows of other targets on the same model", async () => {
+        const owner = await newOwner();
+        const now = clockFor();
+        const other = crypto.randomUUID();
+        await seed(owner, now, [
+          { agoSeconds: 300, status: "pending", tokens: null, est: 1000, targetId: other },
+        ]);
+        await reserve(owner, now, 1000);
+        const [row] = await handle.db.select().from(aiCalls).where(eq(aiCalls.targetId, other));
+        expect(row).toMatchObject({ status: "upstream_error", errorCode: "abandoned" });
+      });
+    });
+
     describe("inside createAiClient (no bypass)", () => {
+      // Its own database: the guard counts every row for a model, and buildClient uses the real
+      // clock, so rows seeded by other tests must not be able to cause (or hide) a block here.
+      let own: TestDbHandle;
+      beforeAll(async () => {
+        own = await setup();
+      }, 120_000);
+      afterAll(async () => {
+        await own.close();
+      });
+
       const adapter = (calls: { n: number }): ProviderAdapter => ({
         name: "fake",
         complete: () => {
@@ -348,22 +404,30 @@ export function defineQuotaSuite(label: string, setup: () => Promise<TestDbHandl
         schema: FitResult,
       });
 
-      it("does not call the provider when the guard blocks", async () => {
-        const owner = await newOwner();
-        // buildClient uses the real clock, so seed relative to now
-        const real = new Date();
-        await seed(owner, real, [{ agoSeconds: 5, tokens: L.tokensPerMinute }]);
+      it("control: with nothing seeded, the same request reaches the provider", async () => {
+        const owner = await newOwner(own.db);
         const calls = { n: 0 };
-        const result = await buildClient(adapter(calls), handle.db).generate(request(owner));
+        const result = await buildClient(adapter(calls), own.db).generate(request(owner));
+        expect(result.ok).toBe(true);
+        expect(calls.n).toBe(1);
+      });
+
+      it("does not call the provider when the seeded usage fills the window", async () => {
+        const owner = await newOwner(own.db);
+        // buildClient uses the real clock, so seed relative to now. Anything this test did not
+        // seed was already used up by the control test above (about 20 tokens), well inside 8,000.
+        await seed(owner, new Date(), [{ agoSeconds: 5, tokens: L.tokensPerMinute }], own.db);
+        const calls = { n: 0 };
+        const result = await buildClient(adapter(calls), own.db).generate(request(owner));
         expect(result).toMatchObject({ ok: false, error: { code: "limit" } });
         expect(calls.n).toBe(0);
       });
 
       it("blocks a request whose estimate is over the budget before any provider call", async () => {
-        const owner = await newOwner();
+        const owner = await newOwner(own.db);
         const calls = { n: 0 };
         const huge = { ...request(owner), input: "x".repeat(40_000) };
-        const result = await buildClient(adapter(calls), handle.db).generate(huge);
+        const result = await buildClient(adapter(calls), own.db).generate(huge);
         expect(result).toMatchObject({ ok: false, error: { code: "limit" } });
         expect(calls.n).toBe(0);
       });

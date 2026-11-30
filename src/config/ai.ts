@@ -47,5 +47,12 @@ export const GROQ_LIMITS = {
  */
 export const AI_MAX_DURATION_SECONDS = 60;
 
+/**
+ * A `pending` ai_calls row older than this belongs to a call that died (function killed, crash).
+ * The guard closes it as `abandoned` so it cannot block retries or count against the quota forever.
+ * Longer than the platform's hard limit, so a live call is never reaped.
+ */
+export const AI_PENDING_STALE_MS = (AI_MAX_DURATION_SECONDS + 30) * 1000;
+
 /** Abort the provider call before the platform kills the function. */
 export const AI_PROVIDER_TIMEOUT_MS = (AI_MAX_DURATION_SECONDS - 10) * 1000;

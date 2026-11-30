@@ -160,6 +160,34 @@ describe("defence in depth", () => {
   });
 });
 
+/**
+ * These pin how Better Auth 1.7 keys the sign-in limiter, because the app's brute-force protection
+ * depends on it. It trusts a single-value x-forwarded-for as the client address. That is only safe
+ * where the host overwrites the header with the real client IP (Vercel documents that it does);
+ * on any other host, set `advanced.ipAddress.trustedProxies` first. A Better Auth upgrade that
+ * changes this behaviour must fail here, not in production.
+ */
+describe("rate limiting: how clients are keyed (deployment rule: Vercel only)", () => {
+  it("keys on a single-value x-forwarded-for, so rotating the header would dodge the limit", async () => {
+    const statuses: number[] = [];
+    for (let i = 1; i <= 8; i += 1) {
+      statuses.push((await signIn(OWNER, "wrong password", `192.0.2.${String(i)}`)).status);
+    }
+    expect(statuses.every((s) => s === 401)).toBe(true);
+  });
+
+  it("puts a multi-value x-forwarded-for into one shared bucket, which a proxy that appends to the header would exhaust for everyone", async () => {
+    const shared = "1.1.1.1, 2.2.2.2";
+    const statuses: number[] = [];
+    for (let i = 0; i < 8; i += 1) {
+      statuses.push((await signIn(OWNER, "wrong password", shared)).status);
+    }
+    expect(statuses).toContain(429);
+    // a request with its own single address is still judged on its own bucket
+    expect((await signIn(OWNER, "wrong password", "192.0.2.200")).status).toBe(401);
+  });
+});
+
 describe("rate limiting", () => {
   it("throttles repeated sign-in attempts from one address and stores the counter in the database", async () => {
     const ip = "198.51.100.77";

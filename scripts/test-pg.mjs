@@ -1,5 +1,7 @@
-// `pnpm test:pg`: run the DB suite against a real Postgres server.
-// Without TEST_PG_URL it prints a loud warning and runs nothing (it does not pretend to pass).
+// `pnpm test:pg`: run the real-Postgres suites (DB constraints, frozen trigger, quota guard).
+// Without TEST_PG_URL it prints a loud warning and runs nothing. Locally that exits 0 so a quick
+// `pnpm test:pg` is not an error; when CI is set it exits 1, so a pipeline can never report green
+// for tests that did not run.
 import { spawnSync } from "node:child_process";
 
 if (!process.env.TEST_PG_URL) {
@@ -12,15 +14,12 @@ if (!process.env.TEST_PG_URL) {
       "",
     ].join("\n"),
   );
-  process.exit(0);
+  process.exit(process.env.CI ? 1 : 0);
 }
 
 const run = spawnSync(
   "pnpm",
   ["exec", "vitest", "run", "test/db/pg.test.ts", "test/ai/quota-pg.test.ts"],
-  {
-    stdio: "inherit",
-    shell: true,
-  },
+  { stdio: "inherit", shell: true },
 );
 process.exit(run.status ?? 1);

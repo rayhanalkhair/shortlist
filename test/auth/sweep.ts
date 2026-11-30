@@ -15,10 +15,16 @@ export interface Finding {
   reason: string;
 }
 
-/** Route path → what protects it. A route not listed here must use `withOwner`. */
-export const PUBLIC_ROUTES: Record<string, string> = {
-  "/api/health": "none: returns { ok: true } only",
-  "/api/auth/[...all]": "Better Auth: sign-up disabled, rate limit stored in the database",
+/**
+ * Route path → the verbs that may be public and what protects them. A route not listed here must
+ * use `withOwner`; a verb not listed for a listed route must too.
+ */
+export const PUBLIC_ROUTES: Record<string, { verbs: readonly string[]; mechanism: string }> = {
+  "/api/health": { verbs: ["GET"], mechanism: "none: returns { ok: true } only" },
+  "/api/auth/[...all]": {
+    verbs: ["GET", "POST"],
+    mechanism: "Better Auth: sign-up disabled, rate limit stored in the database",
+  },
 };
 
 const GUARD_MODULE = "@/lib/auth/guard";
@@ -121,7 +127,7 @@ export function routePathOf(file: string): string {
   const parts = file
     .replace(/\\/g, "/")
     .replace(/^src\/app\/?/, "")
-    .replace(/\/?route\.tsx?$/, "")
+    .replace(/\/?route\.[jt]sx?$/, "")
     .split("/")
     .filter((seg) => seg !== "" && !/^\(.*\)$/.test(seg));
   return "/" + parts.join("/");
@@ -129,9 +135,11 @@ export function routePathOf(file: string): string {
 
 export function checkRouteSource(file: string, source: string): Finding[] {
   const normalised = file.replace(/\\/g, "/");
-  if (!/^src\/app\/.*(^|\/)route\.tsx?$/.test(normalised)) return [];
+  if (!/^src\/app\/(?:.*\/)?route\.[jt]sx?$/.test(normalised)) return [];
 
-  const allowlisted = routePathOf(normalised) in PUBLIC_ROUTES;
+  const publicEntry = PUBLIC_ROUTES[routePathOf(normalised)];
+  const allowlisted = publicEntry !== undefined;
+  const mayBePublic = (verb: string) => publicEntry?.verbs.includes(verb) === true;
   const sf = parse(file, source);
   const findings: Finding[] = [];
   const add = (name: string, reason: string) => findings.push({ file, name, reason });
@@ -142,7 +150,7 @@ export function checkRouteSource(file: string, source: string): Finding[] {
       for (const d of s.declarationList.declarations) {
         for (const name of boundNames(d.name).filter((n) => HTTP_VERBS.has(n))) {
           if (isCallTo(d.initializer, "withOwner")) wrapped += 1;
-          else if (!allowlisted)
+          else if (!mayBePublic(name))
             add(name, "route handler is not wrapped in withOwner and not allowlisted");
         }
       }
@@ -152,7 +160,7 @@ export function checkRouteSource(file: string, source: string): Finding[] {
       s.name &&
       HTTP_VERBS.has(s.name.text)
     ) {
-      if (!allowlisted)
+      if (!mayBePublic(s.name.text))
         add(s.name.text, "route handler is not wrapped in withOwner and not allowlisted");
     } else if (ts.isExportDeclaration(s) && !s.isTypeOnly && !allowlisted) {
       add(
