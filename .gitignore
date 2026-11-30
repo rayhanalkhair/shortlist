@@ -1,0 +1,13 @@
+.rotor/
+node_modules/
+.next/
+out/
+coverage/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.vercel/
+playwright-report/
+test-results/

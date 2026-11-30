@@ -1,0 +1,6 @@
+.next
+node_modules
+.rotor
+pnpm-lock.yaml
+docs
+drizzle
