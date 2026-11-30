@@ -1,8 +1,6 @@
 import { eq } from "drizzle-orm";
 import { aiCalls, type AiFeature } from "@/lib/db/schema";
-import { isUniqueViolation } from "@/lib/db/errors";
 import type { Db } from "@/lib/db/types";
-import { fail, ok, type Result } from "@/lib/result";
 
 export interface ReserveArgs {
   ownerId: string;
@@ -27,24 +25,22 @@ export interface FinishArgs {
 }
 
 /**
- * Writes the `pending` row before the provider is called. The partial unique index
- * `ai_calls_pending_claim` makes this the claim: a second pending call for the same owner,
- * feature and target is refused with `conflict` instead of starting a duplicate.
+ * Inserts the `pending` row. ONLY `reserveWithQuota` (quota.ts) may call this, inside its
+ * lock-and-check transaction; a test fails if anything else imports it. The partial unique index
+ * `ai_calls_pending_claim` makes the insert the claim: a second pending call for the same owner,
+ * feature and target throws a unique violation, which the guard maps to `conflict`.
  */
-export async function reserveCall(db: Db, args: ReserveArgs): Promise<Result<{ id: string }>> {
-  try {
-    const [row] = await db
-      .insert(aiCalls)
-      .values({ ...args, status: "pending" })
-      .returning({ id: aiCalls.id });
-    if (!row) throw new Error("ai_calls insert returned no row");
-    return ok({ id: row.id });
-  } catch (error) {
-    if (isUniqueViolation(error)) {
-      return fail("conflict", "This is already being processed. Wait for it to finish.");
-    }
-    throw error;
-  }
+export async function insertPending(
+  db: Pick<Db, "insert">,
+  args: ReserveArgs,
+  createdAt: Date,
+): Promise<string> {
+  const [row] = await db
+    .insert(aiCalls)
+    .values({ ...args, status: "pending", createdAt })
+    .returning({ id: aiCalls.id });
+  if (!row) throw new Error("ai_calls insert returned no row");
+  return row.id;
 }
 
 /** Turns a pending row into its final state. Never leaves a row pending after a call ends. */

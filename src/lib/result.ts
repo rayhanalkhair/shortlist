@@ -16,13 +16,15 @@ export type ErrorCode =
 export interface AppError {
   code: ErrorCode;
   message: string;
+  /** For `limit` errors with a known reset (the daily quota): ISO time the limit lifts. */
+  resetsAt?: string;
 }
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: AppError };
 
 export const ok = <T>(data: T): Result<T> => ({ ok: true, data });
 
-export const fail = (code: ErrorCode, message: string): Result<never> => ({
+export const fail = (code: ErrorCode, message: string, resetsAt?: string): Result<never> => ({
   ok: false,
-  error: { code, message },
+  error: resetsAt === undefined ? { code, message } : { code, message, resetsAt },
 });

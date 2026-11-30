@@ -1,0 +1,134 @@
+import { and, eq, gte, notInArray, sql } from "drizzle-orm";
+import { GROQ_LIMITS } from "@/config/ai";
+import { aiCalls } from "@/lib/db/schema";
+import { isUniqueViolation } from "@/lib/db/errors";
+import type { Db } from "@/lib/db/types";
+import { fail, ok, type Result } from "@/lib/result";
+import { insertPending, type ReserveArgs } from "./calls";
+
+/**
+ * The quota guard (spec §5). Groq's free-tier limits are per model and per organisation, so every
+ * check counts ALL owners' calls for that model, never just the caller's.
+ *
+ * Counted: every row except `blocked_quota` (never sent) and `rate_limited` (a 429 consumed no
+ * quota). Finished rows count at their real `total_tokens`; pending and failed-without-usage rows
+ * count at their estimate, which is the conservative choice.
+ */
+const UNCOUNTED_STATUSES = ["blocked_quota", "rate_limited"] as const;
+
+/** Namespace for the per-model advisory lock (arbitrary, just distinct from other lock users). */
+const LOCK_NAMESPACE = 7101;
+
+const DAY_MS = 86_400_000;
+const MINUTE_MS = 60_000;
+
+export interface Usage {
+  minuteTokens: number;
+  minuteCalls: number;
+  dayTokens: number;
+  dayCalls: number;
+}
+
+export type QuotaReason =
+  "input_too_large" | "day_tokens" | "day_requests" | "minute_tokens" | "minute_requests";
+
+export type QuotaDecision =
+  { ok: true } | { ok: false; reason: QuotaReason; message: string; resetsAt: Date | null };
+
+export const startOfUtcDay = (now: Date) =>
+  new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+
+/** The day resets at 00:00 UTC, which is 07:00 WIB. UTC has no DST, so a day is always 24 hours. */
+export const nextUtcMidnight = (now: Date) => new Date(startOfUtcDay(now).getTime() + DAY_MS);
+
+/**
+ * Pure decision. Day limits are checked before minute limits so the message is truthful: if the
+ * day is full, "try again in a minute" would be wrong.
+ */
+export function evaluateQuota(est: number, usage: Usage, now: Date): QuotaDecision {
+  const L = GROQ_LIMITS;
+  const dayBlock = (reason: QuotaReason): QuotaDecision => ({
+    ok: false,
+    reason,
+    message: "The daily AI limit is reached. It resets at 07:00 WIB.",
+    resetsAt: nextUtcMidnight(now),
+  });
+  const minuteBlock = (reason: QuotaReason): QuotaDecision => ({
+    ok: false,
+    reason,
+    message: "The AI limit for this minute is reached. Try again in a minute.",
+    resetsAt: null,
+  });
+
+  if (est > L.maxRequestTokens) {
+    return {
+      ok: false,
+      reason: "input_too_large",
+      message: "This is too long for one AI request. Shorten the text and try again.",
+      resetsAt: null,
+    };
+  }
+  if (usage.dayTokens + est > L.tokensPerDay) return dayBlock("day_tokens");
+  if (usage.dayCalls >= L.requestsPerDay) return dayBlock("day_requests");
+  if (usage.minuteTokens + est > L.tokensPerMinute) return minuteBlock("minute_tokens");
+  if (usage.minuteCalls >= L.requestsPerMinute) return minuteBlock("minute_requests");
+  return { ok: true };
+}
+
+/** What this model has used today and in the last 60 seconds, across all owners. */
+export async function readUsage(db: Pick<Db, "select">, model: string, now: Date): Promise<Usage> {
+  const minuteStart = new Date(now.getTime() - MINUTE_MS).toISOString();
+  const tokens = sql`coalesce(${aiCalls.totalTokens}, ${aiCalls.estTokens})`;
+  const inMinute = sql`${aiCalls.createdAt} > ${minuteStart}::timestamptz`;
+  const [row] = await db
+    .select({
+      dayTokens: sql<number>`coalesce(sum(${tokens}), 0)::int`,
+      dayCalls: sql<number>`count(*)::int`,
+      minuteTokens: sql<number>`coalesce(sum(case when ${inMinute} then ${tokens} else 0 end), 0)::int`,
+      minuteCalls: sql<number>`(count(*) filter (where ${inMinute}))::int`,
+    })
+    .from(aiCalls)
+    .where(
+      and(
+        eq(aiCalls.model, model),
+        gte(aiCalls.createdAt, startOfUtcDay(now)),
+        notInArray(aiCalls.status, [...UNCOUNTED_STATUSES]),
+      ),
+    );
+  return row ?? { dayTokens: 0, dayCalls: 0, minuteTokens: 0, minuteCalls: 0 };
+}
+
+/**
+ * Check the limits and write the `pending` row in ONE transaction, serialised per model by an
+ * advisory lock. That is what stops two parallel calls from both passing a nearly full window:
+ * the second one waits, then sees the first one's pending row in its sums.
+ *
+ * Refusals are recorded as `blocked_quota` rows (visible, but not counted). A duplicate pending
+ * call for the same owner, feature and target returns `conflict`.
+ */
+export async function reserveWithQuota(
+  db: Db,
+  args: ReserveArgs,
+  now: Date = new Date(),
+): Promise<Result<{ id: string }>> {
+  try {
+    return await db.transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(${LOCK_NAMESPACE}, hashtext(${args.model}))`,
+      );
+      const decision = evaluateQuota(args.estTokens, await readUsage(tx, args.model, now), now);
+      if (!decision.ok) {
+        await tx
+          .insert(aiCalls)
+          .values({ ...args, status: "blocked_quota", errorCode: decision.reason, createdAt: now });
+        return fail("limit", decision.message, decision.resetsAt?.toISOString());
+      }
+      return ok({ id: await insertPending(tx, args, now) });
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return fail("conflict", "This is already being processed. Wait for it to finish.");
+    }
+    throw error;
+  }
+}

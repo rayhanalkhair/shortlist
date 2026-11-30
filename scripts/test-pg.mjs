@@ -15,8 +15,12 @@ if (!process.env.TEST_PG_URL) {
   process.exit(0);
 }
 
-const run = spawnSync("pnpm", ["exec", "vitest", "run", "test/db/pg.test.ts"], {
-  stdio: "inherit",
-  shell: true,
-});
+const run = spawnSync(
+  "pnpm",
+  ["exec", "vitest", "run", "test/db/pg.test.ts", "test/ai/quota-pg.test.ts"],
+  {
+    stdio: "inherit",
+    shell: true,
+  },
+);
 process.exit(run.status ?? 1);

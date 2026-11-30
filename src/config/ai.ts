@@ -28,6 +28,19 @@ export const AI_FEATURES: Record<AiFeature, FeatureConfig> = {
 };
 
 /**
+ * Groq free-tier limits, per model and per organisation (spec §5; confirm in the Groq console).
+ * Deliberately a little under the real numbers: the guard only sees calls logged in our database.
+ */
+export const GROQ_LIMITS = {
+  /** One request may not be bigger than this (the 8K tokens/minute window leaves some slack). */
+  maxRequestTokens: 7_200,
+  tokensPerMinute: 8_000,
+  requestsPerMinute: 30,
+  tokensPerDay: 190_000,
+  requestsPerDay: 950,
+} as const;
+
+/**
  * Vercel function duration for pages and actions that call AI (spec: verify the Hobby limit).
  * Next reads `export const maxDuration = 60` as a literal in each route segment file, so segments
  * repeat the number; this constant keeps the provider timeout below it.

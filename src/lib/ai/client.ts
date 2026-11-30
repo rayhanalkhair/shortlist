@@ -3,9 +3,10 @@ import type { Db } from "@/lib/db/types";
 import { fail, ok, type Result } from "@/lib/result";
 import { createFakeAdapter } from "./adapters/fake";
 import { createGroqAdapter } from "./adapters/groq";
-import { finishCall, reserveCall } from "./calls";
+import { finishCall } from "./calls";
 import { estimateTokens } from "./estimate";
 import { toGroqSchema } from "./json-schema";
+import { reserveWithQuota } from "./quota";
 import { ProviderError, type AiClient, type GenerateRequest, type ProviderAdapter } from "./types";
 
 export interface CreateAiClientOptions {
@@ -44,7 +45,8 @@ export function buildClient(adapter: ProviderAdapter, db: Db): AiClient {
         maxOutputTokens: config.maxOutputTokens,
       });
 
-      const reserved = await reserveCall(db, {
+      // The quota guard: check the limits and write the pending row atomically. No other path.
+      const reserved = await reserveWithQuota(db, {
         ownerId: request.ownerId,
         feature: request.feature,
         targetId: request.targetId ?? null,
