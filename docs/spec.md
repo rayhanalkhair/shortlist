@@ -60,6 +60,7 @@ Plan and build order: `.rotor/shortlist/plan.md`. Items marked *(verify)* are pl
 
 ## 3. Architecture
 
+<!-- slop-ok: exact title of the vault note -->
 Default stack (vault: Personal Projects — Default Stack Reference), except for AI (D4), R2 (D6) and the driver (D8).
 
 ```
@@ -287,11 +288,11 @@ Reading this as: a daily working tool for one job seeker; energy calm; rhythm ev
 
 | Route | Main action | Empty state |
 | --- | --- | --- |
-| `/sign-in` | Sign in | — |
+| `/sign-in` | Sign in | none |
 | `/jobs` (home) | Paste a job | "Paste your first job post to get a fit check." |
-| `/jobs/new` | Parse job | — |
+| `/jobs/new` | Parse job | none |
 | `/jobs/[id]` | Tailor resume | No fit yet → "Check fit"; no versions yet → "Tailor a resume" |
-| `/resumes/[id]` | Freeze and download PDF | — (frozen: read-only + "Edit as new version") |
+| `/resumes/[id]` | Freeze and download PDF | none (frozen: read-only + "Edit as new version") |
 | `/profile` | Edit bank | "Import your current resume to fill this in." |
 | `/profile/import` | Apply or discard import | "No import in progress." |
 
