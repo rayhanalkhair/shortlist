@@ -18,6 +18,7 @@
     "test:watch": "vitest",
     "test:pg": "node scripts/test-pg.mjs",
     "db:generate": "drizzle-kit generate",
+    "seed:owner": "tsx --env-file-if-exists=.env.local scripts/seed-owner.ts",
     "smoke:groq": "node --env-file-if-exists=.env.local scripts/smoke-groq.ts"
   },
   "dependencies": {
