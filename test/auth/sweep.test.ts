@@ -2,9 +2,12 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  PUBLIC_PAGES,
   PUBLIC_ROUTES,
   checkActionSource,
+  checkPageSources,
   checkRouteSource,
+  pagePathOf,
   routePathOf,
   type Finding,
 } from "./sweep";
@@ -163,6 +166,95 @@ describe("checkRouteSource (finds unwrapped route handlers)", () => {
     expect(
       check("src/app/api/things/route.ts", `export const dynamic = "force-dynamic";\n`),
     ).toEqual([]);
+  });
+});
+
+describe("auth sweep over pages (Server Components)", () => {
+  it("every page under src/app is owner-checked or an allowlisted public page", () => {
+    expect(fmt(checkPageSources(files))).toEqual([]);
+  });
+
+  it("every allowlisted public page still exists and names its reason", () => {
+    const pages = new Set(
+      files.filter((f) => /(^|\/)page\.[jt]sx?$/.test(f.path)).map((f) => pagePathOf(f.path)),
+    );
+    expect(Object.keys(PUBLIC_PAGES).filter((p) => !pages.has(p))).toEqual([]);
+    for (const [page, reason] of Object.entries(PUBLIC_PAGES)) {
+      expect(reason.trim().length, page).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("checkPageSources (finds unguarded pages)", () => {
+  const GUARD = `import { requireOwner } from "@/lib/auth/guard";\n`;
+  const good =
+    `${GUARD}export default async function Page() {\n` +
+    `  const owner = await requireOwner();\n  if (!owner.ok) redirect("/sign-in");\n  return null;\n}\n`;
+  const page = (path: string, source: string) => ({ path, source });
+  const check = (...f: { path: string; source: string }[]) => checkPageSources(f);
+
+  it("passes a page that calls requireOwner and checks the result", () => {
+    expect(check(page("src/app/(app)/profile/page.tsx", good))).toEqual([]);
+  });
+
+  it("finds a page that never calls requireOwner", () => {
+    const src = `export default function Page() { return null; }\n`;
+    expect(check(page("src/app/(app)/profile/page.tsx", src))).toHaveLength(1);
+  });
+
+  it("passes a page behind a layout (any ancestor inside the group) that guards", () => {
+    const src = `export default function Page() { return null; }\n`;
+    expect(
+      check(
+        page("src/app/(app)/layout.tsx", good),
+        page("src/app/(app)/profile/import/page.tsx", src),
+      ),
+    ).toEqual([]);
+  });
+
+  it("does not accept a layout in a sibling folder", () => {
+    const src = `export default function Page() { return null; }\n`;
+    expect(
+      check(
+        page("src/app/(app)/jobs/layout.tsx", good),
+        page("src/app/(app)/profile/page.tsx", src),
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("finds a layout that calls requireOwner without checking the result", () => {
+    const lazy = `${GUARD}export default async function L() { await requireOwner(); return null; }\n`;
+    const src = `export default function Page() { return null; }\n`;
+    expect(
+      check(page("src/app/(app)/layout.tsx", lazy), page("src/app/(app)/profile/page.tsx", src)),
+    ).toHaveLength(1);
+  });
+
+  it("finds a page that stores the guard result but never looks at it", () => {
+    const unused = `${GUARD}export default async function P() { const owner = await requireOwner(); return owner && null; }\n`;
+    expect(check(page("src/app/(app)/profile/page.tsx", unused))).toHaveLength(1);
+  });
+
+  it("finds a requireOwner that is not the one from the guard module", () => {
+    const fake = `import { requireOwner } from "./fake";\nexport default async function P() { const o = await requireOwner(); if (!o.ok) return null; return null; }\n`;
+    expect(check(page("src/app/(app)/profile/page.tsx", fake))).toHaveLength(1);
+  });
+
+  it("finds a client component page, which cannot call the server guard", () => {
+    const client = `"use client";\n${good}`;
+    expect(check(page("src/app/(app)/profile/page.tsx", client))).toHaveLength(1);
+  });
+
+  it("finds a public page that is not on the allowlist, and accepts the allowlisted ones", () => {
+    const src = `export default function Page() { return null; }\n`;
+    expect(check(page("src/app/other/page.tsx", src))).toHaveLength(1);
+    expect(check(page("src/app/sign-in/page.tsx", src))).toEqual([]);
+  });
+
+  it("derives the page path", () => {
+    expect(pagePathOf("src/app/(app)/profile/page.tsx")).toBe("/profile");
+    expect(pagePathOf("src/app/page.tsx")).toBe("/");
+    expect(pagePathOf("src/app/sign-in/page.tsx")).toBe("/sign-in");
   });
 });
 

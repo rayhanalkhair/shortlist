@@ -1,0 +1,19 @@
+/** Test-only configuration shared by the E2E database script and the Playwright config. */
+const dbPort = 54329;
+const appPort = 3100;
+const ownerEmail = "owner@example.test";
+
+export const E2E = {
+  dbPort,
+  appPort,
+  ownerEmail,
+  /** Exists only inside the throwaway database; never a real credential. */
+  ownerPassword: "e2e-only-password-123",
+  env: {
+    DATABASE_URL: `postgres://postgres:postgres@127.0.0.1:${String(dbPort)}/postgres`,
+    BETTER_AUTH_SECRET: "e2e-only-secret-e2e-only-secret-0123456789",
+    BETTER_AUTH_URL: `http://localhost:${String(appPort)}`,
+    OWNER_EMAIL: ownerEmail,
+    AI_PROVIDER: "fake",
+  },
+} as const;

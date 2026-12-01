@@ -1,1 +1,128 @@
 @import "tailwindcss";
+
+/*
+ * Design tokens (spec §11). Components use only these names; raw palette values live here.
+ * Neutral = zinc, one accent = teal. Contrast was checked for both themes:
+ *   text on page/surface >= 7:1, muted text >= 4.5:1, control borders and focus ring >= 3:1,
+ *   button text on accent >= 4.5:1, status text on its tint >= 4.5:1.
+ */
+:root {
+  color-scheme: light;
+  --bg: #fafafa; /* zinc-50 */
+  --surface: #ffffff;
+  --surface-hover: #f4f4f5; /* zinc-100 */
+  --line: #e4e4e7; /* zinc-200: decorative dividers and card borders */
+  --line-strong: #71717a; /* zinc-500: control borders (3:1 on surface) */
+  --fg: #18181b; /* zinc-900 */
+  --fg-muted: #52525b; /* zinc-600 */
+  --accent: #0f766e; /* teal-700 */
+  --accent-hover: #115e59; /* teal-800 */
+  --accent-fg: #ffffff;
+  --accent-soft: #f0fdfa; /* teal-50 */
+  --ring: #0d9488; /* teal-600 */
+  --success: #166534;
+  --success-soft: #f0fdf4;
+  --warning: #92400e;
+  --warning-soft: #fffbeb;
+  --danger: #b91c1c;
+  --danger-soft: #fef2f2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #09090b; /* zinc-950 */
+    --surface: #18181b; /* zinc-900 */
+    --surface-hover: #27272a; /* zinc-800 */
+    --line: #3f3f46; /* zinc-700 */
+    --line-strong: #8b8b94; /* 3:1 on surface */
+    --fg: #fafafa;
+    --fg-muted: #a1a1aa; /* zinc-400 */
+    --accent: #2dd4bf; /* teal-400 */
+    --accent-hover: #5eead4; /* teal-300 */
+    --accent-fg: #042f2e; /* teal-950 */
+    --accent-soft: #042f2e;
+    --ring: #2dd4bf;
+    --success: #86efac;
+    --success-soft: #052e16;
+    --warning: #fcd34d;
+    --warning-soft: #451a03;
+    --danger: #fca5a5;
+    --danger-soft: #450a0a;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-hover: var(--surface-hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-ring: var(--ring);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif;
+
+  /* Type scale: 12 / 14 / 16 / 20 / 24 / 30 */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 1.875rem;
+
+  /* One radius family: 6 for controls, 10 for cards and panels. */
+  --radius-control: 6px;
+  --radius-card: 10px;
+
+  /* One shadow level, for popovers and dialogs only. */
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.14);
+
+  --container-page: 68.75rem; /* 1100px */
+  --container-reading: 45rem; /* 720px */
+}
+
+html {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+}
+
+body {
+  min-height: 100dvh;
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion is hover-only and off when the user asks for less. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

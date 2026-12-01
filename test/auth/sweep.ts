@@ -5,8 +5,7 @@ import ts from "typescript";
  * that is not built with `ownerAction` and every route handler that is not wrapped in `withOwner`
  * (public routes are an explicit allowlist, each naming its own protection).
  *
- * Scope: Server Actions and route handlers. Pages (Server Components) are added in phase 2 and
- * must get their own rule when they exist.
+ * Scope: Server Actions, route handlers and pages (Server Components, see `checkPageSources`).
  */
 
 export interface Finding {
@@ -121,6 +120,111 @@ export function checkActionSource(file: string, source: string): Finding[] {
     add("ownerAction", `must be imported from ${GUARD_MODULE}`);
   }
   return findings;
+}
+
+/**
+ * Pages outside the `(app)` group that may render without a session, and why. Everything else
+ * under src/app must be owner-checked (see `checkPageSources`).
+ */
+export const PUBLIC_PAGES: Record<string, string> = {
+  "/": "redirects into the app and reads no data",
+  "/sign-in": "the sign-in form; reads no data",
+};
+
+const isPageFile = (p: string) => /^src\/app\/(?:.*\/)?page\.[jt]sx?$/.test(p);
+const isLayoutFile = (p: string) => /^src\/app\/\(app\)\/(?:.*\/)?layout\.[jt]sx?$/.test(p);
+const APP_GROUP = "src/app/(app)/";
+
+export function pagePathOf(file: string): string {
+  const parts = file
+    .replace(/\\/g, "/")
+    .replace(/^src\/app\/?/, "")
+    .replace(/\/?page\.[jt]sx?$/, "")
+    .split("/")
+    .filter((seg) => seg !== "" && !/^\(.*\)$/.test(seg));
+  return "/" + parts.join("/");
+}
+
+/**
+ * True when the source does `const x = await requireOwner()` with `requireOwner` imported from the
+ * guard module, and reads `x.ok` somewhere (so the result is actually used, not discarded).
+ */
+function guardsOwner(source: string): boolean {
+  const sf = parse("page.tsx", source);
+  if (!importsFromGuard(sf, "requireOwner")) return false;
+  const bound = new Set<string>();
+  const checked = new Set<string>();
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isVariableDeclaration(node) &&
+      ts.isIdentifier(node.name) &&
+      node.initializer !== undefined &&
+      ts.isAwaitExpression(node.initializer) &&
+      isCallTo(node.initializer.expression, "requireOwner")
+    ) {
+      bound.add(node.name.text);
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      node.name.text === "ok" &&
+      ts.isIdentifier(node.expression)
+    ) {
+      checked.add(node.expression.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return [...bound].some((name) => checked.has(name));
+}
+
+/**
+ * Pages (Server Components). A page under `src/app/(app)` must call `requireOwner()` and use its
+ * result, or sit below a layout inside the group that does. Pages outside the group must be on
+ * `PUBLIC_PAGES`. A guarding layout alone is weak (layouts do not re-render on client navigation),
+ * so any page that reads data should still call `requireOwner()` itself to get the owner id.
+ */
+export function checkPageSources(files: { path: string; source: string }[]): Finding[] {
+  const norm = files.map((f) => ({ ...f, path: f.path.replace(/\\/g, "/") }));
+  const guardedLayoutDirs = norm
+    .filter((f) => isLayoutFile(f.path) && guardsOwner(f.source))
+    .map((f) => f.path.slice(0, f.path.lastIndexOf("/") + 1));
+
+  const findings: Finding[] = [];
+  for (const page of norm.filter((f) => isPageFile(f.path))) {
+    const add = (reason: string) => findings.push({ file: page.path, name: "page", reason });
+    if (!page.path.startsWith(APP_GROUP)) {
+      if (!(pagePathOf(page.path) in PUBLIC_PAGES)) {
+        add("page outside the (app) group is not on the public-page allowlist");
+      }
+      continue;
+    }
+    if (hasModuleUseClient(parse(page.path, page.source))) {
+      add('a page cannot be a "use client" component; it must call requireOwner on the server');
+      continue;
+    }
+    const dir = page.path.slice(0, page.path.lastIndexOf("/") + 1);
+    const behindGuardedLayout = guardedLayoutDirs.some((layoutDir) => dir.startsWith(layoutDir));
+    if (!guardsOwner(page.source) && !behindGuardedLayout) {
+      add(
+        "page does not call requireOwner (imported from the guard module, result checked) and no layout above it does",
+      );
+    }
+  }
+  return findings;
+}
+
+function hasModuleUseClient(sf: ts.SourceFile): boolean {
+  for (const statement of sf.statements) {
+    if (
+      ts.isExpressionStatement(statement) &&
+      ts.isStringLiteral(statement.expression) &&
+      statement.expression.text === "use client"
+    ) {
+      return true;
+    }
+    if (!ts.isExpressionStatement(statement) || !ts.isStringLiteral(statement.expression)) break;
+  }
+  return false;
 }
 
 export function routePathOf(file: string): string {

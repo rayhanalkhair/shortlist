@@ -1,0 +1,41 @@
+{
+  "common": {
+    "skipToContent": "Skip to content",
+    "retry": "Try again",
+    "close": "Close"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "profile": "Profile",
+    "menu": "Menu",
+    "signOut": "Sign out",
+    "language": "Language"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "description": "This is a private workspace. Sign in with the owner account.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in",
+    "emailRequired": "Enter your email.",
+    "emailInvalid": "Enter a valid email address.",
+    "passwordRequired": "Enter your password.",
+    "invalid": "The email or password is not right.",
+    "throttled": "Too many attempts. Wait a minute, then try again.",
+    "generic": "Sign-in did not work. Check your connection and try again."
+  },
+  "quota": {
+    "label": "AI usage today",
+    "usage": "{model}: {percent}% of today's tokens used. Resets at {reset}.",
+    "level": {
+      "ok": "ok",
+      "high": "high",
+      "full": "full"
+    },
+    "unavailable": "AI usage is not available right now."
+  },
+  "profile": {
+    "title": "Profile"
+  }
+}

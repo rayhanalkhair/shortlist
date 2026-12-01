@@ -1,0 +1,41 @@
+{
+  "common": {
+    "skipToContent": "Langsung ke konten",
+    "retry": "Coba lagi",
+    "close": "Tutup"
+  },
+  "nav": {
+    "label": "Navigasi utama",
+    "profile": "Profil",
+    "menu": "Menu",
+    "signOut": "Keluar",
+    "language": "Bahasa"
+  },
+  "signIn": {
+    "title": "Masuk",
+    "description": "Ini ruang kerja pribadi. Masuk dengan akun pemilik.",
+    "email": "Email",
+    "password": "Kata sandi",
+    "submit": "Masuk",
+    "submitting": "Sedang masuk",
+    "emailRequired": "Isi email Anda.",
+    "emailInvalid": "Isi alamat email yang valid.",
+    "passwordRequired": "Isi kata sandi Anda.",
+    "invalid": "Email atau kata sandi salah.",
+    "throttled": "Terlalu banyak percobaan. Tunggu semenit, lalu coba lagi.",
+    "generic": "Gagal masuk. Periksa koneksi Anda dan coba lagi."
+  },
+  "quota": {
+    "label": "Pemakaian AI hari ini",
+    "usage": "{model}: {percent}% token hari ini terpakai. Direset pukul {reset}.",
+    "level": {
+      "ok": "aman",
+      "high": "tinggi",
+      "full": "penuh"
+    },
+    "unavailable": "Pemakaian AI belum bisa ditampilkan."
+  },
+  "profile": {
+    "title": "Profil"
+  }
+}

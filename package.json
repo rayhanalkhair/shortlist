@@ -19,7 +19,9 @@
     "test:pg": "node scripts/test-pg.mjs",
     "db:generate": "drizzle-kit generate",
     "seed:owner": "tsx --env-file-if-exists=.env.local scripts/seed-owner.ts",
-    "smoke:groq": "node --env-file-if-exists=.env.local scripts/smoke-groq.ts"
+    "smoke:groq": "node --env-file-if-exists=.env.local scripts/smoke-groq.ts",
+    "e2e": "playwright test",
+    "e2e:db": "tsx scripts/e2e-db.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -45,6 +47,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@electric-sql/pglite": "0.6.1",
+    "@electric-sql/pglite-socket": "0.3.1",
     "@eslint/js": "9.39.5",
     "@next/eslint-plugin-next": "16.4.6",
     "@playwright/test": "1.65.1",
