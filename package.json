@@ -22,18 +22,28 @@
     "smoke:groq": "node --env-file-if-exists=.env.local scripts/smoke-groq.ts"
   },
   "dependencies": {
+    "@base-ui/react": "1.9.0",
     "@better-auth/drizzle-adapter": "1.7.29",
+    "@hookform/resolvers": "7.0.10",
     "@t3-oss/env-nextjs": "0.13.11",
     "better-auth": "1.7.29",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
     "drizzle-orm": "1.0.0-rc.6",
+    "lucide-react": "1.75.0",
     "next": "16.4.6",
+    "next-intl": "4.16.2",
     "pg": "8.23.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-hook-form": "7.92.0",
     "server-only": "0.0.1",
+    "tailwind-merge": "3.7.1",
+    "unpdf": "2.2.3",
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@electric-sql/pglite": "0.6.1",
     "@eslint/js": "9.39.5",
     "@next/eslint-plugin-next": "16.4.6",
