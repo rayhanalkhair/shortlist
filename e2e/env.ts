@@ -15,5 +15,7 @@ export const E2E = {
     BETTER_AUTH_URL: `http://localhost:${String(appPort)}`,
     OWNER_EMAIL: ownerEmail,
     AI_PROVIDER: "fake",
+    // One backend behind the socket: a single connection keeps transactions from interleaving.
+    DB_POOL_MAX: "1",
   },
 } as const;

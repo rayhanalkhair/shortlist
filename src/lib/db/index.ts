@@ -6,6 +6,9 @@ import { createDb } from "./client";
 const holder = globalThis as unknown as { __appDb?: ReturnType<typeof createDb> };
 
 export function getDb() {
-  holder.__appDb ??= createDb(env.DATABASE_URL);
+  holder.__appDb ??= createDb(
+    env.DATABASE_URL,
+    env.DB_POOL_MAX === undefined ? {} : { max: env.DB_POOL_MAX },
+  );
   return holder.__appDb.db;
 }

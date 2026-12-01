@@ -36,6 +36,79 @@
     "unavailable": "Pemakaian AI belum bisa ditampilkan."
   },
   "profile": {
-    "title": "Profil"
+    "title": "Profil",
+    "empty": {
+      "text": "Profil Anda masih kosong. Tambahkan entri pertama secara manual.",
+      "action": "Tambah entri"
+    },
+    "details": {
+      "title": "Detail",
+      "fullName": "Nama lengkap",
+      "headline": "Judul profil",
+      "email": "Email",
+      "phone": "Telepon",
+      "location": "Lokasi",
+      "summary": "Ringkasan",
+      "links": "Tautan",
+      "linkLabel": "Nama tautan",
+      "linkUrl": "Alamat tautan",
+      "addLink": "Tambah tautan",
+      "removeLink": "Hapus tautan {n}",
+      "save": "Simpan detail",
+      "saving": "Menyimpan",
+      "saved": "Detail tersimpan."
+    },
+    "kinds": {
+      "experience": "Pengalaman",
+      "project": "Proyek",
+      "education": "Pendidikan",
+      "certification": "Sertifikasi"
+    },
+    "add": {
+      "experience": "Tambah pengalaman",
+      "project": "Tambah proyek",
+      "education": "Tambah pendidikan",
+      "certification": "Tambah sertifikasi"
+    },
+    "item": {
+      "title": "Judul",
+      "org": "Organisasi",
+      "location": "Lokasi",
+      "start": "Mulai (YYYY-MM)",
+      "end": "Selesai (YYYY-MM)",
+      "current": "Saya masih menjalaninya",
+      "present": "Sekarang",
+      "bullets": "Poin",
+      "bullet": "Poin {n}",
+      "addBullet": "Tambah poin",
+      "removeBullet": "Hapus poin {n}",
+      "moveBulletUp": "Naikkan poin {n}",
+      "moveBulletDown": "Turunkan poin {n}",
+      "noBullets": "Belum ada poin.",
+      "tags": "Tag (pisahkan dengan koma)",
+      "save": "Simpan entri",
+      "saving": "Menyimpan",
+      "cancel": "Batal",
+      "edit": "Ubah {title}",
+      "delete": "Hapus {title}",
+      "moveUp": "Naikkan {title}",
+      "moveDown": "Turunkan {title}",
+      "confirmDelete": "Hapus {title}? Tindakan ini tidak bisa dibatalkan.",
+      "confirmYes": "Hapus entri",
+      "saved": "Entri tersimpan.",
+      "none": "Belum ada isinya.",
+      "moved": "{title} dipindah ke posisi {position} dari {total}.",
+      "editShort": "Ubah"
+    },
+    "skills": {
+      "title": "Keahlian",
+      "add": "Tambah keahlian (pisahkan dengan koma)",
+      "addButton": "Tambah keahlian",
+      "remove": "Hapus {name}",
+      "empty": "Belum ada keahlian."
+    },
+    "error": {
+      "generic": "Terjadi masalah. Coba lagi."
+    }
   }
 }

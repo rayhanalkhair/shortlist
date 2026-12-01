@@ -36,6 +36,79 @@
     "unavailable": "AI usage is not available right now."
   },
   "profile": {
-    "title": "Profile"
+    "title": "Profile",
+    "empty": {
+      "text": "Your profile is empty. Add your first entry by hand.",
+      "action": "Add an entry"
+    },
+    "details": {
+      "title": "Details",
+      "fullName": "Full name",
+      "headline": "Headline",
+      "email": "Email",
+      "phone": "Phone",
+      "location": "Location",
+      "summary": "Summary",
+      "links": "Links",
+      "linkLabel": "Link label",
+      "linkUrl": "Link address",
+      "addLink": "Add link",
+      "removeLink": "Remove link {n}",
+      "save": "Save details",
+      "saving": "Saving",
+      "saved": "Details saved."
+    },
+    "kinds": {
+      "experience": "Experience",
+      "project": "Projects",
+      "education": "Education",
+      "certification": "Certifications"
+    },
+    "add": {
+      "experience": "Add experience",
+      "project": "Add project",
+      "education": "Add education",
+      "certification": "Add certification"
+    },
+    "item": {
+      "title": "Title",
+      "org": "Organisation",
+      "location": "Location",
+      "start": "Start (YYYY-MM)",
+      "end": "End (YYYY-MM)",
+      "current": "I currently do this",
+      "present": "Present",
+      "bullets": "Bullets",
+      "bullet": "Bullet {n}",
+      "addBullet": "Add bullet",
+      "removeBullet": "Remove bullet {n}",
+      "moveBulletUp": "Move bullet {n} up",
+      "moveBulletDown": "Move bullet {n} down",
+      "noBullets": "No bullets yet.",
+      "tags": "Tags (comma separated)",
+      "save": "Save entry",
+      "saving": "Saving",
+      "cancel": "Cancel",
+      "edit": "Edit {title}",
+      "delete": "Delete {title}",
+      "moveUp": "Move {title} up",
+      "moveDown": "Move {title} down",
+      "confirmDelete": "Delete {title}? This cannot be undone.",
+      "confirmYes": "Delete entry",
+      "saved": "Entry saved.",
+      "none": "Nothing here yet.",
+      "moved": "{title} moved to position {position} of {total}.",
+      "editShort": "Edit"
+    },
+    "skills": {
+      "title": "Skills",
+      "add": "Add skills (comma separated)",
+      "addButton": "Add skills",
+      "remove": "Remove {name}",
+      "empty": "No skills yet."
+    },
+    "error": {
+      "generic": "Something went wrong. Try again."
+    }
   }
 }

@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 import { E2E } from "./env";
 
 async function expectNoAxeViolations(page: import("@playwright/test").Page) {
+  // Next streams the title in; check the finished page, not a page mid-navigation.
+  await expect(page).toHaveTitle(/.+/);
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

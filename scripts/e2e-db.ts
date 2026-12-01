@@ -30,7 +30,7 @@ const server = new PGLiteSocketServer({
   db: client,
   port: E2E.dbPort,
   host: "127.0.0.1",
-  maxConnections: 10,
+  maxConnections: 2,
 });
 await server.start();
 console.log(`e2e database ready on 127.0.0.1:${String(E2E.dbPort)}`);
