@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { setJobStatus } from "../../src/features/jobs/service.ts";
+import { setJobStatus, submitApplication } from "../../src/features/jobs/service.ts";
 import { answerBank, applicationAnswers, jobs } from "../../src/lib/db/schema/index.ts";
 import type { JobStatus } from "../../src/features/jobs/status.ts";
 import type { TestDbHandle } from "../db/harness.ts";
@@ -49,6 +49,15 @@ export function defineApplySuite(label: string, setup: () => Promise<TestDbHandl
       expect(code(await to("applying"))).toBe("conflict");
       const [row] = await handle.db.select().from(jobs).where(eq(jobs.id, s.jobId));
       expect(row?.status).toBe("interview");
+    });
+
+    it("marks a job submitted only before it has moved on", async () => {
+      const s = await world.scene();
+      const submit = () => submitApplication(handle.db, s.ownerId, s.jobId);
+      expect(must(await submit()).appliedAt).toBeInstanceOf(Date);
+      expect(must(await submit()).status).toBe("applied");
+      must(await setJobStatus(handle.db, s.ownerId, s.jobId, "interview"));
+      expect(code(await submit())).toBe("conflict");
     });
   });
 }

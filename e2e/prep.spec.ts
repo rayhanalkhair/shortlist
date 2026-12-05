@@ -23,6 +23,7 @@ const clean = () =>
       "mock_sessions",
       "interview_question_sets",
       "star_stories",
+      "application_answers",
       "fit_assessments",
       "jobs",
       "profile_items",
@@ -188,7 +189,7 @@ test("the job tabs work from the keyboard and mark where you are", async ({ page
   const tabs = page.getByRole("navigation", { name: "Job sections" });
   const tab = (name: string) => tabs.getByRole("link", { name, exact: true });
   await expect(tab("Overview")).toHaveAttribute("aria-current", "page");
-  await expect(tabs.getByRole("link", { name: "Apply" })).toHaveCount(0);
+  await expect(tabs.getByRole("link", { name: "Apply" })).toBeVisible();
 
   await tab("Overview").focus();
   await page.keyboard.press("Tab");

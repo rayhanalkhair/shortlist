@@ -5,8 +5,8 @@ import { useSelectedLayoutSegment } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-/** The job's tabs are routes under /jobs/[id]. Apply joins them in P4. */
-const TABS = ["overview", "fit", "resumes", "prep"] as const;
+/** The job's tabs are routes under /jobs/[id]. Apply is the last step. */
+const TABS = ["overview", "fit", "resumes", "prep", "apply"] as const;
 
 export function JobTabs({ jobId }: { jobId: string }) {
   const t = useTranslations("jobs");

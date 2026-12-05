@@ -23,6 +23,7 @@ const clean = () =>
       "mock_sessions",
       "interview_question_sets",
       "star_stories",
+      "application_answers",
       "fit_assessments",
       "jobs",
       "profile_items",

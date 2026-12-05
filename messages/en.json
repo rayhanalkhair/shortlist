@@ -219,7 +219,8 @@
       "overview": "Overview",
       "fit": "Fit",
       "resumes": "Resumes",
-      "prep": "Prep"
+      "prep": "Prep",
+      "apply": "Apply"
     },
     "existing": "You already saved this post, so this is the existing job. No AI was used.",
     "statusTitle": "Status",
@@ -800,5 +801,62 @@
     "quota": "Saving uses one AI request.",
     "discard": "Discard",
     "confirmLink": "I was on {host}. Mark a matching lead as saved."
+  },
+  "copy": {
+    "copy": "Copy",
+    "named": "Copy {name}",
+    "copied": "Copied",
+    "selected": "Copying did not work. The text is selected, so copy it with your keyboard."
+  },
+  "apply": {
+    "statusTitle": "Where it stands",
+    "start": "Start applying",
+    "submitted": "I submitted it",
+    "yours": "This app never sends an application. You paste and submit it yourself.",
+    "state": {
+      "saved": "Not started.",
+      "applying": "You are applying.",
+      "applied": "Applied.",
+      "interview": "At interview.",
+      "offer": "Offer received.",
+      "rejected": "Rejected.",
+      "withdrawn": "Withdrawn."
+    },
+    "files": {
+      "title": "Files to attach",
+      "resume": "Download resume, version {n}",
+      "letter": "Download cover letter {n}",
+      "noResume": "No frozen resume yet. Freeze one before you apply.",
+      "resumes": "Go to Resumes",
+      "noLetter": "No frozen cover letter."
+    },
+    "why": {
+      "title": "Answers for this job",
+      "none": "No drafted answers yet.",
+      "write": "Draft the answers",
+      "again": "Draft again",
+      "writing": "Drafting the answers",
+      "written": "The answers were drafted.",
+      "uses": "Uses your AI quota.",
+      "keys": {
+        "why_company": "Why this company",
+        "why_role": "Why this role"
+      },
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved.",
+      "fix": "Edit it before you copy it.",
+      "check": "Check before you send: {terms} is not backed by your profile or the post.",
+      "confirmTitle": "Replace your edits?",
+      "confirmBody": "Drafting again replaces both answers, including the one you edited.",
+      "confirmYes": "Replace and draft"
+    },
+    "saved": {
+      "title": "Your saved answers",
+      "none": "No saved answers yet.",
+      "manage": "Manage saved answers"
+    }
   }
 }

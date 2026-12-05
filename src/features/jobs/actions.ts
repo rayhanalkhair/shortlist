@@ -7,7 +7,7 @@ import { getDb } from "@/lib/db";
 import { saveJobAndLink } from "@/features/intake/leads/service";
 import { safeFetchText } from "@/lib/fetch/safe-fetch";
 import { readJobInput } from "./input";
-import { setJobStatus } from "./service";
+import { setJobStatus, submitApplication } from "./service";
 import { JOB_STATUSES } from "./status";
 
 const PasteInput = z.object({
@@ -29,6 +29,15 @@ export const changeJobStatus = ownerAction(
   z.object({ id: z.uuid("Invalid id."), status: z.enum(JOB_STATUSES) }),
   async (owner, { id, status }) => {
     const changed = await setJobStatus(getDb(), owner.ownerId, id, status);
+    return changed.ok ? { ok: true as const, data: { status: changed.data.status } } : changed;
+  },
+);
+
+/** "I submitted it": the person says they sent the application themselves. */
+export const submitJob = ownerAction(
+  z.object({ id: z.uuid("Invalid id.") }),
+  async (owner, { id }) => {
+    const changed = await submitApplication(getDb(), owner.ownerId, id);
     return changed.ok ? { ok: true as const, data: { status: changed.data.status } } : changed;
   },
 );

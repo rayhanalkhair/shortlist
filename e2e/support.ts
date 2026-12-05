@@ -40,6 +40,7 @@ export const cleanIntake = () =>
     "delete from search_prefs",
     "delete from watch_companies",
     "delete from job_runs",
+    "delete from application_answers",
     "delete from fit_assessments",
     "delete from jobs",
     "update resume_imports set ai_call_id = null",
