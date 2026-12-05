@@ -24,6 +24,7 @@ export const jobLanguage = pgEnum("job_language", ["en", "id", "other"]);
 export const jobQuality = pgEnum("job_quality", ["ok", "caution", "avoid"]);
 export const jobStatus = pgEnum("job_status", [
   "saved",
+  "applying",
   "applied",
   "interview",
   "offer",

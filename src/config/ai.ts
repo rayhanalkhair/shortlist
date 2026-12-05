@@ -31,6 +31,7 @@ export const AI_FEATURES: Record<AiFeature, FeatureConfig> = {
   questions: { model: AI_MODELS.large, maxOutputTokens: 2500, reasoningEffort: "low" },
   mock_turn: { model: AI_MODELS.large, maxOutputTokens: 1500, reasoningEffort: "low" },
   mock_summary: { model: AI_MODELS.large, maxOutputTokens: 1000, reasoningEffort: "low" },
+  why_answers: { model: AI_MODELS.large, maxOutputTokens: 1000, reasoningEffort: "low" },
   lead_extract: {
     model: AI_MODELS.small,
     maxOutputTokens: 1200,

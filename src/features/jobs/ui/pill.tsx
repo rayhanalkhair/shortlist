@@ -29,6 +29,7 @@ export function Pill({ tone, children }: { tone: Tone; children: ReactNode }) {
 export const QUALITY_TONE = { ok: "good", caution: "warn", avoid: "bad" } as const;
 export const STATUS_TONE = {
   saved: "plain",
+  applying: "warn",
   applied: "info",
   interview: "teal",
   offer: "good",

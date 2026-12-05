@@ -10,24 +10,33 @@ import { Client, Pool } from "pg";
 
 export type TestDbHandle = {
   db: PgAsyncDatabase<PgQueryResultHKT>;
+  /** Applies whatever migrations of `folder` have not run yet. */
+  migrate: (folder?: string) => Promise<void>;
   close: () => Promise<void>;
 };
 
 const MIGRATIONS = join(process.cwd(), "drizzle");
 
 /** In-memory Postgres (WASM) with the real migrations applied. */
-export async function createPgliteDb(): Promise<TestDbHandle> {
+export async function createPgliteDb(folder = MIGRATIONS): Promise<TestDbHandle> {
   const client = new PGlite();
   const db = drizzlePglite({ client });
-  await migratePglite(db, { migrationsFolder: MIGRATIONS });
-  return { db, close: () => client.close() };
+  const migrate = (from = MIGRATIONS) => migratePglite(db, { migrationsFolder: from });
+  await migrate(folder);
+  return {
+    db,
+    migrate: async (from) => {
+      await migrate(from);
+    },
+    close: () => client.close(),
+  };
 }
 
 /**
  * A fresh throwaway database on a real Postgres server, with the real migrations applied.
  * `adminUrl` must point at a role that may CREATE DATABASE (see docker-compose.test.yml).
  */
-export async function createPgDb(adminUrl: string): Promise<TestDbHandle> {
+export async function createPgDb(adminUrl: string, folder = MIGRATIONS): Promise<TestDbHandle> {
   const name = `app_test_${randomBytes(6).toString("hex")}`;
   const admin = new Client({ connectionString: adminUrl });
   await admin.connect();
@@ -37,10 +46,12 @@ export async function createPgDb(adminUrl: string): Promise<TestDbHandle> {
   url.pathname = `/${name}`;
   const pool = new Pool({ connectionString: url.toString() });
   const db = drizzleNodePg({ client: pool });
-  await migrateNodePg(db, { migrationsFolder: MIGRATIONS });
+  await migrateNodePg(db, { migrationsFolder: folder });
 
   return {
     db,
+    migrate: async (from = MIGRATIONS) =>
+      void (await migrateNodePg(db, { migrationsFolder: from })),
     close: async () => {
       await pool.end();
       await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);

@@ -25,7 +25,10 @@ export function StatusControl({
         {t("statusTitle")}
       </h2>
       <div role="group" aria-labelledby="status-title" className="grid grid-cols-2 gap-1.5">
-        {JOB_STATUSES.map((value) => (
+        {JOB_STATUSES.filter(
+          // Applying follows saved; it is not offered as a way back from later statuses.
+          (value) => value !== "applying" || status === "saved" || status === "applying",
+        ).map((value) => (
           <Button
             key={value}
             size="sm"

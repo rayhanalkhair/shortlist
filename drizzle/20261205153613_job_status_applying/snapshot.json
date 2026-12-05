@@ -1,0 +1,42 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "58d823a4-094c-476a-9aa2-b0c8b481b11b",
+  "prevIds": [
+    "5dd7e865-e627-4b6b-aeac-e77b95c2ed9d"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "job_status"
+      ],
+      "writes": [
+        "s|enum|public.job_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"job_status\"]",
+      "set": {
+        "values": [
+          "saved",
+          "applying",
+          "applied",
+          "interview",
+          "offer",
+          "rejected",
+          "withdrawn"
+        ]
+      }
+    }
+  ]
+}

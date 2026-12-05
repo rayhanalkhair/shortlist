@@ -1,6 +1,7 @@
 /** Tracker constants shared by the server and the browser (no database imports here). */
 export const JOB_STATUSES = [
   "saved",
+  "applying",
   "applied",
   "interview",
   "offer",

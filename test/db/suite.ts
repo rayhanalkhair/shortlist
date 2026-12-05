@@ -112,7 +112,7 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
           sql`select count(*)::int as n from information_schema.tables where table_schema = 'public'`,
         ),
       );
-      expect(tables[0]?.n).toBe(25);
+      expect(tables[0]?.n).toBe(27);
       const triggers = rowsOf(
         await handle.db.execute(
           sql`select tgname from pg_trigger where tgname like 'resume_versions_%_guard' and not tgisinternal order by tgname`,

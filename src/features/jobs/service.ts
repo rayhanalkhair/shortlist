@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import type { AiClient } from "@/lib/ai/types";
 import { fitAssessments, jobs } from "@/lib/db/schema/index";
 import type { Db } from "@/lib/db/types";
@@ -182,7 +182,10 @@ export async function listJobs(
   return { rows, total, page, pageCount, counts };
 }
 
-/** Change where an application stands. The first time it is "applied", the date is stamped. */
+/**
+ * Change where an application stands. The first time it is "applied", the date is stamped.
+ * "applying" is where a saved job goes next, never a way back from later (spec §12).
+ */
 export async function setJobStatus(
   db: Db,
   ownerId: string,
@@ -199,7 +202,16 @@ export async function setJobStatus(
         appliedAt: sql`coalesce(${jobs.appliedAt}, ${now.toISOString()}::timestamptz)`,
       }),
     })
-    .where(and(eq(jobs.id, jobId), eq(jobs.ownerId, ownerId)))
+    .where(
+      and(
+        eq(jobs.id, jobId),
+        eq(jobs.ownerId, ownerId),
+        status === "applying" ? inArray(jobs.status, ["saved", "applying"]) : undefined,
+      ),
+    )
     .returning({ status: jobs.status, appliedAt: jobs.appliedAt });
-  return row ? ok(row) : fail("not_found", "That job no longer exists.");
+  if (row) return ok(row);
+  return status === "applying" && (await getJob(db, ownerId, jobId))
+    ? fail("conflict", "Only a saved job can move to Applying. Reload the page.")
+    : fail("not_found", "That job no longer exists.");
 }

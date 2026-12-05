@@ -194,6 +194,7 @@
     },
     "status": {
       "saved": "Saved",
+      "applying": "Applying",
       "applied": "Applied",
       "interview": "Interview",
       "offer": "Offer",
