@@ -344,9 +344,17 @@ describe("html to text", () => {
     ).toBe("One\nTwo\n\nR&D A\n\n2 < 3");
   });
 
+  it("keeps its place when lowercasing would change the length", () => {
+    expect(htmlToText("İİİ<p>hello</p><SCRIPT>alert(1)</SCRIPT>tail")).toBe(
+      "İİİ\nhello\n tail".replace("\n tail", "\ntail"),
+    );
+  });
+
   it("stays linear on hostile markup", () => {
     const started = performance.now();
     htmlToText("<script>".repeat(200_000));
+    htmlToText(`${"<head>".repeat(350_000)}x</head`);
+    htmlToText(`${"<title>".repeat(300_000)}x</title`);
     htmlToText("<!--".repeat(200_000));
     htmlToText("<a ".repeat(200_000));
     htmlToText("</".repeat(200_000));

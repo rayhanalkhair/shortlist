@@ -2,7 +2,7 @@
  * HTML to readable text. A single forward scan: the input is a stranger's page of up to 2 MB, so
  * nothing here may backtrack or rescan.
  */
-const SKIPPED = new Set(["script", "style", "noscript", "template", "svg", "head", "iframe"]);
+const SKIPPED = new Set(["script", "style", "noscript", "template", "svg", "title", "iframe"]);
 const BLOCK = new Set(
   "address article aside blockquote br dd div dl dt fieldset figure footer form h1 h2 h3 h4 h5 h6 header hr li main nav ol p pre section table td th tr ul".split(
     " ",
@@ -38,7 +38,8 @@ const decodeEntities = (text: string) =>
   });
 
 export function htmlToText(html: string): string {
-  const lower = html.toLowerCase();
+  // ASCII only: full lowercasing can change the length ("İ"), and positions are shared with `html`.
+  const lower = html.replace(/[A-Z]+/g, (s) => s.toLowerCase());
   const out: string[] = [];
   let at = 0;
   while (at < html.length) {
@@ -70,11 +71,8 @@ export function htmlToText(html: string): string {
     if (!closing && SKIPPED.has(name) && html[close - 1] !== "/") {
       const end = lower.indexOf(`</${name}`, at);
       const endClose = end === -1 ? -1 : html.indexOf(">", end);
-      if (endClose === -1) {
-        // An unclosed <head> is legal HTML; skipping to the end would lose the page.
-        if (name === "head") continue;
-        break;
-      }
+      // Unclosed: the rest of the page belongs to it. Stopping here keeps the scan linear.
+      if (endClose === -1) break;
       at = endClose + 1;
       continue;
     }
