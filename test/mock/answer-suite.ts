@@ -92,6 +92,8 @@ export function defineAnswerSuite(label: string, setup: () => Promise<TestDbHand
       expect(both.some((r) => r.ok)).toBe(true);
       expect(seen).toHaveLength(1);
       const again = must(await submit(s, 1, client, "A different answer."));
+      expect(again.ignored).toBe(true);
+      expect(must(await submit(s, 1, client)).ignored).toBeUndefined();
       expect(again.feedback).toEqual(both.flatMap((r) => (r.ok ? [r.data.feedback] : []))[0]);
       expect(seen).toHaveLength(1);
       expect(await rows(s.sessionId)).toHaveLength(1);

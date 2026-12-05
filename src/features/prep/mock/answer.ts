@@ -1,8 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
+import { AI_PENDING_STALE_MS } from "@/config/ai";
 import { getJob } from "@/features/jobs/service";
 import { listStories } from "@/features/prep/stories/service";
 import type { AiClient } from "@/lib/ai/types";
-import { mockSessions, mockTurns, type TurnFeedback } from "@/lib/db/schema/index";
+import { aiCalls, mockSessions, mockTurns, type TurnFeedback } from "@/lib/db/schema/index";
 import type { Db } from "@/lib/db/types";
 import { fail, ok, type Result } from "@/lib/result";
 import {
@@ -25,6 +26,7 @@ import {
 } from "./service";
 
 const BUSY = "This answer is already being read. Wait a moment, then reload.";
+const FINISHING = "This interview is being summed up, so it takes no new answer.";
 const MOVED_ON = "The interview has moved on. Reload the page.";
 const LINE_CHARS = 300;
 const POINTS_MAX = 3;
@@ -36,6 +38,8 @@ const points = (list: string[]) => list.map(clip).filter(Boolean).slice(0, POINT
 export interface Answered {
   turnId: string;
   feedback: TurnFeedback;
+  /** The number was already answered with other words, so these were not read. */
+  ignored?: boolean;
 }
 
 interface Claim {
@@ -68,10 +72,29 @@ async function claim(
       .where(and(eq(mockTurns.sessionId, sessionId), eq(mockTurns.seq, seq)));
     if (taken) {
       return taken.status === "answered" && taken.feedback
-        ? ok({ stored: { turnId: taken.id, feedback: taken.feedback } })
+        ? ok({
+            stored: {
+              turnId: taken.id,
+              feedback: taken.feedback,
+              ...(taken.answer !== answer && { ignored: true }),
+            },
+          })
         : fail("conflict", BUSY);
     }
     if (session.status !== "active") return fail("conflict", OVER);
+    const [summing] = await tx
+      .select({ id: aiCalls.id })
+      .from(aiCalls)
+      .where(
+        and(
+          eq(aiCalls.ownerId, ownerId),
+          eq(aiCalls.feature, "mock_summary"),
+          eq(aiCalls.targetId, sessionId),
+          eq(aiCalls.status, "pending"),
+          gt(aiCalls.createdAt, new Date(Date.now() - AI_PENDING_STALE_MS)),
+        ),
+      );
+    if (summing) return fail("conflict", FINISHING);
     const previous = await answeredTurns(tx, ownerId, sessionId);
     const next = nextQuestion(await scriptOf(tx, ownerId, session), previous);
     if (next?.seq !== seq) return fail("conflict", MOVED_ON);

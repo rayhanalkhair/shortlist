@@ -77,21 +77,33 @@ export async function finishSession(
   if (!generated.ok) return generated;
   const { overall, top3Fixes, readiness } = generated.data;
 
-  const [row] = await db
-    .update(mockSessions)
-    .set({
-      status: "finished",
-      finishedAt: new Date(),
-      summary: {
-        overall: clip(overall, LINE_CHARS * 2),
-        top3Fixes: top3Fixes
-          .map((f) => clip(f, LINE_CHARS))
-          .filter(Boolean)
-          .slice(0, 3),
-        readiness,
-      },
-    })
-    .where(and(ownedSession(ownerId, sessionId), eq(mockSessions.status, "active")))
-    .returning({ id: mockSessions.id });
-  return row ? ok(row) : fail("conflict", OVER);
+  const summary = {
+    overall: clip(overall, LINE_CHARS * 2),
+    top3Fixes: top3Fixes
+      .map((f) => clip(f, LINE_CHARS))
+      .filter(Boolean)
+      .slice(0, 3),
+    readiness,
+  };
+  // Closed only if no answer arrived that the summary did not see.
+  return db.transaction(async (tx) => {
+    const [now] = await tx
+      .select({ status: mockSessions.status })
+      .from(mockSessions)
+      .where(ownedSession(ownerId, sessionId))
+      .for("update");
+    if (now?.status !== "active") return fail("conflict", OVER);
+    const all = await tx
+      .select({ id: mockTurns.id })
+      .from(mockTurns)
+      .where(eq(mockTurns.sessionId, sessionId));
+    if (all.length !== turns.length) {
+      return fail("conflict", "An answer arrived while the summary was written. Finish again.");
+    }
+    await tx
+      .update(mockSessions)
+      .set({ status: "finished", finishedAt: new Date(), summary })
+      .where(ownedSession(ownerId, sessionId));
+    return ok({ id: sessionId });
+  });
 }

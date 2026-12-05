@@ -36,31 +36,12 @@ function Points({ label, points, tone }: { label: string; points: string[]; tone
   );
 }
 
-/** What the AI made of one answer. `children` are the buttons under it. */
-export function FeedbackCard({
-  turn,
-  heading,
-  children,
-}: {
-  turn: TurnView;
-  heading: Ref<HTMLHeadingElement>;
-  children: ReactNode;
-}) {
+/** Scores, points and hints of one answer. */
+export function FeedbackBody({ turn }: { turn: TurnView }) {
   const t = useTranslations("mock.feedback");
   const { feedback, suggestedStory } = turn;
   return (
-    <section aria-labelledby="feedback" className="flex flex-col gap-3.5 rounded-xl border p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3
-          id="feedback"
-          ref={heading}
-          tabIndex={-1}
-          className="rounded text-base font-semibold tracking-tight"
-        >
-          {t("heading")}
-        </h3>
-        <Pill tone="plain">{t(`length.${feedback.length}`)}</Pill>
-      </div>
+    <>
       <div className="grid gap-3.5 sm:grid-cols-2">
         <Score label={t("structure")} value={feedback.structure} />
         <Score label={t("specificity")} value={feedback.specificity} />
@@ -84,6 +65,36 @@ export function FeedbackCard({
           <span lang="en">{feedback.rewriteHint}</span>
         </p>
       ) : null}
+    </>
+  );
+}
+
+/** What the AI made of one answer. `children` are the buttons under it. */
+export function FeedbackCard({
+  turn,
+  heading,
+  children,
+}: {
+  turn: TurnView;
+  heading: Ref<HTMLHeadingElement>;
+  children: ReactNode;
+}) {
+  const t = useTranslations("mock.feedback");
+  const { feedback } = turn;
+  return (
+    <section aria-labelledby="feedback" className="flex flex-col gap-3.5 rounded-xl border p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3
+          id="feedback"
+          ref={heading}
+          tabIndex={-1}
+          className="rounded text-base font-semibold tracking-tight"
+        >
+          {t("heading")}
+        </h3>
+        <Pill tone="plain">{t(`length.${feedback.length}`)}</Pill>
+      </div>
+      <FeedbackBody turn={turn} />
       {children}
     </section>
   );

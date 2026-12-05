@@ -2,9 +2,11 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GROQ_LIMITS } from "../../src/config/ai.ts";
 import { getMock, startSession } from "../../src/features/prep/mock/service.ts";
+import { submitAnswer } from "../../src/features/prep/mock/answer.ts";
 import { finishSession } from "../../src/features/prep/mock/summary.ts";
 import { generateQuestions } from "../../src/features/prep/questions/service.ts";
 import { FAKE_FIXTURES } from "../../src/lib/ai/adapters/fixtures.ts";
+import { buildClient } from "../../src/lib/ai/client.ts";
 import { aiCalls, mockTurns } from "../../src/lib/db/schema/index.ts";
 import type { TestDbHandle } from "../db/harness.ts";
 import { code, createWorld, must, type World } from "../support/world.ts";
@@ -109,6 +111,65 @@ export function defineSummarySuite(
       expect(await calls(s.ownerId)).toHaveLength(1);
       must(await finish());
       expect(await calls(s.ownerId)).toHaveLength(1);
+    });
+
+    const during = (work: () => Promise<void>) =>
+      buildClient(
+        {
+          name: "fake",
+          complete: async () => {
+            await work();
+            return {
+              content: JSON.stringify(FAKE_FIXTURES.mock_summary),
+              finishReason: "stop",
+              usage: null,
+            };
+          },
+        },
+        handle.db,
+      );
+
+    it("takes no new answer while the summary is being written", async () => {
+      const s = await started(1);
+      let refused: string | null = null;
+      const client = during(async () => {
+        const result = await submitAnswer(handle.db, world.fake(), s.ownerId, {
+          sessionId: s.sessionId,
+          seq: 2,
+          answer: "Too late.",
+        });
+        refused = code(result);
+      });
+      must(await finishSession(handle.db, client, s.ownerId, s.sessionId));
+      expect(refused).toBe("conflict");
+      const turns = await handle.db
+        .select()
+        .from(mockTurns)
+        .where(eq(mockTurns.sessionId, s.sessionId));
+      expect(turns).toHaveLength(1);
+      const answers = await handle.db
+        .select()
+        .from(aiCalls)
+        .where(and(eq(aiCalls.ownerId, s.ownerId), eq(aiCalls.feature, "mock_turn")));
+      expect(answers).toHaveLength(0);
+    });
+
+    it("stays open when an answer arrived that the summary did not see", async () => {
+      const s = await started(1);
+      const client = during(async () => {
+        await handle.db.insert(mockTurns).values({
+          ownerId: s.ownerId,
+          sessionId: s.sessionId,
+          seq: 2,
+          question: "q",
+          isFollowUp: false,
+          status: "answered",
+          answer: "slipped in",
+          feedback: feedback(),
+        });
+      });
+      expect(code(await finishSession(handle.db, client, s.ownerId, s.sessionId))).toBe("conflict");
+      expect((await getMock(handle.db, s.ownerId, s.jobId)).session?.status).toBe("active");
     });
 
     it("needs an answer, waits for one being read, and hides another owner's", async () => {

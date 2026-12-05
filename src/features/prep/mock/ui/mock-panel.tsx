@@ -4,8 +4,18 @@ import { ArrowRight, Play, Send, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ActionError } from "@/components/action-error";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Pill } from "@/features/jobs/ui/pill";
@@ -44,8 +54,16 @@ export function MockPanel({
   /** Answers whose feedback has been left behind. */
   const [seen, setSeen] = useState(0);
   const [draft, setDraft] = useState({ key: "", text: "" });
+  /** An answer the server would not take because the interview moved on. Kept to copy. */
+  const [unsent, setUnsent] = useState("");
+  const [abandoning, setAbandoning] = useState(false);
+  /** Open "save as story" forms. Anything that would unmount them waits. */
+  const [forms, setForms] = useState(0);
+  const onForm = useCallback((change: number) => {
+    setForms((n) => n + change);
+  }, []);
+  const stateHeading = useRef<HTMLHeadingElement>(null);
   const feedbackHeading = useRef<HTMLHeadingElement>(null);
-  const summaryHeading = useRef<HTMLHeadingElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
   const open = session?.status === "active" && openId === session.id;
@@ -56,19 +74,30 @@ export function MockPanel({
   const key = `${session?.id ?? ""}:${String(next?.seq ?? 0)}`;
   const answer = draft.key === key ? draft.text : "";
 
+  // Whenever the screen changes under the person, focus goes to what is new. Not on first load.
+  const screen = !session
+    ? "ready"
+    : session.status !== "active"
+      ? session.status
+      : !open
+        ? "offer"
+        : reading
+          ? `feedback:${String(turns.length)}`
+          : `question:${key}`;
+  const shown = useRef(screen);
   useEffect(() => {
-    if (reading) feedbackHeading.current?.focus();
-    else if (open) field.current?.focus();
-  }, [open, reading, key]);
+    if (shown.current === screen) return;
+    shown.current = screen;
+    const target = reading ? feedbackHeading : field.current ? field : stateHeading;
+    target.current?.focus();
+  }, [screen, reading]);
 
-  const finished = session?.status === "finished";
-  const wasFinished = useRef(finished);
-  useEffect(() => {
-    if (finished && !wasFinished.current) summaryHeading.current?.focus();
-    wasFinished.current = finished;
-  }, [finished]);
-
-  function run<T>(what: Doing, action: () => Promise<Result<T>>, done: (data: T) => void) {
+  function run<T>(
+    what: Doing,
+    action: () => Promise<Result<T>>,
+    done: (data: T) => void,
+    refused?: () => void,
+  ) {
     if (pending) return;
     setError(null);
     setDoing(what);
@@ -82,7 +111,10 @@ export function MockPanel({
           }
           setError({ message: result.error.message, blocked: result.error.code === "limit" });
           // The session may have moved on elsewhere: show what is true now.
-          if (result.error.code === "conflict") router.refresh();
+          if (result.error.code === "conflict") {
+            refused?.();
+            router.refresh();
+          }
           return;
         }
         done(result.data);
@@ -99,7 +131,17 @@ export function MockPanel({
       {pending && doing ? t(`doing.${doing}`) : ""}
     </p>
   );
-  const problem = error ? <ActionError {...error} /> : null;
+  const problem = (
+    <>
+      {error ? <ActionError {...error} /> : null}
+      {unsent ? (
+        <div className="bg-warning-soft text-warning self-stretch rounded-lg px-3 py-2.5 text-[13px]">
+          <p className="font-medium">{t("unsent")}</p>
+          <p className="break-words whitespace-pre-wrap">{unsent}</p>
+        </div>
+      ) : null}
+    </>
+  );
 
   const start = () => {
     run(
@@ -107,6 +149,7 @@ export function MockPanel({
       () => startMock({ jobId }),
       (data) => {
         setSeen(0);
+        setUnsent("");
         // An existing session is offered instead of entered.
         setOpenId(data.existing ? null : data.id);
       },
@@ -122,7 +165,11 @@ export function MockPanel({
   if (session === null) {
     return (
       <div className="bg-muted flex flex-col items-start gap-3 rounded-2xl p-6">
-        <h3 className="text-xl font-semibold tracking-tight">
+        <h3
+          ref={stateHeading}
+          tabIndex={-1}
+          className="rounded text-xl font-semibold tracking-tight"
+        >
           {t(hasQuestions ? "ready.title" : "empty.title")}
         </h3>
         <p className="text-muted-foreground">{t(hasQuestions ? "ready.text" : "empty.text")}</p>
@@ -142,7 +189,13 @@ export function MockPanel({
   if (session.status === "abandoned") {
     return (
       <div className="bg-muted flex flex-col items-start gap-3 rounded-2xl p-6">
-        <h3 className="text-xl font-semibold tracking-tight">{t("abandoned.title")}</h3>
+        <h3
+          ref={stateHeading}
+          tabIndex={-1}
+          className="rounded text-xl font-semibold tracking-tight"
+        >
+          {t("abandoned.title")}
+        </h3>
         <p className="text-muted-foreground">{t("abandoned.text")}</p>
         {problem}
         {startButton(t("start"))}
@@ -154,9 +207,9 @@ export function MockPanel({
   if (session.status === "finished") {
     return (
       <div className="flex flex-col gap-5">
-        <Summary session={session} items={items} heading={summaryHeading} />
+        <Summary session={session} items={items} heading={stateHeading} onForm={onForm} />
         {problem}
-        <div className="flex flex-wrap gap-2">{startButton(t("again"))}</div>
+        {forms > 0 ? null : <div className="flex flex-wrap gap-2">{startButton(t("again"))}</div>}
         {status}
       </div>
     );
@@ -172,14 +225,21 @@ export function MockPanel({
   if (!open) {
     return (
       <div className="bg-muted flex flex-col items-start gap-3 rounded-2xl p-6">
-        <h3 className="text-xl font-semibold tracking-tight">{t("resume.title")}</h3>
+        <h3
+          ref={stateHeading}
+          tabIndex={-1}
+          className="rounded text-xl font-semibold tracking-tight"
+        >
+          {t("resume.title")}
+        </h3>
         <p className="text-muted-foreground">{t("resume.text", { count: turns.length })}</p>
         {problem}
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={() => {
               setError(null);
-              setSeen(turns.length);
+              // The last answer's feedback may never have been read.
+              setSeen(Math.max(0, turns.length - 1));
               setOpenId(sessionId);
             }}
           >
@@ -191,16 +251,36 @@ export function MockPanel({
             aria-disabled={pending}
             aria-busy={busy("abandon")}
             onClick={() => {
-              run(
-                "abandon",
-                () => abandonMock({ sessionId }),
-                () => undefined,
-              );
+              setAbandoning(true);
             }}
           >
             {t("resume.abandon")}
           </Button>
         </div>
+        <AlertDialog open={abandoning} onOpenChange={setAbandoning}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("abandonTitle")}</AlertDialogTitle>
+              <AlertDialogDescription>{t("abandonBody")}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("keep")}</AlertDialogCancel>
+              <AlertDialogAction
+                variant="destructive-solid"
+                onClick={() => {
+                  setAbandoning(false);
+                  run(
+                    "abandon",
+                    () => abandonMock({ sessionId }),
+                    () => undefined,
+                  );
+                }}
+              >
+                {t("abandonYes")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
         {status}
       </div>
     );
@@ -213,6 +293,10 @@ export function MockPanel({
         aria-disabled={pending}
         aria-busy={busy("finish")}
         onClick={() => {
+          if (!reading && answer.trim()) {
+            setError({ message: t("sendFirst"), blocked: false });
+            return;
+          }
           run(
             "finish",
             () => finishMock({ sessionId }),
@@ -242,11 +326,12 @@ export function MockPanel({
         {question(last.question, t("asked"), last.isFollowUp)}
         <FeedbackCard turn={last} heading={feedbackHeading}>
           {problem}
-          <div className="flex flex-wrap gap-2">
+          <div className={forms > 0 ? "hidden" : "flex flex-wrap gap-2"}>
             {next ? (
               <Button
                 onClick={() => {
                   setError(null);
+                  setUnsent("");
                   setSeen(turns.length);
                 }}
               >
@@ -256,7 +341,7 @@ export function MockPanel({
             ) : null}
             {finishButton(next === null)}
           </div>
-          <SaveAsStory key={last.id} turn={last} items={items} />
+          <SaveAsStory key={last.id} turn={last} items={items} onForm={onForm} />
         </FeedbackCard>
         {status}
       </div>
@@ -266,7 +351,13 @@ export function MockPanel({
   if (next === null) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <h3 className="text-xl font-semibold tracking-tight">{t("done")}</h3>
+        <h3
+          ref={stateHeading}
+          tabIndex={-1}
+          className="rounded text-xl font-semibold tracking-tight"
+        >
+          {t("done")}
+        </h3>
         {problem}
         {finishButton(true)}
         {status}
@@ -278,7 +369,12 @@ export function MockPanel({
     run(
       "answer",
       () => answerQuestion({ sessionId, seq: next.seq, answer }),
-      () => undefined,
+      (data) => {
+        setUnsent(data.ignored ? answer : "");
+      },
+      () => {
+        setUnsent(answer);
+      },
     );
   };
   const over = answer.length > ANSWER_MAX_CHARS;

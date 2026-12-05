@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { Ref } from "react";
 import type { ItemChoice } from "@/features/prep/stories/ui/item-picker";
+import { FeedbackBody } from "./feedback-card";
 import { SaveAsStory } from "./save-as-story";
 import type { SessionView } from "./view";
 
@@ -11,10 +12,12 @@ export function Summary({
   session,
   items,
   heading,
+  onForm,
 }: {
   session: SessionView;
   items: ItemChoice[];
   heading: Ref<HTMLHeadingElement>;
+  onForm: (change: number) => void;
 }) {
   const t = useTranslations("mock.summary");
   const summary = session.summary;
@@ -56,7 +59,15 @@ export function Summary({
               <p className="text-muted-foreground text-[13px] break-words whitespace-pre-wrap">
                 {turn.answer}
               </p>
-              <SaveAsStory turn={turn} items={items} />
+              <details className="self-stretch">
+                <summary className="text-primary cursor-pointer rounded text-[13px] underline">
+                  {t("feedback")}
+                </summary>
+                <div className="flex flex-col gap-3 pt-3">
+                  <FeedbackBody turn={turn} />
+                </div>
+              </details>
+              <SaveAsStory turn={turn} items={items} onForm={onForm} />
             </li>
           ))}
         </ul>

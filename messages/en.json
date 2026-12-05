@@ -564,7 +564,8 @@
         "high": "High"
       },
       "fixes": "Top fixes",
-      "answers": "Your answers"
+      "answers": "Your answers",
+      "feedback": "Feedback"
     },
     "save": {
       "open": "Save as STAR draft",
@@ -572,6 +573,12 @@
       "note": "Sort your answer into the four parts, up to 900 characters each. Numbers must be in your answer or in the entries you tick.",
       "saved": "Saved as a draft.",
       "link": "Open the STAR bank"
-    }
+    },
+    "unsent": "Your answer was not sent. Copy it if you still need it.",
+    "sendFirst": "Send or clear your answer before finishing.",
+    "abandonTitle": "Abandon this interview?",
+    "abandonBody": "It ends without a summary, and its feedback is no longer shown.",
+    "abandonYes": "Abandon interview",
+    "keep": "Keep it"
   }
 }

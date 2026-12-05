@@ -161,8 +161,16 @@ test("mock interview: three turns and a summary from the keyboard", async ({ pag
   await expect(heading(page, "You have an interview in progress.")).toBeVisible();
   await expect(page.getByText("3 answers so far.").filter({ visible: true })).toBeVisible();
   await expectNoAxeViolations(page);
+  // Resuming shows the last feedback again, in case it was never read.
   await press(page, "Resume");
-  await expect(page.getByRole("textbox", { name: "Your answer" })).toBeFocused();
+  await expect(heading(page, "Feedback")).toBeFocused();
+  await press(page, "Next question");
+  const unsent = page.getByRole("textbox", { name: "Your answer" });
+  await expect(unsent).toBeFocused();
+  await page.keyboard.type("Half an answer.");
+  await press(page, "Finish interview");
+  await expect(alert(page, "Send or clear your answer before finishing.")).toBeVisible();
+  await unsent.fill("");
 
   await fillQuota();
   await press(page, "Finish interview");
@@ -181,6 +189,8 @@ test("mock interview: three turns and a summary from the keyboard", async ({ pag
   await page.keyboard.press("Enter");
   const title = page.getByRole("textbox", { name: "Title" });
   await expect(title).toBeFocused();
+  await expect(title).toHaveValue("What was your own part in that?");
+  await expect(button(page, "Run another mock")).toHaveCount(0);
   const action = page.getByRole("textbox", { name: "Action" });
   await expect(action).toHaveValue("I wrote the components.");
   await action.fill("I wrote 40 components.");
@@ -204,8 +214,39 @@ test("mock interview: three turns and a summary from the keyboard", async ({ pag
   await press(page, "Run another mock");
   await expect(page.getByText("Question 1 of 10")).toBeVisible();
   await page.reload();
+  await expect(heading(page, "You have an interview in progress.")).toBeVisible();
   await press(page, "Abandon");
-  await expect(heading(page, "Interview abandoned.")).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.getByRole("button", { name: "Abandon interview" }).click();
+  await expect(heading(page, "Interview abandoned.")).toBeFocused();
   await expectNoAxeViolations(page);
   await expect(button(page, "Start interview")).toBeVisible();
+});
+
+test("an answer overtaken by another tab is kept to copy", async ({ page, context }) => {
+  await seedProfile();
+  const jobUrl = await pasteJob(page);
+  await page.goto(`${jobUrl}/prep`);
+  await button(page, "Write likely questions").click();
+  await page.getByRole("link", { name: "Practise a mock interview" }).click();
+  await press(page, "Start interview");
+  await expect(page.getByRole("textbox", { name: "Your answer" })).toBeFocused();
+
+  const other = await context.newPage();
+  await other.goto(`${jobUrl}/mock`);
+  await press(other, "Resume");
+  await other.getByRole("textbox", { name: "Your answer" }).fill("Sent from the other tab.");
+  await press(other, "Get feedback");
+  await expect(heading(other, "Feedback")).toBeVisible();
+  await other.close();
+
+  await page.getByRole("textbox", { name: "Your answer" }).fill("Typed in the first tab.");
+  await press(page, "Get feedback");
+  await expect(page.getByText("Your answer was not sent.")).toBeVisible();
+  await expect(
+    page.getByRole("paragraph").filter({ hasText: "Typed in the first tab." }),
+  ).toBeVisible();
+  await expect(heading(page, "Feedback")).toBeFocused();
+  await expectNoAxeViolations(page);
 });
