@@ -7,8 +7,12 @@ import { E2E } from "./env";
 async function sql(...statements: string[]) {
   const db = new Client({ connectionString: E2E.env.DATABASE_URL });
   await db.connect();
-  for (const statement of statements) await db.query(statement);
-  await db.end();
+  try {
+    for (const statement of statements) await db.query(statement);
+  } finally {
+    // The throwaway database takes two connections; a leaked one fails every later query.
+    await db.end();
+  }
 }
 
 const clean = () =>
@@ -16,6 +20,8 @@ const clean = () =>
     "delete from job_leads",
     "delete from inbound_emails",
     "delete from search_prefs",
+    // Earlier specs leave an import that points at its AI call.
+    "delete from resume_imports",
     "delete from ai_calls",
   );
 
