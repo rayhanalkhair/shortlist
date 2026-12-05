@@ -72,6 +72,7 @@ export function buildClient(adapter: ProviderAdapter, db: Db): AiClient {
       });
       if (!reserved.ok) return reserved;
       const callId = reserved.data.id;
+      request.onCall?.(callId);
 
       const started = performance.now();
       const elapsed = () => Math.round(performance.now() - started);

@@ -21,7 +21,7 @@ export interface CompactProfile {
 const clip = (value: string, max: number) => value.replace(/\s+/g, " ").trim().slice(0, max);
 
 /** Current first, then the latest end (or start) date; undated last. */
-function newestFirst(a: ProfileItemRow, b: ProfileItemRow): number {
+export function newestFirst(a: ProfileItemRow, b: ProfileItemRow): number {
   const key = (i: ProfileItemRow) => (i.isCurrent ? "9999" : (i.endDate ?? i.startDate ?? ""));
   return (
     key(b).localeCompare(key(a)) ||

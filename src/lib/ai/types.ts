@@ -59,6 +59,8 @@ export interface GenerateRequest<T> {
   system: string;
   input: string;
   schema: z.ZodType<T>;
+  /** Receives the id of this call's `ai_calls` row, once the quota guard has written it. */
+  onCall?: (callId: string) => void;
 }
 
 /** The only way features talk to an AI provider. Get one from `createAiClient`. */

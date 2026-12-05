@@ -6,7 +6,7 @@ import { resolveAliases, type AliasTarget } from "@/lib/ai/aliases";
 import { CHARS_PER_TOKEN } from "@/lib/ai/estimate";
 import { toGroqSchema } from "@/lib/ai/json-schema";
 import type { AiClient } from "@/lib/ai/types";
-import { aiCalls, fitAssessments } from "@/lib/db/schema/index";
+import { fitAssessments } from "@/lib/db/schema/index";
 import type { Db } from "@/lib/db/types";
 import { fail, ok, type Result } from "@/lib/result";
 import { compactProfile, profileHash } from "./compact";
@@ -51,6 +51,7 @@ export async function assessFit(
 
   const jobBlock = buildJobBlock(job);
   const profile = compactProfile(bank, profileBudget(jobBlock));
+  let aiCallId: string | null = null;
   const generated = await ai.generate({
     feature: "fit",
     ownerId,
@@ -59,6 +60,7 @@ export async function assessFit(
     system: SYSTEM_PROMPT,
     input: buildFitInput(jobBlock, profile.text),
     schema: FitResult,
+    onCall: (id) => (aiCallId = id),
   });
   if (!generated.ok) return generated;
   const answer = generated.data;
@@ -87,15 +89,6 @@ export async function assessFit(
   const relevant = resolveAliases(profile.aliases, answer.relevantItems);
   if (!relevant.ok) return fail("schema", unknown);
 
-  const [call] = await db
-    .select({ id: aiCalls.id })
-    .from(aiCalls)
-    .where(
-      and(eq(aiCalls.ownerId, ownerId), eq(aiCalls.feature, "fit"), eq(aiCalls.targetId, jobId)),
-    )
-    .orderBy(desc(aiCalls.createdAt))
-    .limit(1);
-
   const [row] = await db
     .insert(fitAssessments)
     .values({
@@ -107,7 +100,7 @@ export async function assessFit(
       relevantItemIds: [...new Set(relevant.data.map((t) => t.itemId))],
       summary: clip(answer.summary, 600),
       profileHash: profileHash(bank),
-      aiCallId: call?.id ?? null,
+      aiCallId,
     })
     .returning({ id: fitAssessments.id });
   if (!row) throw new Error("fit insert returned no row");
