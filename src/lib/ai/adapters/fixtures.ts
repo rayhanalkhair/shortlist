@@ -2,7 +2,7 @@ import type { CoverLetterResult } from "@/features/cover-letters/schema";
 import type { FitResult } from "@/features/fit/schema";
 import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
-import type { MockTurnResult } from "@/features/prep/mock/schema";
+import type { MockSummaryResult, MockTurnResult } from "@/features/prep/mock/schema";
 import type { QuestionsResult } from "@/features/prep/questions/schema";
 import type { StarDraftResult } from "@/features/prep/stories/schema";
 import type { TailorResult } from "@/features/resumes/schema";
@@ -130,6 +130,15 @@ export const FAKE_FIXTURES = {
     },
     followUp: "What was your own part in that?",
   } satisfies MockTurnResult,
+  mock_summary: {
+    overall: "You answered directly. The answers need clearer results.",
+    top3Fixes: [
+      "Say what happened as a result.",
+      "Name your own part.",
+      "Open with the situation.",
+    ],
+    readiness: "medium",
+  } satisfies MockSummaryResult,
   questions: {
     questions: [
       {

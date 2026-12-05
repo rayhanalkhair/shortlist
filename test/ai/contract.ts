@@ -3,7 +3,7 @@ import type { z } from "zod";
 import { FitResult } from "../../src/features/fit/schema.ts";
 import { ImportParse } from "../../src/features/imports/schema.ts";
 import { JobParse } from "../../src/features/jobs/schema.ts";
-import { MockTurnResult } from "../../src/features/prep/mock/schema.ts";
+import { MockSummaryResult, MockTurnResult } from "../../src/features/prep/mock/schema.ts";
 import { QuestionsResult } from "../../src/features/prep/questions/schema.ts";
 import { StarDraftResult } from "../../src/features/prep/stories/schema.ts";
 import { TailorResult } from "../../src/features/resumes/schema.ts";
@@ -18,6 +18,7 @@ const FEATURES: Record<string, z.ZodType> = {
   star_draft: StarDraftResult,
   questions: QuestionsResult,
   mock_turn: MockTurnResult,
+  mock_summary: MockSummaryResult,
 };
 
 export function requestFor(

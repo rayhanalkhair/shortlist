@@ -19,6 +19,15 @@ export const MockTurnResult = z.object({
 
 export type MockTurnResult = z.infer<typeof MockTurnResult>;
 
+/** AI output for the `mock_summary` feature (spec §10.1). */
+export const MockSummaryResult = z.object({
+  overall: z.string(),
+  top3Fixes: z.array(z.string()),
+  readiness: z.enum(["low", "medium", "high"]),
+});
+
+export type MockSummaryResult = z.infer<typeof MockSummaryResult>;
+
 export const AnswerInput = z.object({
   sessionId: z.uuid("Invalid id."),
   seq: z.number().int().positive(),
