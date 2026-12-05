@@ -2,6 +2,7 @@ import type { CoverLetterResult } from "@/features/cover-letters/schema";
 import type { FitResult } from "@/features/fit/schema";
 import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
+import type { MockTurnResult } from "@/features/prep/mock/schema";
 import type { QuestionsResult } from "@/features/prep/questions/schema";
 import type { StarDraftResult } from "@/features/prep/stories/schema";
 import type { TailorResult } from "@/features/resumes/schema";
@@ -117,6 +118,18 @@ export const FAKE_FIXTURES = {
     result: "The design system was built.",
     sources: ["i1.b1"],
   } satisfies StarDraftResult,
+  mock_turn: {
+    feedback: {
+      structure: 3,
+      specificity: 2,
+      length: "ok",
+      strengths: ["You answered the question directly."],
+      fixes: ["Say what happened as a result."],
+      suggestedStory: null,
+      rewriteHint: "Open with the situation, then your own action.",
+    },
+    followUp: "What was your own part in that?",
+  } satisfies MockTurnResult,
   questions: {
     questions: [
       {

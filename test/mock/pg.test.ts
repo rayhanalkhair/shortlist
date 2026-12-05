@@ -1,7 +1,9 @@
 import { createPgDb } from "../db/harness.ts";
+import { defineAnswerSuite } from "./answer-suite.ts";
 import { defineMockSuite } from "./suite.ts";
 
 // Skipped unless TEST_PG_URL is set (`pnpm test:pg`).
 const url = process.env.TEST_PG_URL;
 
 defineMockSuite("real Postgres", () => createPgDb(url ?? ""), !url);
+defineAnswerSuite("real Postgres", () => createPgDb(url ?? ""), !url);

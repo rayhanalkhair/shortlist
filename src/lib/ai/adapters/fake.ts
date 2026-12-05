@@ -10,10 +10,15 @@ import { FAKE_FIXTURES } from "./fixtures";
 export const FAKE_FAILURE_MARKER = "[[fake:error]]";
 
 /**
- * The questions fixture may only name what it was shown: without a gap it names none, and a listed
- * story is linked to its first question.
+ * A fixture may only name what it was shown. A mock turn suggests the first listed story, if any.
+ * The questions fixture names no gap without one, and links a listed story to its first question.
  */
 function matched(request: ProviderRequest, fixture: unknown): unknown {
+  if (request.schemaName === "mock_turn" && fixture === FAKE_FIXTURES.mock_turn) {
+    const { feedback, followUp } = FAKE_FIXTURES.mock_turn;
+    const suggestedStory = request.input.includes("\ns1: ") ? "s1" : null;
+    return { feedback: { ...feedback, suggestedStory }, followUp };
+  }
   if (request.schemaName !== "questions" || fixture !== FAKE_FIXTURES.questions) return fixture;
   const gapShown = request.input.includes("\ng1: ");
   const storyShown = request.input.includes("\ns1: ");
