@@ -18,6 +18,7 @@ async function clean() {
   const db = new Client({ connectionString: E2E.env.DATABASE_URL });
   await db.connect();
   // Frozen rows refuse deletion by design; only this throwaway database lifts the guard.
+  await db.query("delete from reviews");
   await db.query("alter table resume_versions disable trigger user");
   await db.query("delete from resume_versions");
   await db.query("alter table resume_versions enable trigger user");
@@ -46,6 +47,13 @@ async function fillQuota() {
      from "user" where email = $1`,
     [E2E.ownerEmail],
   );
+  await db.end();
+}
+
+async function emptyQuota() {
+  const db = new Client({ connectionString: E2E.env.DATABASE_URL });
+  await db.connect();
+  await db.query("delete from ai_calls where prompt_version = 'e2e'");
   await db.end();
 }
 
@@ -179,6 +187,23 @@ test("import, read a job, tailor, freeze, download and mark it applied", async (
   });
   expect((await anonymous.get(pdfPath)).status()).toBe(401);
   await anonymous.dispose();
+
+  // The critic reads the frozen version.
+  await button(page, "Run the critic").click();
+  const critic = page.getByRole("region", { name: "AI critic" });
+  await expect(critic.getByText("This bullet gives no result.")).toBeVisible();
+  await expect(critic.getByText("Frontend Engineer, bullet 1")).toBeVisible();
+  await expect(critic.getByRole("listitem")).toHaveCount(2);
+  await expectNoAxeViolations(page);
+  await shot(page, "resume-critic");
+
+  // Over the day's limit: the reset time shows, and the last review stays.
+  await fillQuota();
+  await button(page, "Run again").click();
+  await expect(alert(page, /resets at 07:00 WIB/)).toBeVisible();
+  await expect(critic.getByRole("listitem")).toHaveCount(2);
+  await expectNoAxeViolations(page);
+  await emptyQuota();
 
   await button(page, "Edit as new version").click();
   await expect(page).not.toHaveURL(draftUrl);

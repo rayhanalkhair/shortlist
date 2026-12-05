@@ -11,9 +11,14 @@ import { CloneButton } from "@/features/resumes/ui/clone-button";
 import { DraftView } from "@/features/resumes/ui/draft-view";
 import { ResumePreview } from "@/features/resumes/ui/preview";
 import { verifyResume } from "@/features/resumes/verify";
+import { getLatestReview } from "@/features/reviews/service";
+import { CriticPanel } from "@/features/reviews/ui/panel";
 import { requireOwner } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
 import { isUuid } from "@/lib/uuid";
+
+// The critic button's action runs the AI call (spec §3). Next reads this literal.
+export const maxDuration = 60;
 
 export default async function ResumePage({ params }: { params: Promise<{ id: string }> }) {
   const owner = await requireOwner();
@@ -28,6 +33,8 @@ export default async function ResumePage({ params }: { params: Promise<{ id: str
   const job = row.jobId ? await getJob(db, owner.data.ownerId, row.jobId) : null;
   const bank = await getBank(db, owner.data.ownerId);
   const t = await getTranslations("resumes");
+  const review =
+    row.status === "frozen" ? await getLatestReview(db, owner.data.ownerId, row.id) : null;
 
   const preview = doc ? <ResumePreview doc={doc} items={bank.items} /> : null;
   // Checked against the bank as it is now, which is what freezing will do.
@@ -74,7 +81,7 @@ export default async function ResumePage({ params }: { params: Promise<{ id: str
           {preview}
         </DraftView>
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex min-w-0 flex-col gap-2">
             {preview}
             <p className="text-muted-foreground text-xs">{t("stored")}</p>
@@ -89,6 +96,7 @@ export default async function ResumePage({ params }: { params: Promise<{ id: str
               {t("download")}
             </a>
             <CloneButton id={row.id} />
+            <CriticPanel versionId={row.id} review={review} />
           </aside>
         </div>
       )}

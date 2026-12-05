@@ -299,6 +299,22 @@
     "skill": "your skill {name}",
     "unchecked": "{count, plural, one {# requirement was} other {# requirements were}} not checked because the list is long."
   },
+  "critic": {
+    "title": "AI critic",
+    "empty": "No review yet. The critic reads this frozen version against the job.",
+    "run": "Run the critic",
+    "again": "Run again",
+    "reading": "Reading your resume",
+    "score": "Critic score",
+    "severity": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
+    "noItems": "The critic found nothing to change.",
+    "made": "Reviewed {date}.",
+    "note": "Uses your AI quota. Advice only: add something only if it is true and in your profile."
+  },
   "resumes": {
     "tailor": "Tailor a resume",
     "again": "Tailor another",
