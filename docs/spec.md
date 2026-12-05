@@ -629,3 +629,27 @@ Overrides §10.2 and §12 where they differ.
 
 **Not verified**
 - No real alert samples were provided. All mail fixtures are synthetic, so reading real Glints, JobStreet and LinkedIn alerts is unproven (task 8.6).
+
+## 14. Phase 9 as built (2026-12-05)
+
+Overrides §10.2, §11 and §12 where they differ.
+
+**Ranking**
+- The code filter is computed when the inbox is shown or ranked and is never stored, so a preference change applies to leads already there. A filtered lead stays in the list, unranked, with the reason.
+- Excluded keywords match whole words. With locations set, a lead passes when it names one, or says remote and remote is fine. A lead with no location passes.
+- One `triage` call takes 10 leads (not 20), newest first, so it fits the background minute ceiling. Until phase 10 the only trigger is "Rank new leads".
+
+**Inbox**
+- Mail waiting or failed has "Read now", which starts its three tries again. Mail set aside is listed and cannot be retried.
+- "Save as job" asks for the post text. The lead's address is stored as the job's source and never requested.
+- Saving any job with an address links the unsaved leads for the same posting. LinkedIn addresses match by job number; elsewhere only tracking parameters, the fragment and a trailing slash are ignored.
+
+**Capture**
+- `/capture` is public and outside the app shell, so a signed-out browser can receive and keep the page. It reads no data; saving is an `ownerAction`. It cannot be framed.
+- A posted page must come from the opener, and its address must be on the sender's origin. The first answer is the only one taken. The `#` fallback is labelled unchecked.
+- The capture is kept in `sessionStorage` for 30 minutes at most, until saved or discarded.
+- If no `ready` arrives within 8 seconds, or the window is blocked, the bookmark shows a button on the job page that opens the `#` fallback.
+- A job keeps 20,000 characters, so a longer capture is cut and the screen says so.
+
+**Not verified**
+- The bookmark on the real Glints, JobStreet and LinkedIn pages (COOP, CSP, text quality).
