@@ -44,6 +44,17 @@ export const PUBLIC_ROUTES: Record<string, PublicRoute> = {
 const SECRET_MECHANISMS: readonly Mechanism[] = ["hmac", "cron-secret", "share-token"];
 const SECRETS_MODULE = "@/lib/auth/secrets";
 
+/**
+ * Server Actions a visitor with no account may call: file → export name → why. Each must be built
+ * with `guestAction` imported from its module, and the file may export nothing else unlisted.
+ */
+export const PUBLIC_ACTIONS: Record<string, Record<string, string>> = {
+  "src/features/share/actions.ts": {
+    submitGuestReview: "the share token authorises it; rate limit and caps are per link",
+  },
+};
+const GUEST_MODULE = "@/features/share/guest-action";
+
 const GUARD_MODULE = "@/lib/auth/guard";
 const HTTP_VERBS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
 
@@ -75,12 +86,16 @@ function hasModuleUseServer(sf: ts.SourceFile): boolean {
 }
 
 /** True when `guardName` is imported by that exact name from the guard module (no alias). */
-function importsFromGuard(sf: ts.SourceFile, guardName: string): boolean {
+function importsFromGuard(
+  sf: ts.SourceFile,
+  guardName: string,
+  from: string = GUARD_MODULE,
+): boolean {
   return sf.statements.some(
     (s) =>
       ts.isImportDeclaration(s) &&
       ts.isStringLiteral(s.moduleSpecifier) &&
-      s.moduleSpecifier.text === GUARD_MODULE &&
+      s.moduleSpecifier.text === from &&
       s.importClause?.namedBindings !== undefined &&
       ts.isNamedImports(s.importClause.namedBindings) &&
       s.importClause.namedBindings.elements.some(
@@ -116,13 +131,17 @@ export function checkActionSource(file: string, source: string): Finding[] {
 
   if (!hasModuleUseServer(sf)) return findings;
 
+  const publicNames = PUBLIC_ACTIONS[file.replace(/\\/g, "/")] ?? {};
   let wrapped = 0;
+  let guests = 0;
   for (const s of sf.statements) {
     if (ts.isVariableStatement(s) && hasExport(s)) {
       for (const d of s.declarationList.declarations) {
         const names = boundNames(d.name).join(", ");
         if (isCallTo(d.initializer, "ownerAction")) wrapped += 1;
-        else add(names, "exported without ownerAction");
+        else if (Object.hasOwn(publicNames, names) && isCallTo(d.initializer, "guestAction")) {
+          guests += 1;
+        } else add(names, "exported without ownerAction");
       }
     } else if ((ts.isFunctionDeclaration(s) || ts.isClassDeclaration(s)) && hasExport(s)) {
       add(s.name?.text ?? "default", "exported function or class is not built with ownerAction");
@@ -136,6 +155,9 @@ export function checkActionSource(file: string, source: string): Finding[] {
   }
   if (wrapped > 0 && !importsFromGuard(sf, "ownerAction")) {
     add("ownerAction", `must be imported from ${GUARD_MODULE}`);
+  }
+  if (guests > 0 && !importsFromGuard(sf, "guestAction", GUEST_MODULE)) {
+    add("guestAction", `must be imported from ${GUEST_MODULE}`);
   }
   return findings;
 }

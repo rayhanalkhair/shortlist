@@ -18,5 +18,5 @@ export default async function ReviewerPage({ params }: { params: Promise<{ token
   const { token } = await params;
   const view = await getSharedResume(getDb(), token);
   if (!view) notFound();
-  return <ReviewerView resume={view.resume} />;
+  return <ReviewerView token={token} view={view} />;
 }

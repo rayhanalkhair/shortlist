@@ -8,11 +8,16 @@ import {
   COMMENTS_PER_LINK,
   LINK_DAYS,
   REVIEWS_PER_LINK,
+  type GuestReview,
   type ShareLinkInput,
   type ShareSection,
 } from "./schema";
 
 const DAY_MS = 86_400_000;
+
+/** Submit attempts a link takes in one window, successful or not. */
+const SUBMITS_PER_WINDOW = 5;
+const SUBMIT_WINDOW_MS = 10 * 60_000;
 
 /** 32 random bytes in base64url. Anything else is not a token and never reaches the database. */
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
@@ -192,4 +197,78 @@ export async function getSharedResume(
     resume: link.resume,
     open: used.reviews < REVIEWS_PER_LINK && used.comments < COMMENTS_PER_LINK,
   };
+}
+
+const GONE = "This link is no longer available.";
+const FULL = "This link has all the reviews it can take.";
+
+/**
+ * Keep a guest's review (S22). The link's row is locked first, so the rate limit and the caps hold
+ * when submissions arrive together. A token that opens nothing writes nothing.
+ */
+export async function submitReview(
+  db: Db,
+  token: string,
+  input: GuestReview,
+  now = new Date(),
+): Promise<Result<{ comments: number }>> {
+  if (!TOKEN.test(token)) return fail("not_found", GONE);
+  // A refusal returns rather than throws, so the attempt it counted stays counted.
+  return db.transaction(async (tx) => {
+    const [link] = await tx.select().from(shareLinks).where(live(token, now)).for("update");
+    const shown = link ? await findLive(tx, token, now) : null;
+    if (!link || !shown) return fail("not_found", GONE);
+
+    const since = link.submitWindowAt;
+    const fresh = !since || now.getTime() - since.getTime() >= SUBMIT_WINDOW_MS;
+    if (!fresh && link.submitCount >= SUBMITS_PER_WINDOW) {
+      return fail("limit", "Too many attempts. Wait 10 minutes, then send it again.");
+    }
+    await tx
+      .update(shareLinks)
+      .set({
+        submitWindowAt: fresh ? now : since,
+        submitCount: fresh ? 1 : link.submitCount + 1,
+      })
+      .where(eq(shareLinks.id, link.id));
+
+    const sections = new Set(commentSections(shown.resume));
+    if (input.comments.some((c) => !sections.has(c.section))) {
+      return fail("validation", "That resume has no such section. Reload the page.");
+    }
+    const used = await usage(tx, link.id);
+    if (used.reviews >= REVIEWS_PER_LINK) return fail("limit", FULL);
+    const room = COMMENTS_PER_LINK - used.comments;
+    if (input.comments.length > room) {
+      return fail(
+        "limit",
+        room > 0 ? `This link can take ${String(room)} more comments. Remove some.` : FULL,
+      );
+    }
+
+    const [review] = await tx
+      .insert(reviews)
+      .values({
+        ownerId: link.ownerId,
+        resumeVersionId: link.resumeVersionId,
+        shareLinkId: link.id,
+        type: "human",
+        reviewerName: input.name,
+        summary: "",
+        items: [],
+        createdAt: now,
+      })
+      .returning({ id: reviews.id });
+    if (!review) throw new Error("review insert returned no row");
+    await tx.insert(comments).values(
+      input.comments.map((c) => ({
+        ownerId: link.ownerId,
+        reviewId: review.id,
+        section: c.section,
+        text: c.text,
+        createdAt: now,
+      })),
+    );
+    return ok({ comments: input.comments.length });
+  });
 }

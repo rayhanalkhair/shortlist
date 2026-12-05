@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  PUBLIC_ACTIONS,
   PUBLIC_PAGES,
   PUBLIC_ROUTES,
   checkActionSource,
@@ -314,5 +315,31 @@ describe("routePathOf", () => {
     expect(routePathOf("src/app/(app)/x/route.ts")).toBe("/x");
     expect(routePathOf("src/app/route.ts")).toBe("/");
     expect(routePathOf("src/app/api/x/route.js")).toBe("/api/x");
+  });
+});
+
+describe("public Server Actions", () => {
+  const FILE = "src/features/share/actions.ts";
+  const IMPORT = `import { guestAction } from "@/features/share/guest-action";\n`;
+  const names = (file: string, source: string) =>
+    checkActionSource(file, source).map((f) => f.name);
+
+  it("allows only the one guest action, and it still exists", () => {
+    expect(Object.keys(PUBLIC_ACTIONS)).toEqual([FILE]);
+    expect(Object.keys(PUBLIC_ACTIONS[FILE] ?? {})).toEqual(["submitGuestReview"]);
+    const source = files.find((f) => f.path === FILE)?.source ?? "";
+    expect(source).toContain("export const submitGuestReview = guestAction(");
+  });
+
+  it("refuses guestAction anywhere else, under another name, or from another module", () => {
+    const good = `"use server";\n${IMPORT}export const submitGuestReview = guestAction(s, h);\n`;
+    expect(names(FILE, good)).toEqual([]);
+    expect(names("src/features/jobs/actions.ts", good)).toEqual(["submitGuestReview"]);
+    expect(names(FILE, `${good}export const wipe = guestAction(s, h);\n`)).toEqual(["wipe"]);
+    expect(names(FILE, good.replace("@/features/share/guest-action", "./local"))).toEqual([
+      "guestAction",
+    ]);
+    const bare = `"use server";\nexport const submitGuestReview = async () => 1;\n`;
+    expect(names(FILE, bare)).toEqual(["submitGuestReview"]);
   });
 });
