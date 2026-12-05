@@ -142,6 +142,8 @@ export function checkActionSource(file: string, source: string): Finding[] {
 export const PUBLIC_PAGES: Record<string, string> = {
   "/": "redirects into the app and reads no data",
   "/sign-in": "the sign-in form; reads no data",
+  "/capture":
+    "shows only what the visitor's own browser sent; reads no data; saving is an ownerAction",
 };
 
 const isPageFile = (p: string) => /^src\/app\/(?:.*\/)?page\.[jt]sx?$/.test(p);

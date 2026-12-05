@@ -27,3 +27,16 @@ describe("next.config: Server Action body size", () => {
     expect(bytes).toBeLessThanOrEqual(4.5 * 1024 * 1024);
   });
 });
+
+describe("next.config: the capture page", () => {
+  it("cannot be framed by another site", async () => {
+    const rules = await config.headers?.();
+    const capture = rules?.find((r) => r.source === "/capture");
+    expect(capture?.headers).toEqual(
+      expect.arrayContaining([
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Frame-Options", value: "DENY" },
+      ]),
+    );
+  });
+});

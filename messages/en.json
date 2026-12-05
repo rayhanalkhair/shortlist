@@ -670,5 +670,31 @@
       "ignoredNote": "Only mail from verified senders on known job sites with links is read.",
       "unreadable": "Unreadable message"
     }
+  },
+  "capture": {
+    "heading": "Capture a page",
+    "loading": "Opening…",
+    "waiting": "Waiting for the page to send its text…",
+    "nothing": "Nothing was sent. Use the capture bookmark on a job page.",
+    "silent": "The page did not send anything. Go back to it and look for the button to send it another way.",
+    "malformed": "What arrived could not be read, so nothing was kept. Try the bookmark again.",
+    "setup": "How to set up capture",
+    "signIn": "Sign in",
+    "signInToSave": "Sign in to save",
+    "check": "Check this before saving. Nothing is saved until you choose Save job.",
+    "address": "Source address",
+    "checked": "Sent by a page on this site.",
+    "unchecked": "This address came in the link and was not checked.",
+    "pageTitle": "Title",
+    "noTitle": "No title",
+    "length": "Text length",
+    "characters": "{count} characters",
+    "cut": "Only the first {max} characters are saved.",
+    "start": "How the text starts",
+    "save": "Save job",
+    "saving": "Reading the post…",
+    "savingNote": "This can take a minute.",
+    "quota": "Saving uses one AI request.",
+    "discard": "Discard"
   }
 }

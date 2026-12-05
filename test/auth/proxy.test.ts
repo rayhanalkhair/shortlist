@@ -20,6 +20,8 @@ describe("proxy matcher", () => {
     for (const p of [
       "/sign-in",
       "/sign-in/",
+      // Public: it must receive the page before the sign-in (spec §12). It reads no data.
+      "/capture",
       "/api",
       "/api/health",
       "/api/auth/sign-in/email",
@@ -36,6 +38,8 @@ describe("proxy matcher", () => {
       "/apiary",
       "/sign-in-help",
       "/sign-inx/page",
+      "/captured",
+      "/settings/capture",
       "/_next/staticx",
       "/favicon.icon",
     ]) {

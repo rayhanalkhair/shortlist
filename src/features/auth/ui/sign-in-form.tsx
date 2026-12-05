@@ -46,7 +46,9 @@ export function SignInForm() {
     try {
       const { error } = await authClient.signIn.email(values);
       if (!error) {
-        router.replace("/");
+        // A fixed destination chosen by a flag, so the address cannot redirect anywhere else.
+        const next = new URLSearchParams(window.location.search).get("next");
+        router.replace(next === "capture" ? "/capture" : "/");
         router.refresh();
         return;
       }
