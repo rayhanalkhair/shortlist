@@ -202,14 +202,27 @@ describe("checkPageSources (finds unguarded pages)", () => {
     expect(check(page("src/app/(app)/profile/page.tsx", src))).toHaveLength(1);
   });
 
-  it("passes a page behind a layout (any ancestor inside the group) that guards", () => {
+  it("does not let a guarding layout cover a page (layouts do not re-run on navigation)", () => {
     const src = `export default function Page() { return null; }\n`;
     expect(
       check(
         page("src/app/(app)/layout.tsx", good),
         page("src/app/(app)/profile/import/page.tsx", src),
       ),
-    ).toEqual([]);
+    ).toHaveLength(1);
+  });
+
+  it("finds an unguarded layout, default or template inside the group", () => {
+    const src = `export default function X() { return null; }\n`;
+    for (const name of ["layout", "default", "template"]) {
+      expect(check(page(`src/app/(app)/jobs/${name}.tsx`, src)), name).toHaveLength(1);
+    }
+  });
+
+  it("finds a metadata route file, which serves requests without being a route.ts", () => {
+    const src = `export default function Image() { return null; }\n`;
+    expect(check(page("src/app/(app)/profile/opengraph-image.tsx", src))).toHaveLength(1);
+    expect(check(page("src/app/sitemap.ts", src))).toHaveLength(1);
   });
 
   it("does not accept a layout in a sibling folder", () => {
@@ -227,7 +240,7 @@ describe("checkPageSources (finds unguarded pages)", () => {
     const src = `export default function Page() { return null; }\n`;
     expect(
       check(page("src/app/(app)/layout.tsx", lazy), page("src/app/(app)/profile/page.tsx", src)),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
   });
 
   it("finds a page that stores the guard result but never looks at it", () => {

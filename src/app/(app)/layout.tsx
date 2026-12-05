@@ -12,8 +12,8 @@ import { requireOwner } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
 
 /**
- * Every page in this group sits behind the owner check (the sweep also requires data pages to call
- * `requireOwner` themselves, because layouts do not re-run on client navigation).
+ * The owner check for the shell. Layouts do not re-run on client navigation, so every page in this
+ * group calls `requireOwner` itself too (the sweep enforces it).
  */
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const owner = await requireOwner();
@@ -50,9 +50,13 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             <SidebarTrigger />
             <span className="text-base font-semibold tracking-tight">{APP.name}</span>
           </header>
-          <main id="main" className="mx-auto w-full max-w-3xl px-5 py-8 md:px-10 md:py-12">
+          <div
+            id="main"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-3xl px-5 py-8 md:px-10 md:py-12"
+          >
             {children}
-          </main>
+          </div>
         </SidebarInset>
       </SidebarProvider>
     </TooltipProvider>

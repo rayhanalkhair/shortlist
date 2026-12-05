@@ -132,7 +132,14 @@ export const PUBLIC_PAGES: Record<string, string> = {
 };
 
 const isPageFile = (p: string) => /^src\/app\/(?:.*\/)?page\.[jt]sx?$/.test(p);
-const isLayoutFile = (p: string) => /^src\/app\/\(app\)\/(?:.*\/)?layout\.[jt]sx?$/.test(p);
+/** Files that render server-side inside the group, besides pages. */
+const isSegmentFile = (p: string) =>
+  /^src\/app\/\(app\)\/(?:.*\/)?(?:layout|default|template)\.[jt]sx?$/.test(p);
+/** Metadata route files answer requests but are not named route.ts, so no other rule sees them. */
+const isMetadataRoute = (p: string) =>
+  /^src\/app\/(?:.*\/)?(?:icon|apple-icon|opengraph-image|twitter-image|sitemap|robots|manifest)\d?\.[jt]sx?$/.test(
+    p,
+  );
 const APP_GROUP = "src/app/(app)/";
 
 export function pagePathOf(file: string): string {
@@ -178,36 +185,32 @@ function guardsOwner(source: string): boolean {
 }
 
 /**
- * Pages (Server Components). A page under `src/app/(app)` must call `requireOwner()` and use its
- * result, or sit below a layout inside the group that does. Pages outside the group must be on
- * `PUBLIC_PAGES`. A guarding layout alone is weak (layouts do not re-render on client navigation),
- * so any page that reads data should still call `requireOwner()` itself to get the owner id.
+ * Pages (Server Components). Every page, layout, default and template under `src/app/(app)` must call
+ * `requireOwner()` and use its result; a guarding layout above does not count, because layouts do not
+ * re-render on client navigation. Pages outside the group must be on `PUBLIC_PAGES`, and metadata
+ * route files are refused until one is needed and reviewed.
  */
 export function checkPageSources(files: { path: string; source: string }[]): Finding[] {
-  const norm = files.map((f) => ({ ...f, path: f.path.replace(/\\/g, "/") }));
-  const guardedLayoutDirs = norm
-    .filter((f) => isLayoutFile(f.path) && guardsOwner(f.source))
-    .map((f) => f.path.slice(0, f.path.lastIndexOf("/") + 1));
-
   const findings: Finding[] = [];
-  for (const page of norm.filter((f) => isPageFile(f.path))) {
-    const add = (reason: string) => findings.push({ file: page.path, name: "page", reason });
-    if (!page.path.startsWith(APP_GROUP)) {
-      if (!(pagePathOf(page.path) in PUBLIC_PAGES)) {
+  for (const file of files) {
+    const path = file.path.replace(/\\/g, "/");
+    const add = (reason: string) => findings.push({ file: path, name: "page", reason });
+    if (isMetadataRoute(path)) {
+      add("metadata route files serve requests without an owner check and are not allowed");
+      continue;
+    }
+    const inGroup = path.startsWith(APP_GROUP);
+    if (!inGroup) {
+      if (isPageFile(path) && !(pagePathOf(path) in PUBLIC_PAGES)) {
         add("page outside the (app) group is not on the public-page allowlist");
       }
       continue;
     }
-    if (hasModuleUseClient(parse(page.path, page.source))) {
-      add('a page cannot be a "use client" component; it must call requireOwner on the server');
-      continue;
-    }
-    const dir = page.path.slice(0, page.path.lastIndexOf("/") + 1);
-    const behindGuardedLayout = guardedLayoutDirs.some((layoutDir) => dir.startsWith(layoutDir));
-    if (!guardsOwner(page.source) && !behindGuardedLayout) {
-      add(
-        "page does not call requireOwner (imported from the guard module, result checked) and no layout above it does",
-      );
+    if (!isPageFile(path) && !isSegmentFile(path)) continue;
+    if (hasModuleUseClient(parse(path, file.source))) {
+      add('cannot be a "use client" component; it must call requireOwner on the server');
+    } else if (!guardsOwner(file.source)) {
+      add("does not call requireOwner (imported from the guard module, result checked)");
     }
   }
   return findings;
