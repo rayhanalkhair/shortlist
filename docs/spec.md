@@ -333,9 +333,15 @@ Reading this as: a daily working tool for one job seeker; energy calm; rhythm ev
    | --- | --- |
    | App | `DATABASE_URL` (pooled), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `GROQ_API_KEY`, `OWNER_EMAIL` |
    | CI | `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `NEON_API_KEY`, `NEON_PROJECT_ID` |
-   | P3 | `CRON_SECRET`, `INBOUND_EMAIL_SECRET` (app + Email Worker) |
+   | P3 | `CRON_SECRET`, `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`, `GMAIL_LABEL` (app; the label defaults to `job-alerts`) |
 
-4. **P3 only:** a domain on Cloudflare DNS with Email Routing enabled, an `alerts@` route to the Email Worker, the Worker deployed with `wrangler`, and a forwarding rule in Enigma's mailbox for Glints, JobStreet and LinkedIn alert senders. *Open: does Enigma already own a domain? If not, a domain costs money (it's the only paid item). The free fallback is reading a Gmail label through the Gmail API in the daily cron.*
+4. **P3 only (Gmail label route, chosen in phase 8; no domain, nothing bought, see §13):**
+   1. Create a Google Cloud project and enable the Gmail API.
+   2. Configure the OAuth consent screen and create an OAuth client.
+   3. Get a refresh token with **only** the scope `https://www.googleapis.com/auth/gmail.readonly`. The app refuses a token with any other or extra scope.
+   4. Put the client ID, client secret and refresh token in the password manager and the app host's environment. They are secrets: never commit them or paste them into chat.
+   5. In Gmail, create the label `job-alerts` and a filter that applies it to mail from the Glints, JobStreet and LinkedIn alert senders.
+   - *To verify:* while the consent screen is in "Testing", Google may expire refresh tokens after 7 days. `gmail.readonly` is a restricted scope, which may bring a warning screen or verification rules.
 
 `ai_calls.feature` grows with each phase: `star_draft`, `questions`, `mock_turn`, `mock_summary`, `lead_extract`, `triage`, `why_answers`, `stt`, `tts`. Each addition is an enum migration.
 
@@ -593,3 +599,33 @@ These override anything above that conflicts with them.
 
 **Apply**
 - "Start applying" is an explicit action, allowed only from `saved`.
+
+## 13. Phase 8 as built (2026-12-05)
+
+Overrides §10.2 and §12 where they differ.
+
+**Transport**
+- No domain, so no Cloudflare Email Routing, no Email Worker, no `/api/inbound/email` and no `INBOUND_EMAIL_SECRET`. The app reads one Gmail label over the Gmail REST API with `fetch`, read-only (§9 step 4).
+- Everything after fetching goes through `ingestEmail(db, ownerId, IncomingMail)`, so a webhook can be added later.
+- Fixed Google hosts, redirects refused, 10 s timeout, 2 MB response cap, label only (never the whole mailbox), mail of the last 30 days, at most 20 new messages per sync.
+- Nothing triggers a sync yet. Phase 10 calls `getMailSource`, `syncMailbox` and `retryEmails`.
+- Tested against mocks only. Gmail has not been called for real.
+
+**Sender trust**
+- `message_id` is the Gmail message id. `envelope_from` comes from `Return-Path`.
+- `sender_verified` comes from Gmail's own DMARC result: the first `Authentication-Results` header, from `mx.google.com`, aligned with `From`.
+- Only verified senders on `glints.com`, `jobstreet.com`, `jobstreet.co.id` and `linkedin.com` are read. Anything else is stored as `ignored` with no text. This replaces the "any https host for `email_other`" rule in §10.2, and Enigma has not confirmed it. The domain list is not verified against real alerts.
+
+**Extraction**
+- Caps: 512 KB per mail body, 100,000 characters of text, 500 links.
+- Chunks are at most 4,500 characters and 15 links, not 8K, so one request fits the background minute ceiling.
+- The model answers with a link alias, title, company and location. It returns no address and no snippet.
+- Links must be https. There is no per-source host filter. Only the Google `/url` and LinkedIn `/redir/redirect` trackers are unwrapped.
+- Background priority comes from the feature's config.
+- An unusable answer counts as a try, three tries per chunk. A limit, a running twin or an upstream outage uses none.
+
+**Data**
+- `inbound_emails` also has `envelope_from`, `sender_verified`, `source`, `links`, `attempts` and `next_chunk`.
+
+**Not verified**
+- No real alert samples were provided. All mail fixtures are synthetic, so reading real Glints, JobStreet and LinkedIn alerts is unproven (task 8.6).
