@@ -2,6 +2,7 @@ import type { CoverLetterResult } from "@/features/cover-letters/schema";
 import type { FitResult } from "@/features/fit/schema";
 import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
+import type { StarDraftResult } from "@/features/prep/stories/schema";
 import type { TailorResult } from "@/features/resumes/schema";
 import type { CriticResult } from "@/features/reviews/schema";
 
@@ -107,4 +108,12 @@ export const FAKE_FIXTURES = {
     ],
     closing: "Thank you for your time. Sincerely,",
   } satisfies CoverLetterResult,
+  star_draft: {
+    title: "Design system in React",
+    situation: "The web app needed a design system.",
+    task: "I had to build it in React and TypeScript.",
+    action: "Built a design system in React and TypeScript.",
+    result: "The design system was built.",
+    sources: ["i1.b1"],
+  } satisfies StarDraftResult,
 } as const;

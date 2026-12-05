@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { Alias } from "../../fit/schema.ts";
 
 export const TITLE_MAX_CHARS = 120;
 export const PART_MAX_CHARS = 900;
@@ -46,3 +47,15 @@ export const DraftInput = z.object({
 });
 
 export type DraftInput = z.input<typeof DraftInput>;
+
+/** AI output for the `star_draft` feature (spec §10.1). Sources are aliases of the chosen items. */
+export const StarDraftResult = z.object({
+  title: z.string(),
+  situation: z.string(),
+  task: z.string(),
+  action: z.string(),
+  result: z.string(),
+  sources: z.array(Alias),
+});
+
+export type StarDraftResult = z.infer<typeof StarDraftResult>;

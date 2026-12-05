@@ -1,9 +1,11 @@
 "use server";
 
 import { z } from "zod";
+import { getAiClient } from "@/lib/ai";
 import { ownerAction } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
-import { StoryInput } from "./schema";
+import { draftStory } from "./draft";
+import { DraftInput, StoryInput } from "./schema";
 import { approveStory, createStory, deleteStory, saveStory } from "./service";
 
 const id = z.uuid("Invalid id.");
@@ -26,4 +28,9 @@ export const confirmStory = ownerAction(
 
 export const removeStory = ownerAction(z.object({ id }), (owner, input) =>
   deleteStory(getDb(), owner.ownerId, input.id),
+);
+
+/** The page that calls this sets `export const maxDuration = 60` (it runs the AI call). */
+export const writeStoryDraft = ownerAction(DraftInput, (owner, input) =>
+  draftStory(getDb(), getAiClient(), owner.ownerId, input),
 );
