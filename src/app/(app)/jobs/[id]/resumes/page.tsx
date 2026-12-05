@@ -3,9 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { listLetters } from "@/features/cover-letters/service";
 import { WriteLetterButton } from "@/features/cover-letters/ui/write-button";
-import { getLatestFit } from "@/features/fit/service";
 import { getJob } from "@/features/jobs/service";
-import { JobHeader } from "@/features/jobs/ui/job-header";
 import { CoverLetters, Versions } from "@/features/jobs/ui/versions";
 import { listVersions } from "@/features/resumes/service";
 import { TailorButton } from "@/features/resumes/ui/tailor-button";
@@ -25,7 +23,6 @@ export default async function JobResumesPage({ params }: { params: Promise<{ id:
   const job = isUuid(id) ? await getJob(db, owner.data.ownerId, id) : null;
   if (!job) notFound();
 
-  const latest = await getLatestFit(db, owner.data.ownerId, job.id);
   const versions = await listVersions(db, owner.data.ownerId, job.id);
   const letters = await listLetters(db, owner.data.ownerId, job.id);
   const frozen = versions.some((v) => v.row.status === "frozen");
@@ -34,7 +31,6 @@ export default async function JobResumesPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="flex flex-col gap-6">
-      <JobHeader job={job} score={latest?.fit.score ?? null} tab="resumes" />
       {versions.length > 0 ? (
         <>
           <TailorButton jobId={job.id} again />

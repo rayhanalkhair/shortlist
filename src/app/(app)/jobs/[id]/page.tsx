@@ -1,8 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
-import { getLatestFit } from "@/features/fit/service";
 import { getJob } from "@/features/jobs/service";
-import { JobHeader } from "@/features/jobs/ui/job-header";
 import { JobOverview } from "@/features/jobs/ui/job-overview";
 import { requireOwner } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
@@ -23,7 +21,6 @@ export default async function JobPage({
   const job = isUuid(id) ? await getJob(db, owner.data.ownerId, id) : null;
   if (!job) notFound();
 
-  const latest = await getLatestFit(db, owner.data.ownerId, job.id);
   const t = await getTranslations("jobs");
   const { existing } = await searchParams;
   const appliedOn = job.appliedAt
@@ -37,7 +34,6 @@ export default async function JobPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <JobHeader job={job} score={latest?.fit.score ?? null} tab="overview" />
       {existing === "1" ? (
         <p role="status" className="bg-ai-soft text-ai rounded-lg px-3 py-2.5 text-[13px]">
           {t("existing")}

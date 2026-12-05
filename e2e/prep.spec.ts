@@ -6,6 +6,9 @@ import { E2E } from "./env";
 /** STAR bank and likely questions (S11, S12), against the fake AI. */
 const BULLET = "Built a design system in React and TypeScript.";
 
+const POST = `Frontend Engineer at Acme, Jakarta, hybrid. You will build the web app in React.
+GraphQL is a plus. Build and maintain it with the team.`;
+
 async function sql(...statements: string[]) {
   const db = new Client({ connectionString: E2E.env.DATABASE_URL });
   await db.connect();
@@ -152,4 +155,39 @@ test("write a story by hand", async ({ page }) => {
   await press(page, "Save story");
   await expect(page.getByRole("article", { name: "A hard week" })).toBeVisible();
   await expect(button(page, "Write one yourself")).toBeVisible();
+});
+
+/** Save a job through the real screen and return its address. */
+async function pasteJob(page: Page) {
+  await page.goto("/jobs/new");
+  await page.getByRole("textbox", { name: "Job post text" }).fill(POST);
+  await button(page, "Read job").click();
+  await expect(page.getByRole("heading", { level: 1, name: "Frontend Engineer" })).toBeVisible();
+  return page.url().split("?")[0] ?? "";
+}
+
+test("the job tabs work from the keyboard and mark where you are", async ({ page }) => {
+  const jobUrl = await pasteJob(page);
+  const tabs = page.getByRole("navigation", { name: "Job sections" });
+  const tab = (name: string) => tabs.getByRole("link", { name, exact: true });
+  await expect(tab("Overview")).toHaveAttribute("aria-current", "page");
+  await expect(tabs.getByRole("link", { name: "Apply" })).toHaveCount(0);
+
+  await tab("Overview").focus();
+  await page.keyboard.press("Tab");
+  await expect(tab("Fit")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${jobUrl}/fit`);
+  await expect(tab("Fit")).toHaveAttribute("aria-current", "page");
+  await expect(tab("Overview")).not.toHaveAttribute("aria-current", "page");
+  // The header is shared, so it stays one header and focus stays on the tab.
+  await expect(tab("Fit")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  await expectNoAxeViolations(page);
+
+  // A fit check updates the score shown above the tabs.
+  await seedProfile();
+  await button(page, "Check fit").click();
+  await expect(page.getByRole("heading", { name: "Requirements" })).toBeVisible();
+  await expect(page.getByText("Fit score").first()).toBeAttached();
 });

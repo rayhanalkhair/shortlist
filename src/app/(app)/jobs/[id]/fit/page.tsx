@@ -6,7 +6,6 @@ import { getLatestFit } from "@/features/fit/service";
 import { CheckFitButton } from "@/features/fit/ui/check-button";
 import { FitResultView } from "@/features/fit/ui/fit-result";
 import { getJob } from "@/features/jobs/service";
-import { JobHeader } from "@/features/jobs/ui/job-header";
 import { requireOwner } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
 import { isUuid } from "@/lib/uuid";
@@ -28,7 +27,6 @@ export default async function JobFitPage({ params }: { params: Promise<{ id: str
 
   return (
     <div className="flex flex-col gap-6">
-      <JobHeader job={job} score={latest?.fit.score ?? null} tab="fit" />
       {latest ? (
         <>
           {latest.stale ? (

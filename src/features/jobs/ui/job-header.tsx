@@ -1,19 +1,19 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { cn } from "@/lib/utils";
 import type { JobRow } from "../service";
 import { Pill, QUALITY_TONE } from "./pill";
 import { ScoreBadge } from "./score-badge";
 
-/** The top of a job: where you came from, what it is, and its tabs. */
+/** The top of a job: where you came from and what it is. The tabs are passed in. */
 export async function JobHeader({
   job,
   score,
-  tab,
+  children,
 }: {
   job: JobRow;
   score: number | null;
-  tab: "overview" | "fit" | "resumes";
+  children: ReactNode;
 }) {
   const t = await getTranslations("jobs");
   const line = [
@@ -25,12 +25,6 @@ export async function JobHeader({
   ]
     .filter(Boolean)
     .join(" · ");
-  const tabs = [
-    { key: "overview", href: `/jobs/${job.id}` },
-    { key: "fit", href: `/jobs/${job.id}/fit` },
-    { key: "resumes", href: `/jobs/${job.id}/resumes` },
-  ] as const;
-
   return (
     <div className="flex flex-col gap-3">
       <Link
@@ -53,21 +47,7 @@ export async function JobHeader({
           </Pill>
         </div>
       </div>
-      <nav aria-label={t("sections")} className="flex gap-1 border-b">
-        {tabs.map(({ key, href }) => (
-          <Link
-            key={key}
-            href={href}
-            aria-current={tab === key ? "page" : undefined}
-            className={cn(
-              "text-muted-foreground -mb-px flex h-10 items-center border-b-2 border-transparent px-3 text-[13px] font-medium",
-              tab === key && "border-primary text-foreground",
-            )}
-          >
-            {t(`tabs.${key}`)}
-          </Link>
-        ))}
-      </nav>
+      {children}
     </div>
   );
 }
