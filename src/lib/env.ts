@@ -21,6 +21,14 @@ export const env = createEnv({
     GROQ_API_KEY: z.string().min(1).optional(),
     /** Force a provider. Tests and E2E set "fake"; unset picks by whether a key exists. */
     AI_PROVIDER: z.enum(["groq", "fake"]).optional(),
+    /**
+     * Job-alert mail, read from one Gmail label with a read-only OAuth token. All three or none.
+     * They are secrets: password manager and host settings only.
+     */
+    GMAIL_CLIENT_ID: z.string().min(1).optional(),
+    GMAIL_CLIENT_SECRET: z.string().min(1).optional(),
+    GMAIL_REFRESH_TOKEN: z.string().min(1).optional(),
+    GMAIL_LABEL: z.string().min(1).optional(),
   },
   client: {},
   experimental__runtimeEnv: {},
