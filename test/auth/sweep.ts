@@ -27,6 +27,11 @@ export interface PublicRoute {
 }
 
 export const PUBLIC_ROUTES: Record<string, PublicRoute> = {
+  "/api/cron/intake": {
+    verbs: ["GET"],
+    mechanism: "cron-secret",
+    why: "bearer CRON_SECRET compared in constant time; refuses all while unset",
+  },
   "/api/health": { verbs: ["GET"], mechanism: "none", why: "returns { ok: true } only" },
   "/api/auth/[...all]": {
     verbs: ["GET", "POST"],

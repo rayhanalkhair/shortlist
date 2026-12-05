@@ -29,6 +29,10 @@ export const env = createEnv({
     GMAIL_CLIENT_SECRET: z.string().min(1).optional(),
     GMAIL_REFRESH_TOKEN: z.string().min(1).optional(),
     GMAIL_LABEL: z.string().min(1).optional(),
+    /** Vercel sends it to the cron route. Unset → that route refuses everyone. A secret. */
+    CRON_SECRET: z.string().min(32).optional(),
+    /** "fake" serves invented postings instead of calling the feeds (E2E, previews). */
+    FEEDS_PROVIDER: z.enum(["live", "fake"]).optional(),
   },
   client: {},
   experimental__runtimeEnv: {},

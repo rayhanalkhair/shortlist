@@ -16,6 +16,9 @@ export const E2E = {
     BETTER_AUTH_URL: `http://localhost:${String(appPort)}`,
     OWNER_EMAIL: ownerEmail,
     AI_PROVIDER: "fake",
+    FEEDS_PROVIDER: "fake",
+    /** Test-only; protects nothing outside the throwaway run. */
+    CRON_SECRET: "e2e-only-cron-secret-0123456789abcdef",
     // One backend behind the socket: a single connection keeps transactions from interleaving.
     DB_POOL_MAX: "1",
   },
