@@ -53,7 +53,8 @@ describe("auth sweep over the real source tree", () => {
 
   it("every public route names the mechanism that protects it", () => {
     for (const [route, entry] of Object.entries(PUBLIC_ROUTES)) {
-      expect(entry.mechanism.trim().length, route).toBeGreaterThan(0);
+      expect(entry.mechanism.length, route).toBeGreaterThan(0);
+      expect(entry.why.trim().length, route).toBeGreaterThan(0);
       expect(entry.verbs.length, route).toBeGreaterThan(0);
     }
   });
@@ -166,6 +167,41 @@ describe("checkRouteSource (finds unwrapped route handlers)", () => {
     expect(
       check("src/app/api/things/route.ts", `export const dynamic = "force-dynamic";\n`),
     ).toEqual([]);
+  });
+});
+
+describe("public routes that rely on a secret", () => {
+  const allow = {
+    "/api/hook": { verbs: ["POST"], mechanism: "hmac" as const, why: "signed" },
+  };
+  const check = (source: string) => checkRouteSource("src/app/api/hook/route.ts", source, allow);
+  const handler = `export function POST(req) { return new Response(); }
+`;
+
+  it("finds a route that never calls the secret check", () => {
+    expect(check(handler)).toHaveLength(1);
+    expect(
+      check(`import { safeEqual } from "@/lib/auth/secrets";
+${handler}`),
+    ).toHaveLength(1);
+  });
+
+  it("finds a check of the same name from another module", () => {
+    const src = `import { safeEqual } from "./fake";
+export function POST() { safeEqual("a", "b"); return new Response(); }
+`;
+    expect(check(src)).toHaveLength(1);
+  });
+
+  it("accepts a route that calls the check", () => {
+    const src = `import { safeEqual } from "@/lib/auth/secrets";
+export function POST() { safeEqual("a", "b"); return new Response(); }
+`;
+    expect(check(src)).toEqual([]);
+  });
+
+  it("still refuses a route that is not listed", () => {
+    expect(checkRouteSource("src/app/api/other/route.ts", handler, allow)).toHaveLength(1);
   });
 });
 

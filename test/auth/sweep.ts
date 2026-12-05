@@ -18,13 +18,26 @@ export interface Finding {
  * Route path → the verbs that may be public and what protects them. A route not listed here must
  * use `withOwner`; a verb not listed for a listed route must too.
  */
-export const PUBLIC_ROUTES: Record<string, { verbs: readonly string[]; mechanism: string }> = {
-  "/api/health": { verbs: ["GET"], mechanism: "none: returns { ok: true } only" },
+export type Mechanism = "none" | "better-auth" | "hmac" | "cron-secret" | "share-token";
+
+export interface PublicRoute {
+  verbs: readonly string[];
+  mechanism: Mechanism;
+  why: string;
+}
+
+export const PUBLIC_ROUTES: Record<string, PublicRoute> = {
+  "/api/health": { verbs: ["GET"], mechanism: "none", why: "returns { ok: true } only" },
   "/api/auth/[...all]": {
     verbs: ["GET", "POST"],
-    mechanism: "Better Auth: sign-up disabled, rate limit stored in the database",
+    mechanism: "better-auth",
+    why: "sign-up disabled, rate limit stored in the database",
   },
 };
+
+/** Mechanisms that check a secret: the route must take its comparison from this module. */
+const SECRET_MECHANISMS: readonly Mechanism[] = ["hmac", "cron-secret", "share-token"];
+const SECRETS_MODULE = "@/lib/auth/secrets";
 
 const GUARD_MODULE = "@/lib/auth/guard";
 const HTTP_VERBS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]);
@@ -230,6 +243,36 @@ function hasModuleUseClient(sf: ts.SourceFile): boolean {
   return false;
 }
 
+/** True when a function imported from the secrets module is actually called. */
+function usesSecretCheck(sf: ts.SourceFile): boolean {
+  const imported = new Set<string>();
+  for (const s of sf.statements) {
+    const bindings = ts.isImportDeclaration(s) ? s.importClause?.namedBindings : undefined;
+    if (
+      ts.isImportDeclaration(s) &&
+      ts.isStringLiteral(s.moduleSpecifier) &&
+      s.moduleSpecifier.text === SECRETS_MODULE &&
+      bindings &&
+      ts.isNamedImports(bindings)
+    ) {
+      for (const e of bindings.elements) if (!e.isTypeOnly) imported.add(e.name.text);
+    }
+  }
+  let called = false;
+  const visit = (node: ts.Node) => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      imported.has(node.expression.text)
+    ) {
+      called = true;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return called;
+}
+
 export function routePathOf(file: string): string {
   const parts = file
     .replace(/\\/g, "/")
@@ -240,11 +283,15 @@ export function routePathOf(file: string): string {
   return "/" + parts.join("/");
 }
 
-export function checkRouteSource(file: string, source: string): Finding[] {
+export function checkRouteSource(
+  file: string,
+  source: string,
+  allowlist: Record<string, PublicRoute> = PUBLIC_ROUTES,
+): Finding[] {
   const normalised = file.replace(/\\/g, "/");
   if (!/^src\/app\/(?:.*\/)?route\.[jt]sx?$/.test(normalised)) return [];
 
-  const publicEntry = PUBLIC_ROUTES[routePathOf(normalised)];
+  const publicEntry = allowlist[routePathOf(normalised)];
   const allowlisted = publicEntry !== undefined;
   const mayBePublic = (verb: string) => publicEntry?.verbs.includes(verb) === true;
   const sf = parse(file, source);
@@ -273,6 +320,14 @@ export function checkRouteSource(file: string, source: string): Finding[] {
       add(
         "(re-export)",
         "re-exports in a route file cannot be verified and the route is not allowlisted",
+      );
+    }
+  }
+  if (publicEntry && SECRET_MECHANISMS.includes(publicEntry.mechanism)) {
+    if (!usesSecretCheck(sf)) {
+      add(
+        publicEntry.mechanism,
+        `the route must call a check imported from ${SECRETS_MODULE} for this mechanism`,
       );
     }
   }
