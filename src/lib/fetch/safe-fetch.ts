@@ -74,7 +74,9 @@ async function publicAddress(url: URL, deps: FetchDeps, signal: AbortSignal): Pr
   if (!answers.every((a) => isPublicAddress(a.address))) {
     refuse("That link points to a private address.");
   }
-  return first;
+  // The socket is pinned to one address, so there is no fallback: take IPv4 when there is one,
+  // since many networks (serverless ones too) have no IPv6 route.
+  return answers.find((a) => a.family === 4) ?? first;
 }
 
 /** A DNS lookup cannot be cancelled, so stop waiting for it instead. */

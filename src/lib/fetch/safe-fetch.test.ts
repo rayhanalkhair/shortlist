@@ -194,6 +194,13 @@ describe("fetching", () => {
     expect(lookups).toHaveLength(1);
   });
 
+  it("connects over IPv4 when a name has both kinds of address", async () => {
+    page("<p>ok</p>");
+    const { deps, dials } = net({ "dual.test": ["2606:4700:4700::1111", PUBLIC] });
+    expect((await safeFetchText("https://dual.test/", deps)).ok).toBe(true);
+    expect(dials[0]?.pinned).toBe(PUBLIC);
+  });
+
   it("is not fooled by a second DNS answer (rebinding)", async () => {
     page("<p>ok</p>");
     const { deps, dials, lookups } = net({ "rebind.test": [[PUBLIC], ["127.0.0.1"]] });
