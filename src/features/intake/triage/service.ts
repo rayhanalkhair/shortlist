@@ -1,16 +1,16 @@
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import type { AiClient } from "@/lib/ai/types";
 import { jobLeads, skills } from "@/lib/db/schema/index";
 import type { Db } from "@/lib/db/types";
 import { ok, type Result } from "@/lib/result";
 import { getPrefs } from "../prefs/service";
-import { excludedBy } from "./prefilter";
+import { unrankedEligible } from "./candidates";
 import { buildTriageInput, PROMPT_VERSION, TRIAGE_BATCH, TRIAGE_SYSTEM_PROMPT } from "./prompt";
 import { TriageResult } from "./schema";
 
 export const REASON_MAX = 140;
-/** Unranked leads looked at in one call; pruning (phase 10) keeps the inbox far below this. */
-const CANDIDATES = 500;
+/** The most "still waiting" counts up to. */
+const COUNTED = 500;
 
 export interface TriageStats {
   scored: number;
@@ -28,15 +28,7 @@ export async function triageLeads(
   ownerId: string,
 ): Promise<Result<TriageStats>> {
   const prefs = await getPrefs(db, ownerId);
-  const unranked = await db
-    .select()
-    .from(jobLeads)
-    .where(
-      and(eq(jobLeads.ownerId, ownerId), eq(jobLeads.status, "new"), isNull(jobLeads.triageScore)),
-    )
-    .orderBy(desc(jobLeads.createdAt), desc(jobLeads.id))
-    .limit(CANDIDATES);
-  const eligible = unranked.filter((lead) => !excludedBy(lead, prefs));
+  const eligible = await unrankedEligible(db, ownerId, prefs, COUNTED);
   const batch = eligible.slice(0, TRIAGE_BATCH);
   if (batch.length === 0) return ok({ scored: 0, waiting: 0 });
 

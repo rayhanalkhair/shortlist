@@ -54,11 +54,11 @@ export function RunNow() {
           setNote("");
           run(
             () => runNow({}),
-            ({ added, ranked, failed }) => {
-              const said = t("ran", { added, ranked });
-              setNote(
-                failed.length > 0 ? `${said} ${t("failed", { names: failed.join(", ") })}` : said,
-              );
+            ({ added, ranked, skipped, failed }) => {
+              const said = [t("ran", { added, ranked })];
+              if (skipped > 0) said.push(t("skipped", { skipped }));
+              if (failed.length > 0) said.push(t("failed", { names: failed.join(", ") }));
+              setNote(said.join(" "));
             },
           );
         }}

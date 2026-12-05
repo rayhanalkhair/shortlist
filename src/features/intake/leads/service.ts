@@ -6,6 +6,7 @@ import type { Db } from "@/lib/db/types";
 import { fail, ok, type Result } from "@/lib/result";
 import { extractEmail } from "../email/extract";
 import { getPrefs } from "../prefs/service";
+import { unrankedEligible } from "../triage/candidates";
 import { excludedBy, type Exclusion } from "../triage/prefilter";
 import { matchKey } from "./match";
 import { jobTextFromLead } from "./text";
@@ -42,7 +43,7 @@ export interface LeadPage {
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : url);
 
-/** The most the count of unranked leads reaches; triage looks at as many. */
+/** The most the count of unranked leads reaches. */
 const UNRANKED_COUNTED = 500;
 
 /** The inbox: best score first, unranked after them, newest first within a score. */
@@ -75,26 +76,7 @@ export async function listLeads(
     .limit(LEAD_PAGE_SIZE)
     .offset((page - 1) * LEAD_PAGE_SIZE);
 
-  // What the next ranking runs can reach, no more. The posting text is loaded only when a keyword
-  // could be in it: feeds fill this table.
-  const fresh = await db
-    .select({
-      title: jobLeads.title,
-      company: jobLeads.company,
-      location: jobLeads.location,
-      snippet: jobLeads.snippet,
-      description: prefs.excludeKeywords.length > 0 ? jobLeads.description : sql<null>`null`,
-    })
-    .from(jobLeads)
-    .where(
-      and(
-        eq(jobLeads.ownerId, ownerId),
-        eq(jobLeads.status, "new"),
-        sql`${jobLeads.triageScore} is null`,
-      ),
-    )
-    .orderBy(desc(jobLeads.createdAt), desc(jobLeads.id))
-    .limit(UNRANKED_COUNTED);
+  const unranked = await unrankedEligible(db, ownerId, prefs, UNRANKED_COUNTED);
 
   return {
     rows: rows.map((r) => ({
@@ -116,7 +98,7 @@ export async function listLeads(
     page,
     pageCount,
     counts,
-    unranked: fresh.filter((r) => !excludedBy(r, prefs)).length,
+    unranked: unranked.length,
   };
 }
 

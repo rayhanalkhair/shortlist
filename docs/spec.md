@@ -657,3 +657,26 @@ Overrides §10.2, §11 and §12 where they differ.
 
 **Not verified**
 - The bookmark on the real Glints, JobStreet and LinkedIn pages (COOP, CSP, text quality).
+
+## 15. Phase 10 as built (2026-12-05)
+
+Overrides §10.2 and §12 where they differ.
+
+**Sources**
+- Feed code is in `src/features/intake/feeds/` (not `adapters/`, which the AI adapter import guard owns). A source returns a list; there is no per-source cursor. Each run reads the newest page: 20 jobs from Himalayas, 100 from Jobicy, the whole answer from Remote OK and from each company board.
+- Terms read on this date: Himalayas, Remote OK and Jobicy allow this use with attribution and a link back; the inbox names and links them. Greenhouse, Lever and Ashby publish no terms for these APIs that were found; nothing read forbids this use.
+- Links must be https and on the source's own host. Exception: a Greenhouse posting may be on any https host, because companies serve postings from their own careers sites.
+- At most 200 postings per source per run, those the preferences keep first. A source asked within the last hour is not asked again.
+- The watchlist holds 30 companies. `watch_companies` also has `eu` (Lever's EU host). `job_leads` also has `expires_at` and `last_seen_at`.
+
+**Run**
+- Order: mail, feeds and boards (longest unasked first), pruning, then one mail-reading pass and one ranking batch of 10, alternating which goes first. So a daily run ranks at most 10 leads; more are ranked from Leads.
+- No source starts after 40 s and no AI work after 30 s. AI work still going at 50 s is left behind.
+- The cursor's finished list is used only when a run takes over from a dead one that asked a source within the last hour.
+
+**Pruning**
+- Closed postings go at once. Dismissed (30 days) and untouched (60 days) leads go only when no source has listed them for 7 days. Dismissed leads older than 30 days lose their text. A saved lead keeps its row without the text, and a source cannot change its link.
+
+**Cron**
+- `GET /api/cron/intake` with `Authorization: Bearer <CRON_SECRET>` (at least 32 characters), daily at 01:17 UTC.
+- `FEEDS_PROVIDER=fake` serves invented postings (E2E and previews).

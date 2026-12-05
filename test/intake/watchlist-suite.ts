@@ -1,6 +1,8 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { listLeads, promoteLead } from "../../src/features/intake/leads/service.ts";
+import { savePrefs } from "../../src/features/intake/prefs/service.ts";
+import { triageLeads } from "../../src/features/intake/triage/service.ts";
 import {
   addCompany,
   listCompanies,
@@ -57,6 +59,35 @@ export function defineWatchlistSuite(
         })),
       );
       expect(code(await add("https://jobs.ashbyhq.com/one-more"))).toBe("validation");
+    });
+
+    it("finds a lead the preferences keep behind hundreds they skip", async () => {
+      const { ownerId } = await world.scene();
+      await world.rest();
+      await savePrefs(handle.db, ownerId, {
+        targetTitles: [],
+        locations: ["Jakarta"],
+        remoteOk: false,
+        minSalary: null,
+        minSalaryCurrency: null,
+        excludeKeywords: [],
+      });
+      const row = (i: number, location: string) => ({
+        ownerId,
+        source: "remoteok" as const,
+        externalId: `deep-${String(i)}`,
+        url: "https://remoteok.com/x",
+        title: "Engineer",
+        location,
+        createdAt: new Date(Date.UTC(2026, 0, 1, 0, 0, i)),
+      });
+      await handle.db
+        .insert(jobLeads)
+        .values([row(0, "Jakarta"), ...Array.from({ length: 520 }, (_, i) => row(i + 1, "Oslo"))]);
+      expect((await listLeads(handle.db, ownerId)).unranked).toBe(1);
+      expect(must(await triageLeads(handle.db, world.fake(), ownerId))).toMatchObject({
+        scored: 1,
+      });
     });
 
     it("saves a feed lead as a job from the text the feed gave", async () => {

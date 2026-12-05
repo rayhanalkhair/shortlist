@@ -93,7 +93,10 @@ export function defineRunSuite(label: string, setup: () => Promise<TestDbHandle>
           ownerId,
           kind: "intake",
           startedAt: started,
-          cursor: { done: ["himalayas", "remoteok"] },
+          cursor: {
+            done: ["himalayas", "remoteok"],
+            fetched: { himalayas: started.getTime(), remoteok: started.getTime() },
+          },
         })
         .returning({ id: jobRuns.id });
       expect(code(await runIntake(handle.db, ownerId, deps()))).toBe("conflict");
@@ -126,6 +129,65 @@ export function defineRunSuite(label: string, setup: () => Promise<TestDbHandle>
       const next = must(await runIntake(handle.db, ownerId, deps({ fetcher, now: () => clock })));
       expect(next).toMatchObject({ status: "done", stopped: false });
       expect(asked).toEqual(["jobicy.com/api/jobs"]);
+    });
+
+    it("asks every source the next day when only the AI work was left out", async () => {
+      const ownerId = await owner();
+      let clock = Date.now();
+      const slowMail: MailSource = {
+        list: () => {
+          clock += 31_000;
+          return Promise.resolve([]);
+        },
+        get: () => Promise.reject(new Error("none")),
+      };
+      const now = () => clock;
+      const first = must(await runIntake(handle.db, ownerId, deps({ now })));
+      expect(first.stopped).toBe(false);
+      for (let day = 1; day <= 2; day += 1) {
+        clock += DAY;
+        await world.rest();
+        const { fetcher, asked } = feeds();
+        const result = must(
+          await runIntake(handle.db, ownerId, deps({ now, fetcher, mail: slowMail })),
+        );
+        expect(result.stopped).toBe(true);
+        expect(asked).toHaveLength(3);
+      }
+    });
+
+    it("forgets what a long-dead run had done, so the day's sources are asked", async () => {
+      const ownerId = await owner();
+      await handle.db.insert(jobRuns).values({
+        ownerId,
+        kind: "intake",
+        startedAt: new Date(Date.now() - DAY),
+        cursor: { done: ["himalayas", "remoteok"] },
+      });
+      const { fetcher, asked } = feeds();
+      must(await runIntake(handle.db, ownerId, deps({ fetcher })));
+      expect(asked).toHaveLength(3);
+    });
+
+    it("ends the run in time when the AI does not answer", async () => {
+      const ownerId = await owner();
+      const budgets: number[] = [];
+      const result = must(
+        await runIntake(
+          handle.db,
+          ownerId,
+          deps({
+            ai: { generate: () => new Promise<never>(() => undefined) },
+            deadline: (ms) => {
+              budgets.push(ms);
+              return { reached: Promise.resolve(), cancel: () => undefined };
+            },
+          }),
+        ),
+      );
+      expect(result).toMatchObject({ status: "partial", stopped: true });
+      expect(Math.max(...budgets)).toBeLessThanOrEqual(50_000);
+      expect((await runsOf(ownerId))[0]).toMatchObject({ status: "partial" });
     });
 
     it("goes on past a failing source, says which, and asks no source twice within an hour", async () => {

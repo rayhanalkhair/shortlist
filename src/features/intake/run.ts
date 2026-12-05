@@ -21,8 +21,10 @@ import { triageLeads } from "./triage/service";
 export const RUN_STOP_MS = 50_000;
 /** A source started later than this could still be waiting when the run has to stop. */
 const SOURCE_START_MS = RUN_STOP_MS - FEED_TIMEOUT_MS;
-/** AI calls come last and are not started late, so the function is not killed under one. */
+/** AI work comes last, is not started late, and is not waited for past the end of the run. */
 const AI_START_MS = 30_000;
+/** A dead run older than this has its sources asked again instead of resumed. */
+const RESUME_MS = 3_600_000;
 /** A `running` row this old belongs to a run that died (spec §12). */
 export const STALE_RUN_MS = 10 * 60_000;
 /** One fetch per source per run, and never two within an hour (Jobicy asks for this). */
@@ -38,6 +40,26 @@ export interface RunDeps {
   fetcher?: FetchLike;
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
+  /** Resolves `reached` after `ms`, so a slow AI call cannot take the function with it. */
+  deadline?: (ms: number) => Deadline;
+}
+
+export interface Deadline {
+  reached: Promise<void>;
+  cancel: () => void;
+}
+
+function timer(ms: number): Deadline {
+  let id: ReturnType<typeof setTimeout> | undefined;
+  const reached = new Promise<void>((resolve) => {
+    id = setTimeout(resolve, ms);
+  });
+  return {
+    reached,
+    cancel: () => {
+      clearTimeout(id);
+    },
+  };
 }
 
 export interface RunSummary {
@@ -55,7 +77,7 @@ export interface RunSummary {
 }
 
 interface Cursor {
-  /** Sources finished by this run, or by the stopped run it continues. */
+  /** Sources finished by this run, so a run that takes over from a dead one skips them. */
   done?: string[];
   /** When each source was last asked, in ms. */
   fetched?: Record<string, number>;
@@ -97,9 +119,8 @@ async function sourcesFor(db: Db, ownerId: string, fetched: Record<string, numbe
     lever: company.ats === "lever",
     fetch: (fetcher) => fetchBoard(company, fetcher),
   }));
-  // The longest unasked first, so a run that stops early does not always leave the same ones out.
-  boards.sort((a, b) => (fetched[a.key] ?? 0) - (fetched[b.key] ?? 0));
-  return [...FEEDS, ...boards];
+  // The longest unasked first, so what a run left out goes first in the next one.
+  return [...FEEDS, ...boards].sort((a, b) => (fetched[a.key] ?? 0) - (fetched[b.key] ?? 0));
 }
 
 /** Upserts on (owner, source, external id): the same posting seen again adds nothing. */
@@ -121,6 +142,20 @@ async function storeLeads(
       (b.postedAt?.getTime() ?? 0) - (a.postedAt?.getTime() ?? 0),
   );
   const kept = unique.slice(0, PER_SOURCE_MAX);
+  // Past the cap nothing is added, but a lead already here is still listed, so pruning spares it.
+  const over = unique.slice(PER_SOURCE_MAX).map((l) => l.externalId);
+  if (over.length > 0) {
+    await db
+      .update(jobLeads)
+      .set({ lastSeenAt: at })
+      .where(
+        and(
+          eq(jobLeads.ownerId, ownerId),
+          eq(jobLeads.source, source),
+          inArray(jobLeads.externalId, over),
+        ),
+      );
+  }
   let added = 0;
   for (let i = 0; i < kept.length; i += INSERT_BATCH) {
     const batch = kept.slice(i, i + INSERT_BATCH);
@@ -145,7 +180,7 @@ async function storeLeads(
         target: [jobLeads.ownerId, jobLeads.source, jobLeads.externalId],
         // Status, score and the link to a job stay as they are.
         set: {
-          url: sql`excluded.url`,
+          url: sql`case when ${jobLeads.status} = 'promoted' then ${jobLeads.url} else excluded.url end`,
           title: sql`excluded.title`,
           company: sql`excluded.company`,
           location: sql`excluded.location`,
@@ -169,13 +204,17 @@ async function claim(db: Db, ownerId: string, at: Date) {
     .set({ startedAt: at })
     .where(and(running(ownerId), lt(jobRuns.startedAt, new Date(at.getTime() - STALE_RUN_MS))))
     .returning();
-  if (taken) return { id: taken.id, cursor: taken.cursor as Cursor };
+  if (taken) {
+    const cursor = taken.cursor as Cursor;
+    // `startedAt` is now this run's; the dead one's age shows in when it last asked a source.
+    const lastAsked = Math.max(0, ...Object.values(cursor.fetched ?? {}));
+    const recent = at.getTime() - lastAsked < RESUME_MS;
+    return { id: taken.id, cursor: recent ? cursor : { ...cursor, done: [] } };
+  }
 
-  const previous = await lastRun(db, ownerId);
-  const before = (previous?.cursor ?? {}) as Cursor;
+  const before = ((await lastRun(db, ownerId))?.cursor ?? {}) as Cursor;
   const cursor: Cursor = {
-    // Only a run that ran out of time is continued; any other starts the list again.
-    done: previous?.stats.stopped ? (before.done ?? []) : [],
+    done: [],
     fetched: before.fetched ?? {},
     aiFirst: before.aiFirst ?? "mail",
   };
@@ -275,6 +314,8 @@ export async function runIntake(
         leverAt = now();
       }
       fetched[source.key] = now();
+      // Recorded before the request: a run killed under it must not ask again at once.
+      await save();
       try {
         const leads = await source.fetch(deps.fetcher);
         const stored = await storeLeads(db, ownerId, source.source, leads, prefs, new Date(now()));
@@ -291,6 +332,8 @@ export async function runIntake(
 
     const mailFirst = cursor.aiFirst !== "rank";
     cursor.aiFirst = mailFirst ? "rank" : "mail";
+    // Saved before the work, so a step that keeps hanging does not go first every time.
+    await save();
     const readMail = async () => {
       const stats = await retryEmails(db, deps.ai, ownerId, undefined, () => {
         return elapsed() >= AI_START_MS;
@@ -319,10 +362,21 @@ export async function runIntake(
         summary.stopped = true;
         break;
       }
+      const limit = (deps.deadline ?? timer)(RUN_STOP_MS - elapsed());
       try {
-        await step();
+        // Abandoned work is safe: a mail keeps its progress and an AI claim goes stale.
+        const finished = await Promise.race([
+          step().then(() => true),
+          limit.reached.then(() => false),
+        ]);
+        if (!finished) {
+          summary.stopped = true;
+          break;
+        }
       } catch (error) {
         note(label, error);
+      } finally {
+        limit.cancel();
       }
     }
 

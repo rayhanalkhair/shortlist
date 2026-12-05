@@ -24,6 +24,8 @@ describe("parseCareersUrl", () => {
       "https://jobs.lever.co.example.test/acme",
       "https://evil.example.test/jobs.lever.co/acme",
       "http://jobs.lever.co/acme",
+      "constructor/acme",
+      "https://__proto__/acme",
       "javascript:alert(1)",
       "https://user@jobs.lever.co/acme",
       "https://jobs.lever.co/",

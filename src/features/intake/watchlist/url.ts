@@ -20,7 +20,8 @@ export function parseCareersUrl(raw: string): BoardRef | null {
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
   if (!URL.canParse(withScheme)) return null;
   const url = new URL(withScheme);
-  const known = HOSTS[url.hostname];
+  // Own keys only: a host called `constructor` must not find one on the prototype.
+  const known = Object.hasOwn(HOSTS, url.hostname) ? HOSTS[url.hostname] : undefined;
   if (url.protocol !== "https:" || url.username || url.password || !known) return null;
 
   const [first = "", second] = url.pathname.split("/").filter(Boolean);

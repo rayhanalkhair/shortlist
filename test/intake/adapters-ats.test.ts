@@ -103,6 +103,12 @@ describe("lever adapter", () => {
     expect(await fetchBoard(board("lever", "acme", true))).toEqual([]);
   });
 
+  it("keeps angle brackets written in the plain text", async () => {
+    const plain = "Know List<String>. If a<b then ship. Email <jobs@acme.test> today.";
+    server.use(answer(LEVER, [{ ...posting, descriptionPlain: plain, additionalPlain: "" }]));
+    expect((await fetchBoard(board("lever")))[0]?.description).toContain(plain);
+  });
+
   it("keeps only links on Lever's hosts", async () => {
     server.use(answer(LEVER, [{ ...posting, hostedUrl: "https://evil.example.test/abc" }]));
     expect(await fetchBoard(board("lever"))).toEqual([]);

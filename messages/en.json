@@ -73,6 +73,7 @@
       "removeLink": "Remove link {n}",
       "save": "Save details",
       "saving": "Saving",
+      "paste": "Paste the post instead",
       "saved": "Details saved.",
       "close": "Close"
     },
@@ -106,6 +107,7 @@
       "tags": "Tags (comma separated)",
       "save": "Save entry",
       "saving": "Saving",
+      "paste": "Paste the post instead",
       "cancel": "Cancel",
       "edit": "Edit {title}",
       "delete": "Delete {title}",
@@ -367,6 +369,7 @@
       "note": "You can reword or remove paragraphs. Your name is added under the closing.",
       "save": "Save draft",
       "saving": "Saving",
+      "paste": "Paste the post instead",
       "cancel": "Cancel"
     }
   },
@@ -425,6 +428,7 @@
       "note": "You can reword or remove. New entries and skills are added in your profile first.",
       "save": "Save draft",
       "saving": "Saving",
+      "paste": "Paste the post instead",
       "cancel": "Cancel"
     },
     "saved": "Draft saved."
@@ -471,6 +475,7 @@
       "note": "A number is accepted only when a linked entry states it. Saving makes the story a draft again.",
       "save": "Save story",
       "saving": "Saving",
+      "paste": "Paste the post instead",
       "cancel": "Cancel"
     },
     "approvedNotice": "Story approved.",
@@ -600,7 +605,7 @@
     },
     "watchlist": {
       "fetchTitle": "Remote feeds and company boards",
-      "fetchLead": "New openings are fetched once a day. Run now does the same at once; a source asked in the last hour is not asked again.",
+      "fetchLead": "New openings are fetched once a day. Run now does the same at once; a source asked in the last hour is not asked again. A run ranks up to 10 new leads; rank more from Leads.",
       "feeds": "Remote jobs from",
       "never": "Nothing has been fetched yet.",
       "last": {
@@ -614,6 +619,7 @@
       "runNow": "Run now",
       "running": "Fetching…",
       "ran": "Fetched. New leads: {added}. Ranked: {ranked}.",
+      "skipped": "Not asked again within the hour: {skipped}.",
       "failed": "Did not work this time: {names}.",
       "title": "Company watchlist",
       "lead": "Open roles at these companies join your leads.",
@@ -649,6 +655,7 @@
       "exclude": "Exclude keywords",
       "save": "Save preferences",
       "saving": "Saving",
+      "paste": "Paste the post instead",
       "saved": "Preferences saved."
     },
     "quota": {
@@ -678,6 +685,7 @@
     "lead": "Openings from your job alerts, remote feeds and watched companies, best match first.",
     "source": "From",
     "saving": "Saving",
+    "paste": "Paste the post instead",
     "filter": "Filter by status",
     "status": {
       "new": "New",

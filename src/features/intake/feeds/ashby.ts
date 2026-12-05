@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fetchJson, mapItems, parseFeed, toLeadInput, type FetchLike } from "./types";
+import { asText, fetchJson, mapItems, parseFeed, toLeadInput, type FetchLike } from "./types";
 
 /** https://developers.ashbyhq.com/docs/public-job-posting-api: public; honour `isListed`. */
 const Feed = z.object({ jobs: z.array(z.unknown()) });
@@ -30,7 +30,7 @@ export async function fetchAshby(token: string, company: string, fetcher?: Fetch
         title: job.title,
         company,
         location: job.isRemote ? (place ? `Remote: ${place}` : "Remote") : place,
-        description: job.descriptionHtml ?? job.descriptionPlain,
+        description: job.descriptionHtml ?? asText(job.descriptionPlain),
         postedAt: job.publishedAt ? new Date(job.publishedAt) : null,
       },
       HOSTS,

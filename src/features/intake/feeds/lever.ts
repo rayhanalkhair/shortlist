@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { fetchJson, mapItems, parseFeed, toLeadInput, type FetchLike } from "./types";
+import { asText, fetchJson, mapItems, parseFeed, toLeadInput, type FetchLike } from "./types";
 
 /** https://github.com/lever/postings-api: public, no key; the EU instance has its own host. */
 const Feed = z.array(z.unknown());
@@ -33,9 +33,9 @@ export async function fetchLever(token: string, company: string, eu: boolean, fe
         company,
         location: job.workplaceType === "remote" ? (place ? `Remote: ${place}` : "Remote") : place,
         description: [
-          job.descriptionPlain,
+          asText(job.descriptionPlain),
           ...(job.lists ?? []).map((list) => `<p>${list.text}</p><ul>${list.content}</ul>`),
-          job.additionalPlain,
+          asText(job.additionalPlain),
         ]
           .filter(Boolean)
           .join("\n"),

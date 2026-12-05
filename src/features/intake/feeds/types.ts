@@ -93,17 +93,29 @@ export function parseFeed<S extends z.ZodType>(schema: S, data: unknown): z.outp
   return parsed.data;
 }
 
-/** One bad item is skipped; it never costs the rest of the feed. */
+/** Plain text on its way through `toLeadInput`, which reads markup. */
+export const asText = (plain: string | null | undefined) =>
+  (plain ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+
+/**
+ * One bad item is skipped; it never costs the rest of the feed. When not one item has the expected
+ * shape the source has changed, and saying so beats reporting nothing new.
+ */
 export function mapItems<S extends z.ZodType>(
   items: unknown[],
   schema: S,
   toLead: (item: z.output<S>) => LeadInput | null,
 ): LeadInput[] {
   const leads: LeadInput[] = [];
+  let shaped = 0;
   for (const raw of items) {
     const parsed = schema.safeParse(raw);
+    if (parsed.success) shaped += 1;
     const lead = parsed.success ? toLead(parsed.data) : null;
     if (lead) leads.push(lead);
+  }
+  if (items.length > 0 && shaped === 0) {
+    throw new FeedError("format", "The source answered in an unexpected format.");
   }
   return leads;
 }

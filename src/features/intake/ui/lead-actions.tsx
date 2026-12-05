@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createContext, use, useState, useTransition, type ReactNode } from "react";
@@ -83,7 +84,17 @@ export function SaveLeadButton({ id, title }: { id: string; title: string }) {
       <p role="status" className="sr-only">
         {pending ? t("saving") : ""}
       </p>
-      {error ? <ActionError {...error} /> : null}
+      {error ? (
+        <>
+          <ActionError {...error} />
+          <Link
+            href={`/jobs/new?lead=${id}`}
+            className="inline-flex min-h-6 items-center text-[13px] underline underline-offset-4"
+          >
+            {t("paste")}
+          </Link>
+        </>
+      ) : null}
     </>
   );
 }
