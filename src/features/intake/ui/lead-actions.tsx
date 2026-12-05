@@ -6,7 +6,7 @@ import { createContext, use, useState, useTransition, type ReactNode } from "rea
 import { ActionError } from "@/components/action-error";
 import { Button } from "@/components/ui/button";
 import type { Result } from "@/lib/result";
-import { changeLeadStatus, rankLeads, readMail } from "../actions";
+import { changeLeadStatus, rankLeads, readMail, saveLeadAsJob } from "../actions";
 
 const Announce = createContext<(message: string) => void>(() => undefined);
 
@@ -53,6 +53,39 @@ function useAction() {
     });
   };
   return { run, pending, error };
+}
+
+/** A feed gave the posting, so one press saves and reads it. */
+export function SaveLeadButton({ id, title }: { id: string; title: string }) {
+  const t = useTranslations("leads");
+  const router = useRouter();
+  const { run, pending, error } = useAction();
+  return (
+    <>
+      <Button
+        variant="outline"
+        size="sm"
+        className="max-sm:h-11"
+        aria-label={t("promoteNamed", { title })}
+        aria-disabled={pending}
+        aria-busy={pending}
+        onClick={() => {
+          run(
+            () => saveLeadAsJob({ leadId: id, text: "" }),
+            ({ jobId }) => {
+              router.push(`/jobs/${jobId}`);
+            },
+          );
+        }}
+      >
+        {pending ? t("saving") : t("promote")}
+      </Button>
+      <p role="status" className="sr-only">
+        {pending ? t("saving") : ""}
+      </p>
+      {error ? <ActionError {...error} /> : null}
+    </>
+  );
 }
 
 export function RankButton({ count }: { count: number }) {

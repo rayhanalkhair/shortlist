@@ -5,7 +5,8 @@ import { ScoreBadge } from "@/features/jobs/ui/score-badge";
 import { cn } from "@/lib/utils";
 import type { LeadItem, LeadPage, MailLists } from "../leads/service";
 import { LEAD_STATUSES, type LeadStatus } from "../leads/status";
-import { LeadStatusButton, ReadMailButton } from "./lead-actions";
+import { SOURCE_NAMES } from "../leads/source";
+import { LeadStatusButton, ReadMailButton, SaveLeadButton } from "./lead-actions";
 
 const href = (status: LeadStatus, page = 1) => {
   const query = new URLSearchParams();
@@ -23,6 +24,7 @@ async function Lead({ lead }: { lead: LeadItem }) {
       : t("skippedLocation", { location: lead.excluded.location })
     : (lead.reason ?? (lead.score === null ? t("notRanked") : null));
   const small = cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:h-11");
+  const source = SOURCE_NAMES[lead.source];
 
   return (
     <li className="flex flex-wrap items-start gap-3 border-t py-3">
@@ -33,6 +35,22 @@ async function Lead({ lead }: { lead: LeadItem }) {
           {[lead.company, lead.location].filter(Boolean).join(" · ")}
         </p>
         {why ? <p className="text-[13px] break-words">{why}</p> : null}
+        <p className="text-muted-foreground text-xs">
+          {t("source")}{" "}
+          {source.home ? (
+            // A followed link: the feeds ask for one.
+            <a
+              href={source.home}
+              target="_blank"
+              rel="noopener"
+              className="inline-flex min-h-6 items-center underline underline-offset-4"
+            >
+              {source.name}
+            </a>
+          ) : (
+            source.name
+          )}
+        </p>
         <a
           href={lead.url}
           target="_blank"
@@ -52,13 +70,17 @@ async function Lead({ lead }: { lead: LeadItem }) {
           ) : null
         ) : (
           <>
-            <Link
-              href={`/jobs/new?lead=${lead.id}`}
-              className={small}
-              aria-label={t("promoteNamed", { title: lead.title })}
-            >
-              {t("promote")}
-            </Link>
+            {lead.hasText ? (
+              <SaveLeadButton id={lead.id} title={lead.title} />
+            ) : (
+              <Link
+                href={`/jobs/new?lead=${lead.id}`}
+                className={small}
+                aria-label={t("promoteNamed", { title: lead.title })}
+              >
+                {t("promote")}
+              </Link>
+            )}
             <LeadStatusButton
               id={lead.id}
               title={lead.title}

@@ -7,6 +7,7 @@ import { getDb } from "@/lib/db";
 import { fail } from "@/lib/result";
 import { jobTextOf, parsePayload } from "./capture/payload";
 import { promoteLead, retryMail, saveJobAndLink, setLeadStatus } from "./leads/service";
+import { runIntakeFor } from "./run-app";
 import { triageLeads } from "./triage/service";
 
 const Id = z.uuid("Invalid id.");
@@ -18,6 +19,9 @@ const Id = z.uuid("Invalid id.");
 export const rankLeads = ownerAction(z.object({}), (owner) =>
   triageLeads(getDb(), getAiClient(), owner.ownerId),
 );
+
+/** "Run now": the same run as the daily cron. `/settings/watchlist` sets `maxDuration = 60`. */
+export const runNow = ownerAction(z.object({}), (owner) => runIntakeFor(owner.ownerId));
 
 export const readMail = ownerAction(z.object({ id: Id }), (owner, { id }) =>
   retryMail(getDb(), getAiClient(), owner.ownerId, id),

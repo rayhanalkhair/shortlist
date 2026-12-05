@@ -8,6 +8,7 @@ import { extractEmail } from "../email/extract";
 import { getPrefs } from "../prefs/service";
 import { excludedBy, type Exclusion } from "../triage/prefilter";
 import { matchKey } from "./match";
+import { jobTextFromLead } from "./text";
 import { LEAD_PAGE_SIZE, type LeadStatus } from "./status";
 
 export interface LeadItem {
@@ -26,6 +27,8 @@ export interface LeadItem {
   createdAt: Date;
   /** Why the preferences keep this lead out of ranking, or null. */
   excluded: Exclusion | null;
+  /** The source gave the posting itself, so saving needs no pasting. */
+  hasText: boolean;
 }
 
 export interface LeadPage {
@@ -108,6 +111,7 @@ export async function listLeads(
       jobId: r.jobId,
       createdAt: r.createdAt,
       excluded: r.triageScore === null ? excludedBy(r, prefs) : null,
+      hasText: jobTextFromLead(r) !== null,
     })),
     page,
     pageCount,
@@ -177,7 +181,8 @@ export async function saveJobAndLink(
 }
 
 /**
- * Save a lead as a job from text the person pasted. The lead's address is kept as the job's source
+ * Save a lead as a job, from text the person pasted or, when they pasted none, from the text its
+ * feed gave. The lead's address is kept as the job's source
  * and is never requested: job sites are not scraped (D9).
  */
 export async function promoteLead(
@@ -189,7 +194,10 @@ export async function promoteLead(
 ): Promise<Result<SavedJob>> {
   const lead = await getOpenLead(db, ownerId, leadId);
   if (!lead) return fail("not_found", GONE);
-  const saved = await saveJobAndLink(db, ai, ownerId, { text, sourceUrl: lead.url });
+  const saved = await saveJobAndLink(db, ai, ownerId, {
+    text: text.trim() ? text : (jobTextFromLead(lead) ?? text),
+    sourceUrl: lead.url,
+  });
   if (saved.ok) {
     await db
       .update(jobLeads)

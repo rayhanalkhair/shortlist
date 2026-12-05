@@ -595,7 +595,44 @@
     "tabs": {
       "prefs": "Preferences",
       "quota": "Quota",
-      "capture": "Capture"
+      "capture": "Capture",
+      "watchlist": "Watchlist"
+    },
+    "watchlist": {
+      "fetchTitle": "Remote feeds and company boards",
+      "fetchLead": "New openings are fetched once a day. Run now does the same at once; a source asked in the last hour is not asked again.",
+      "feeds": "Remote jobs from",
+      "never": "Nothing has been fetched yet.",
+      "last": {
+        "done": "Last fetch {at}. New leads: {added}.",
+        "partial": "Last fetch {at}, not complete. New leads: {added}.",
+        "failed": "Last fetch {at} did not work. Choose Run now to try again.",
+        "going": "A fetch started at {at} is still going.",
+        "died": "A fetch started at {at} did not finish. Choose Run now to go on."
+      },
+      "stopped": "It ran out of time. The next run goes on with the rest.",
+      "runNow": "Run now",
+      "running": "Fetching…",
+      "ran": "Fetched. New leads: {added}. Ranked: {ranked}.",
+      "failed": "Did not work this time: {names}.",
+      "title": "Company watchlist",
+      "lead": "Open roles at these companies join your leads.",
+      "url": "Careers page address",
+      "urlHint": "A page on boards.greenhouse.io, jobs.lever.co or jobs.ashbyhq.com.",
+      "name": "Company name (optional)",
+      "add": "Add company",
+      "added": "Added {name}.",
+      "none": "No company yet.",
+      "paused": "paused",
+      "pause": "Pause",
+      "resume": "Resume",
+      "pauseNamed": "Pause {name}",
+      "resumeNamed": "Resume {name}",
+      "pausedDone": "Paused {name}.",
+      "resumed": "Resumed {name}.",
+      "remove": "Remove",
+      "removeNamed": "Remove {name}",
+      "removed": "Removed {name}."
     },
     "prefs": {
       "title": "Search preferences",
@@ -638,7 +675,9 @@
   },
   "leads": {
     "title": "Leads",
-    "lead": "Openings from your job alerts, best match first.",
+    "lead": "Openings from your job alerts, remote feeds and watched companies, best match first.",
+    "source": "From",
+    "saving": "Saving",
     "filter": "Filter by status",
     "status": {
       "new": "New",
@@ -652,7 +691,7 @@
     },
     "empty": {
       "title": "No leads yet",
-      "text": "Openings from your job alert emails show up here.",
+      "text": "Openings from your job alerts, remote feeds and watched companies show up here.",
       "action": "Set up one-click capture"
     },
     "rank": "Rank new leads ({count})",
