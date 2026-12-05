@@ -26,9 +26,11 @@ test.afterAll(cleanIntake);
 
 /** A page on the job site that opens capture and answers its `ready` with `message`. */
 async function openFromSite(page: Page, message: unknown): Promise<Page> {
-  await page.context().route(`${SITE}/**`, (route) =>
-    route.fulfill({ contentType: "text/html", body: "<title>Post</title><p>A job</p>" }),
-  );
+  await page
+    .context()
+    .route(`${SITE}/**`, (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>Post</title><p>A job</p>" }),
+    );
   await page.goto(`${SITE}/post/1`);
   const popup = page.waitForEvent("popup");
   await page.evaluate(
@@ -117,4 +119,31 @@ test("the capture page refuses to be framed", async ({ request }) => {
   const response = await request.get("/capture");
   expect(response.headers()["x-frame-options"]).toBe("DENY");
   expect(response.headers()["content-security-policy"]).toBe("frame-ancestors 'none'");
+});
+
+test("settings installs the bookmark, and the bookmark itself delivers a page", async ({
+  page,
+}, info) => {
+  await page.goto("/settings/capture");
+  const link = page.getByRole("link", { name: /^Send to / });
+  await expect(link).toHaveAttribute("href", /^javascript:/);
+  const href = (await link.getAttribute("href")) ?? "";
+  await link.click();
+  await expect(page.getByText("Use it from a job page, not from here.")).toBeVisible();
+  await expect(page).toHaveURL(/settings.capture$/);
+  await expectNoAxeViolations(page);
+  await shot(page, "settings-capture", info.project.name);
+
+  await page.context().route(`${SITE}/**`, (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: `<title>Frontend Engineer</title><p>${TEXT}</p>`,
+    }),
+  );
+  await page.goto(`${SITE}/post/2`);
+  const popup = page.waitForEvent("popup");
+  await page.evaluate(decodeURIComponent(href.slice("javascript:".length)));
+  const capture = await popup;
+  await expect(capture.getByText(`${SITE}/post/2`)).toBeVisible();
+  await expect(capture.getByText(`${String(TEXT.length)} characters`)).toBeVisible();
 });

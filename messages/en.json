@@ -594,7 +594,8 @@
     "sections": "Settings sections",
     "tabs": {
       "prefs": "Preferences",
-      "quota": "Quota"
+      "quota": "Quota",
+      "capture": "Capture"
     },
     "prefs": {
       "title": "Search preferences",
@@ -618,6 +619,21 @@
       "today": "{percent}% of today",
       "background": "Background share: {percent}% (cap {cap}%).",
       "interactiveOnly": "Used only by work you start."
+    },
+    "capture": {
+      "title": "One-click capture",
+      "lead": "A bookmark that sends the job page you are reading to this app. Nothing is saved until you confirm it.",
+      "bookmark": "Send to {app}",
+      "drag": "Drag this button to your bookmarks bar:",
+      "dragNotClick": "Drag it to the bookmarks bar. Use it from a job page, not from here.",
+      "code": "Or add a bookmark yourself and paste this as its address",
+      "copy": "Copy address",
+      "copied": "Copied.",
+      "copyFailed": "Copying did not work. Select the text and copy it.",
+      "step1": "Open a job page in your own browser.",
+      "step2": "Choose the bookmark. To send only part of the page, select it first.",
+      "step3": "Check what arrived, then choose Save job.",
+      "fallback": "Some sites stop the two windows from talking. A button then appears on the job page; it sends your selection, or the start of the page, another way."
     }
   },
   "leads": {
