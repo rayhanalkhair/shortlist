@@ -4,7 +4,7 @@ import { getAiClient } from "@/lib/ai";
 import { getDb } from "@/lib/db";
 import { user } from "@/lib/db/schema/index";
 import { env } from "@/lib/env";
-import { fakeFeeds } from "./adapters/fixtures";
+import { fakeFeeds } from "./feeds/fixtures";
 import { getMailSource } from "./email/config";
 import { runIntake } from "./run";
 

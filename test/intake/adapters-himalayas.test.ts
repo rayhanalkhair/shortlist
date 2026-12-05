@@ -1,10 +1,10 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import { fetchHimalayas } from "../../src/features/intake/adapters/himalayas.ts";
-import { FeedError, fetchJson, MAX_FEED_BYTES } from "../../src/features/intake/adapters/types.ts";
-import { answer, useFeedServer } from "./adapters-world.ts";
+import { fetchHimalayas } from "../../src/features/intake/feeds/himalayas.ts";
+import { FeedError, fetchJson, MAX_FEED_BYTES } from "../../src/features/intake/feeds/types.ts";
+import { answer, startFeedServer } from "./adapters-world.ts";
 
-const server = useFeedServer();
+const server = startFeedServer();
 const URL_ = "https://himalayas.app/jobs/api";
 
 const job = (over: Record<string, unknown> = {}) => ({

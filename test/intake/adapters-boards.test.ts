@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { fetchJobicy } from "../../src/features/intake/adapters/jobicy.ts";
-import { fetchRemoteOk } from "../../src/features/intake/adapters/remoteok.ts";
-import { answer, useFeedServer } from "./adapters-world.ts";
+import { fetchJobicy } from "../../src/features/intake/feeds/jobicy.ts";
+import { fetchRemoteOk } from "../../src/features/intake/feeds/remoteok.ts";
+import { answer, startFeedServer } from "./adapters-world.ts";
 
-const server = useFeedServer();
+const server = startFeedServer();
 const REMOTEOK = "https://remoteok.com/api";
 const JOBICY = "https://jobicy.com/api/jobs";
 

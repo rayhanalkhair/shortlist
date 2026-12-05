@@ -1,11 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({
-  env: { CRON_SECRET: undefined as string | undefined, OWNER_EMAIL: "Owner@Example.test" },
-  owners: [{ id: "owner-1" }] as { id: string }[],
-  asked: [] as string[],
-  runs: [] as string[],
-  result: { ok: true, data: { status: "done", added: 3, failed: [] } } as unknown,
+interface State {
+  env: { CRON_SECRET: string | undefined; OWNER_EMAIL: string };
+  owners: { id: string }[];
+  asked: string[];
+  runs: string[];
+  result: unknown;
+}
+const state = vi.hoisted((): State => ({
+  env: { CRON_SECRET: undefined, OWNER_EMAIL: "Owner@Example.test" },
+  owners: [{ id: "owner-1" }],
+  asked: [],
+  runs: [],
+  result: null,
 }));
 
 vi.mock("@/lib/env", () => ({ env: state.env }));

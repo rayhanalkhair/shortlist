@@ -1,10 +1,10 @@
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
-import { fetchBoard } from "../../src/features/intake/adapters/boards.ts";
+import { fetchBoard } from "../../src/features/intake/feeds/boards.ts";
 import { isBoardToken } from "../../src/features/intake/watchlist/token.ts";
-import { answer, useFeedServer } from "./adapters-world.ts";
+import { answer, startFeedServer } from "./adapters-world.ts";
 
-const server = useFeedServer();
+const server = startFeedServer();
 const GREENHOUSE = "https://boards-api.greenhouse.io/v1/boards/acme/jobs";
 const LEVER = "https://api.lever.co/v0/postings/acme";
 const LEVER_EU = "https://api.eu.lever.co/v0/postings/acme";

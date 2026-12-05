@@ -3,7 +3,7 @@ import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll } from "vitest";
 
 /** Feeds are mocked. Shapes follow each public API's docs and one anonymous read (2026-12-05). */
-export function useFeedServer() {
+export function startFeedServer() {
   const server = setupServer();
   beforeAll(() => {
     server.listen({ onUnhandledFrame: "error" });
