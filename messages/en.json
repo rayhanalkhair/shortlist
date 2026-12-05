@@ -210,7 +210,8 @@
     "sections": "Job sections",
     "tabs": {
       "overview": "Overview",
-      "fit": "Fit"
+      "fit": "Fit",
+      "resumes": "Resumes"
     },
     "existing": "You already saved this post, so this is the existing job. No AI was used.",
     "statusTitle": "Status",
@@ -297,5 +298,63 @@
     },
     "skill": "your skill {name}",
     "unchecked": "{count, plural, one {# requirement was} other {# requirements were}} not checked because the list is long."
+  },
+  "resumes": {
+    "tailor": "Tailor a resume",
+    "again": "Tailor another",
+    "writing": "Writing your resume",
+    "uses": "Uses your AI quota. Only facts from your profile are used.",
+    "empty": {
+      "title": "No resume yet.",
+      "text": "A tailored resume picks and rewords the entries in your profile that matter for this job.",
+      "profile": "Open your profile"
+    },
+    "list": "Versions",
+    "version": "Version {n}",
+    "made": "Made {date}",
+    "state": {
+      "draft": "Draft",
+      "frozen": "Frozen",
+      "writing": "Being written"
+    },
+    "stillWriting": "This resume is still being written. Wait a moment, then reload.",
+    "reload": "Reload",
+    "back": "Back to the job",
+    "summary": "Summary",
+    "skills": "Skills",
+    "checks": "Checks",
+    "clean": "Numbers, skills and sources match your profile.",
+    "problems": "Your profile no longer backs this draft. Edit the text before you freeze it.",
+    "warning": "\"{term}\" is not in your profile text.",
+    "confirm": "I confirm \"{term}\" is true",
+    "freeze": "Freeze this version",
+    "freezing": "Freezing",
+    "freezeHint": "Freezing checks the text again and locks it.",
+    "confirmHint": "Confirm each warning to freeze.",
+    "edit": "Edit text",
+    "frozen": "Frozen, read only",
+    "download": "Download PDF",
+    "downloadDraft": "Download draft PDF",
+    "clone": "Edit as new version",
+    "cloning": "Copying",
+    "stored": "The PDF is drawn from this content every time and is never stored.",
+    "source": {
+      "label": "Show the source of bullet {n} of {title}",
+      "title": "Source in your profile",
+      "gone": "This source is no longer in your profile.",
+      "open": "Open in profile"
+    },
+    "form": {
+      "summary": "Summary",
+      "bullet": "Bullet {n} of {title}",
+      "removeBullet": "Remove bullet {n} of {title}",
+      "removeEntry": "Remove {title}",
+      "skills": "Skills (comma separated)",
+      "skillsHint": "Only skills already in your profile are accepted.",
+      "note": "You can reword or remove. New entries and skills are added in your profile first.",
+      "save": "Save draft",
+      "saving": "Saving",
+      "cancel": "Cancel"
+    }
   }
 }

@@ -1,0 +1,96 @@
+import { Download, Lock } from "lucide-react";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import { buttonVariants } from "@/components/ui/button";
+import { getJob } from "@/features/jobs/service";
+import { Pill } from "@/features/jobs/ui/pill";
+import { getBank } from "@/features/profile/service";
+import { getVersion } from "@/features/resumes/service";
+import { CloneButton } from "@/features/resumes/ui/clone-button";
+import { DraftView } from "@/features/resumes/ui/draft-view";
+import { ResumePreview } from "@/features/resumes/ui/preview";
+import { verifyResume } from "@/features/resumes/verify";
+import { requireOwner } from "@/lib/auth/guard";
+import { getDb } from "@/lib/db";
+import { isUuid } from "@/lib/uuid";
+
+export default async function ResumePage({ params }: { params: Promise<{ id: string }> }) {
+  const owner = await requireOwner();
+  if (!owner.ok) redirect("/sign-in");
+
+  const { id } = await params;
+  const db = getDb();
+  const version = isUuid(id) ? await getVersion(db, owner.data.ownerId, id) : null;
+  if (!version) notFound();
+  const { row, doc } = version;
+
+  const job = row.jobId ? await getJob(db, owner.data.ownerId, row.jobId) : null;
+  const bank = await getBank(db, owner.data.ownerId);
+  const t = await getTranslations("resumes");
+
+  const preview = doc ? <ResumePreview doc={doc} items={bank.items} /> : null;
+  // Checked against the bank as it is now, which is what freezing will do.
+  const verdict = doc && row.status === "draft" ? verifyResume(doc, bank) : null;
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-2">
+        {job ? (
+          <Link
+            href={`/jobs/${job.id}/resumes`}
+            className="text-muted-foreground self-start rounded text-[13px] underline-offset-4 hover:underline"
+          >
+            {t("back")}
+          </Link>
+        ) : null}
+        <h1 className="text-3xl leading-tight font-semibold tracking-[-0.03em] break-words">
+          {job?.title ?? t("version", { n: row.version })}
+        </h1>
+        <p className="text-muted-foreground flex flex-wrap items-center gap-2">
+          {[job?.company, t("version", { n: row.version })].filter(Boolean).join(" · ")}
+          <Pill tone={row.status === "frozen" ? "good" : doc ? "warn" : "info"}>
+            {t(`state.${doc ? row.status : "writing"}`)}
+          </Pill>
+        </p>
+      </div>
+
+      {!doc ? (
+        <div className="bg-muted flex flex-col items-start gap-3 rounded-2xl p-6">
+          <p role="status">{t("stillWriting")}</p>
+          <a href={`/resumes/${row.id}`} className={buttonVariants({ variant: "outline" })}>
+            {t("reload")}
+          </a>
+        </div>
+      ) : verdict ? (
+        <DraftView
+          key={row.id}
+          id={row.id}
+          doc={doc}
+          errors={verdict.errors}
+          warnings={verdict.warnings}
+        >
+          {preview}
+        </DraftView>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_15rem]">
+          <div className="flex min-w-0 flex-col gap-2">
+            {preview}
+            <p className="text-muted-foreground text-xs">{t("stored")}</p>
+          </div>
+          <aside className="flex flex-col gap-3">
+            <p className="text-success flex items-center gap-1.5 text-[13px] font-medium">
+              <Lock aria-hidden className="size-4" />
+              {t("frozen")}
+            </p>
+            <a href={`/api/resume-versions/${row.id}/pdf`} download className={buttonVariants()}>
+              <Download aria-hidden />
+              {t("download")}
+            </a>
+            <CloneButton id={row.id} />
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}

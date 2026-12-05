@@ -13,7 +13,7 @@ export async function JobHeader({
 }: {
   job: JobRow;
   score: number | null;
-  tab: "overview" | "fit";
+  tab: "overview" | "fit" | "resumes";
 }) {
   const t = await getTranslations("jobs");
   const line = [
@@ -28,6 +28,7 @@ export async function JobHeader({
   const tabs = [
     { key: "overview", href: `/jobs/${job.id}` },
     { key: "fit", href: `/jobs/${job.id}/fit` },
+    { key: "resumes", href: `/jobs/${job.id}/resumes` },
   ] as const;
 
   return (
