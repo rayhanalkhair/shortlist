@@ -10,7 +10,9 @@ const TABS = ["overview", "fit", "resumes", "prep"] as const;
 
 export function JobTabs({ jobId }: { jobId: string }) {
   const t = useTranslations("jobs");
-  const segment = useSelectedLayoutSegment() ?? "overview";
+  const current = useSelectedLayoutSegment() ?? "overview";
+  // The mock interview is part of Prep.
+  const segment = current === "mock" ? "prep" : current;
   return (
     <nav aria-label={t("sections")} className="flex flex-wrap gap-1 border-b">
       {TABS.map((tab) => (

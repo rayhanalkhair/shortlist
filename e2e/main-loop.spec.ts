@@ -27,6 +27,8 @@ async function clean() {
   await db.query("delete from resume_versions");
   await db.query("alter table resume_versions enable trigger user");
   for (const table of [
+    "mock_turns",
+    "mock_sessions",
     "interview_question_sets",
     "star_stories",
     "fit_assessments",

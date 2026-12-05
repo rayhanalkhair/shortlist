@@ -75,6 +75,11 @@ export default async function JobPrepPage({ params }: { params: Promise<{ id: st
           bankLink
         )}
       </div>
+      {set ? (
+        <Link href={`/jobs/${job.id}/mock`} className="text-primary self-start rounded underline">
+          {t("mock")}
+        </Link>
+      ) : null}
       {set ? <QuestionList questions={set.questions} stories={stories} /> : null}
     </div>
   );

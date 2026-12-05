@@ -490,6 +490,80 @@
     "gap": "Gap: {gap}",
     "stories": "Stories to use",
     "bank": "Open the STAR bank",
-    "written": "Questions written."
+    "written": "Questions written.",
+    "mock": "Practise a mock interview"
+  },
+  "mock": {
+    "heading": "Mock interview",
+    "back": "Prep",
+    "start": "Start interview",
+    "again": "Run another mock",
+    "empty": {
+      "title": "No questions to practise yet.",
+      "text": "Write likely questions for this job first. The interview asks them in order.",
+      "link": "Go to the questions"
+    },
+    "ready": {
+      "title": "Practise this interview.",
+      "text": "One question at a time, with at most one follow-up. Each answer gets feedback."
+    },
+    "resume": {
+      "title": "You have an interview in progress.",
+      "text": "{count, plural, =0 {No answers yet.} one {# answer so far.} other {# answers so far.}} Resume it, or abandon it and start a new one.",
+      "go": "Resume",
+      "abandon": "Abandon"
+    },
+    "abandoned": {
+      "title": "Interview abandoned.",
+      "text": "Start a new one when you are ready. It uses the newest questions."
+    },
+    "progress": "Question {number} of {total}",
+    "followUp": "Follow-up",
+    "asked": "Question",
+    "kind": {
+      "behavioral": "Behavioral",
+      "technical": "Technical",
+      "role": "Role",
+      "company": "Company"
+    },
+    "answer": "Your answer",
+    "keys": "Cmd or Ctrl + Enter also submits.",
+    "count": "{used} / {max} characters",
+    "submit": "Get feedback",
+    "next": "Next question",
+    "finish": "Finish interview",
+    "finishLast": "Finish and see summary",
+    "done": "That was the last question.",
+    "uses": "Each answer and the summary use today's AI quota.",
+    "doing": {
+      "start": "Starting…",
+      "abandon": "Abandoning…",
+      "answer": "Reading your answer…",
+      "finish": "Writing the summary…"
+    },
+    "feedback": {
+      "heading": "Feedback",
+      "structure": "STAR structure",
+      "specificity": "Specifics",
+      "strengths": "What worked",
+      "fixes": "Fix next",
+      "story": "Suggested story",
+      "hint": "Rewrite hint.",
+      "length": {
+        "short": "Too short",
+        "ok": "Good length",
+        "long": "Too long"
+      }
+    },
+    "summary": {
+      "readiness": "Readiness: {level}",
+      "level": {
+        "low": "Low",
+        "medium": "Medium",
+        "high": "High"
+      },
+      "fixes": "Top fixes",
+      "answers": "Your answers"
+    }
   }
 }

@@ -19,6 +19,8 @@ async function sql(...statements: string[]) {
 const clean = () =>
   sql(
     ...[
+      "mock_turns",
+      "mock_sessions",
       "interview_question_sets",
       "star_stories",
       "fit_assessments",
