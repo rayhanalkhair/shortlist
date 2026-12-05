@@ -19,6 +19,9 @@ async function clean() {
   await db.connect();
   // Frozen rows refuse deletion by design; only this throwaway database lifts the guard.
   await db.query("delete from reviews");
+  await db.query("alter table cover_letters disable trigger user");
+  await db.query("delete from cover_letters");
+  await db.query("alter table cover_letters enable trigger user");
   await db.query("alter table resume_versions disable trigger user");
   await db.query("delete from resume_versions");
   await db.query("alter table resume_versions enable trigger user");
@@ -222,6 +225,55 @@ test("import, read a job, tailor, freeze, download and mark it applied", async (
   await expectNoAxeViolations(page);
   await page.reload();
   await expect(page.getByRole("link", { name: /^Version / })).toHaveCount(2);
+
+  // The cover letter: write, edit, confirm the warning and freeze, by keyboard.
+  await emptyQuota();
+  await page.goto(`${jobUrl}/resumes`);
+  const press = async (name: string) => {
+    await button(page, name).focus();
+    await page.keyboard.press("Enter");
+  };
+  await expectNoAxeViolations(page);
+  await press("Write a cover letter");
+  await expect(page).toHaveURL(/\/cover-letters\/[0-9a-f-]{36}$/);
+  const letterUrl = page.url();
+  await expect(shown(page, "Dear Hiring Team,")).toBeVisible();
+  await expect(shown(page, "Numbers and sources match your profile.")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await shot(page, "letter-draft");
+
+  await press("Edit text");
+  await expect(page.getByRole("textbox", { name: "Greeting" })).toBeFocused();
+  const second = page.getByRole("textbox", { name: "Paragraph 2" });
+  await second.fill("I have 12 years of React.");
+  await press("Save draft");
+  await expect(alert(page, /number your profile does not back/)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await second.fill("I built a design system with Initech.");
+  await press("Save draft");
+  await expect(shown(page, '"Initech" is not in your profile text.')).toBeVisible();
+  await expect(button(page, "Freeze this letter")).toHaveAttribute("aria-disabled", "true");
+  await expectNoAxeViolations(page);
+  await page.getByRole("checkbox", { name: 'I confirm "Initech" is true' }).focus();
+  await page.keyboard.press("Space");
+  await press("Freeze this letter");
+  await expect(shown(page, "Frozen, read only")).toBeVisible();
+  await expect(page.getByRole("textbox")).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(button(page, "Edit text")).toHaveCount(0);
+  await expectNoAxeViolations(page);
+  await shot(page, "letter-frozen");
+
+  await page.goto(`${jobUrl}/resumes`);
+  await expect(page.getByRole("link", { name: "Cover letter 1" })).toHaveAttribute(
+    "href",
+    new URL(letterUrl).pathname,
+  );
+  await expectNoAxeViolations(page);
+  await fillQuota();
+  await press("Write another");
+  await expect(alert(page, /resets at 07:00 WIB/)).toBeVisible();
+  await expectNoAxeViolations(page);
 
   await page.goto(jobUrl);
   await button(page, "Applied").click();

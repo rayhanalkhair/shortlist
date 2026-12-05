@@ -8,7 +8,7 @@ import { Pill } from "@/features/jobs/ui/pill";
 import { getBank } from "@/features/profile/service";
 import { getVersion, revisionOf } from "@/features/resumes/service";
 import { CloneButton } from "@/features/resumes/ui/clone-button";
-import { DraftView } from "@/features/resumes/ui/draft-view";
+import { ResumeDraft } from "@/features/resumes/ui/resume-draft";
 import { ResumePreview } from "@/features/resumes/ui/preview";
 import { verifyResume } from "@/lib/verify/resume";
 import { getLatestReview } from "@/features/reviews/service";
@@ -70,7 +70,7 @@ export default async function ResumePage({ params }: { params: Promise<{ id: str
           </a>
         </div>
       ) : verdict ? (
-        <DraftView
+        <ResumeDraft
           key={row.id}
           id={row.id}
           doc={doc}
@@ -79,7 +79,7 @@ export default async function ResumePage({ params }: { params: Promise<{ id: str
           warnings={verdict.warnings}
         >
           {preview}
-        </DraftView>
+        </ResumeDraft>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="flex min-w-0 flex-col gap-2">

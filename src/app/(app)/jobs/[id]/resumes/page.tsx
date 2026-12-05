@@ -1,17 +1,19 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { listLetters } from "@/features/cover-letters/service";
+import { WriteLetterButton } from "@/features/cover-letters/ui/write-button";
 import { getLatestFit } from "@/features/fit/service";
 import { getJob } from "@/features/jobs/service";
 import { JobHeader } from "@/features/jobs/ui/job-header";
-import { Versions } from "@/features/jobs/ui/versions";
+import { CoverLetters, Versions } from "@/features/jobs/ui/versions";
 import { listVersions } from "@/features/resumes/service";
 import { TailorButton } from "@/features/resumes/ui/tailor-button";
 import { requireOwner } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
 import { isUuid } from "@/lib/uuid";
 
-// The tailor button's action runs the AI call (spec §3). Next reads this literal.
+// The tailor and cover letter actions run AI calls (spec §3). Next reads this literal.
 export const maxDuration = 60;
 
 export default async function JobResumesPage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,7 +27,10 @@ export default async function JobResumesPage({ params }: { params: Promise<{ id:
 
   const latest = await getLatestFit(db, owner.data.ownerId, job.id);
   const versions = await listVersions(db, owner.data.ownerId, job.id);
+  const letters = await listLetters(db, owner.data.ownerId, job.id);
+  const frozen = versions.some((v) => v.row.status === "frozen");
   const t = await getTranslations("resumes");
+  const tl = await getTranslations("coverLetters");
 
   return (
     <div className="flex flex-col gap-6">
@@ -48,6 +53,21 @@ export default async function JobResumesPage({ params }: { params: Promise<{ id:
           </Link>
         </div>
       )}
+
+      {letters.length > 0 ? (
+        <>
+          <CoverLetters letters={letters} />
+          {frozen ? <WriteLetterButton jobId={job.id} again /> : null}
+        </>
+      ) : versions.length > 0 ? (
+        <section aria-labelledby="letter-empty" className="flex flex-col items-start gap-3">
+          <h2 id="letter-empty" className="text-xl font-semibold tracking-tight">
+            {tl("list")}
+          </h2>
+          <p className="text-muted-foreground">{frozen ? tl("empty") : tl("needsResume")}</p>
+          {frozen ? <WriteLetterButton jobId={job.id} again={false} /> : null}
+        </section>
+      ) : null}
     </div>
   );
 }

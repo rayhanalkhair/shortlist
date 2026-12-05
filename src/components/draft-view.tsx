@@ -6,29 +6,38 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useRunner } from "@/features/profile/ui/use-runner";
-import { freezeResume } from "../actions";
-import type { ResumeDoc } from "../schema";
-import { EditForm } from "./edit-form";
+import type { Result } from "@/lib/result";
 
-/** A draft: the preview beside its checks, or the edit form. */
+/** What the edit form is given: how to close itself, with or without a saved change. */
+export interface EditControls {
+  saved: () => void;
+  cancel: () => void;
+}
+
+/** A draft: the preview beside its checks, or the edit form. Used by resumes and cover letters. */
 export function DraftView({
-  id,
-  doc,
+  namespace,
+  pdfHref,
   revision,
   errors,
   warnings,
+  freeze: freezeDraft,
+  editForm,
   children,
 }: {
-  id: string;
-  doc: ResumeDoc;
+  /** The message namespace; both have the same keys for this view. */
+  namespace: "resumes" | "coverLetters";
+  pdfHref: string;
   /** Which content is on screen. */
   revision: string;
   errors: string[];
   warnings: string[];
+  freeze: (acknowledged: string[]) => Promise<Result<unknown>>;
+  editForm: (controls: EditControls) => ReactNode;
   /** The preview, rendered on the server. */
   children: ReactNode;
 }) {
-  const t = useTranslations("resumes");
+  const t = useTranslations(namespace);
   const { run, pending, error } = useRunner();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -40,37 +49,29 @@ export function DraftView({
   });
   const confirmed = ticked.revision === revision ? ticked.terms : [];
   const editButton = useRef<HTMLButtonElement>(null);
-  const returning = useRef(false);
+  // Set on closing the form, so focus goes back to the button that opened it.
+  const [returning, setReturning] = useState(false);
 
   useEffect(() => {
-    if (!editing && returning.current) {
-      returning.current = false;
-      editButton.current?.focus();
-    }
-  }, [editing]);
+    if (!editing && returning) editButton.current?.focus();
+  }, [editing, returning]);
 
   const close = (message: string) => {
-    returning.current = true;
+    setReturning(true);
     setNotice(message);
     setEditing(false);
   };
 
   if (editing) {
-    return (
-      <EditForm
-        id={id}
-        doc={doc}
-        revision={revision}
-        saved={() => {
-          close(t("saved"));
-        }}
-        cancel={() => {
-          close("");
-        }}
-      />
-    );
+    return editForm({
+      saved: () => {
+        close(t("saved"));
+      },
+      cancel: () => {
+        close("");
+      },
+    });
   }
-
   const ready = errors.length === 0 && warnings.every((w) => confirmed.includes(w));
 
   return (
@@ -135,7 +136,7 @@ export function DraftView({
           onClick={() => {
             if (!ready || pending) return;
             run(async () => {
-              const result = await freezeResume({ id, acknowledged: confirmed, revision });
+              const result = await freezeDraft(confirmed);
               // A refusal can mean the profile or the draft moved on: show what is true now.
               if (!result.ok) router.refresh();
               return result;
@@ -161,17 +162,14 @@ export function DraftView({
           variant="outline"
           onClick={() => {
             setNotice("");
+            setReturning(false);
             setEditing(true);
           }}
         >
           <Pencil aria-hidden />
           {t("edit")}
         </Button>
-        <a
-          href={`/api/resume-versions/${id}/pdf`}
-          download
-          className={buttonVariants({ variant: "outline" })}
-        >
+        <a href={pdfHref} download className={buttonVariants({ variant: "outline" })}>
           <Download aria-hidden />
           {t("downloadDraft")}
         </a>
