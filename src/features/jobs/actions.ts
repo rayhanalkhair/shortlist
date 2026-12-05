@@ -4,9 +4,10 @@ import { z } from "zod";
 import { getAiClient } from "@/lib/ai";
 import { ownerAction } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
+import { saveJobAndLink } from "@/features/intake/leads/service";
 import { safeFetchText } from "@/lib/fetch/safe-fetch";
 import { readJobInput } from "./input";
-import { parseJob, setJobStatus } from "./service";
+import { setJobStatus } from "./service";
 import { JOB_STATUSES } from "./status";
 
 const PasteInput = z.object({
@@ -21,7 +22,7 @@ const PasteInput = z.object({
 export const addJob = ownerAction(PasteInput, async (owner, form) => {
   const input = await readJobInput(form, safeFetchText);
   if (!input.ok) return input;
-  return parseJob(getDb(), getAiClient(), owner.ownerId, input.data);
+  return saveJobAndLink(getDb(), getAiClient(), owner.ownerId, input.data);
 });
 
 export const changeJobStatus = ownerAction(
