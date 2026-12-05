@@ -26,18 +26,20 @@ export const aiCallStatus = pgEnum("ai_call_status", [
  * Features allowed in `ai_calls.feature`. Later phases add features by replacing the CHECK in their
  * own migration (a text column plus CHECK avoids enum ALTER hazards).
  */
-export const AI_FEATURES_PHASE_1 = [
+export const AI_FEATURE_NAMES = [
   "import",
   "parse_job",
   "fit",
   "tailor",
   "critic",
   "cover_letter",
+  "star_draft",
+  "questions",
 ] as const;
 
-export type AiFeature = (typeof AI_FEATURES_PHASE_1)[number];
+export type AiFeature = (typeof AI_FEATURE_NAMES)[number];
 
-const featureList = sql.raw(AI_FEATURES_PHASE_1.map((f) => `'${f}'`).join(", "));
+const featureList = sql.raw(AI_FEATURE_NAMES.map((f) => `'${f}'`).join(", "));
 
 export const aiCalls = pgTable(
   "ai_calls",

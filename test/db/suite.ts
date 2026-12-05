@@ -3,9 +3,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   aiCalls,
   fitAssessments,
+  interviewQuestionSets,
   jobs,
+  profileItems,
   resumeVersions,
   skills,
+  starStories,
+  starStoryItems,
   user,
 } from "../../src/lib/db/schema/index.ts";
 import type { TestDbHandle } from "./harness.ts";
@@ -102,7 +106,7 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
           sql`select count(*)::int as n from information_schema.tables where table_schema = 'public'`,
         ),
       );
-      expect(tables[0]?.n).toBe(15);
+      expect(tables[0]?.n).toBe(18);
       const triggers = rowsOf(
         await handle.db.execute(
           sql`select tgname from pg_trigger where tgname like 'resume_versions_%_guard' and not tgisinternal order by tgname`,
@@ -283,6 +287,59 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
       });
     });
 
+    describe("prep tables", () => {
+      it("removes a story's link when its profile item is deleted, and keeps the story", async () => {
+        const owner = await newOwner();
+        const item = firstId(
+          await handle.db
+            .insert(profileItems)
+            .values({ ownerId: owner, kind: "experience", title: "Engineer" })
+            .returning({ id: profileItems.id }),
+        );
+        const story = firstId(
+          await handle.db
+            .insert(starStories)
+            .values({
+              ownerId: owner,
+              title: "T",
+              situation: "",
+              task: "",
+              action: "a",
+              result: "",
+            })
+            .returning({ id: starStories.id }),
+        );
+        await handle.db
+          .insert(starStoryItems)
+          .values({ ownerId: owner, storyId: story, itemId: item });
+        await handle.db.delete(profileItems).where(eq(profileItems.id, item));
+        const links = await handle.db
+          .select()
+          .from(starStoryItems)
+          .where(eq(starStoryItems.storyId, story));
+        expect(links).toHaveLength(0);
+        const kept = await handle.db.select().from(starStories).where(eq(starStories.id, story));
+        expect(kept[0]?.status).toBe("draft");
+      });
+
+      it("allows one question set per idempotency key, and keeps a job that has sets", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        const set = {
+          ownerId: owner,
+          jobId: job,
+          questions: [],
+          idempotencyKey: crypto.randomUUID(),
+        };
+        await handle.db.insert(interviewQuestionSets).values(set);
+        await expectDbError(
+          handle.db.insert(interviewQuestionSets).values(set),
+          /unique|duplicate/i,
+        );
+        await expectDbError(handle.db.delete(jobs).where(eq(jobs.id, job)), /foreign key/i);
+      });
+    });
+
     describe("ai_calls", () => {
       const call = (
         ownerId: string,
@@ -306,6 +363,13 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
           handle.db.insert(aiCalls).values(call(owner, "not_a_feature", null)),
           /check/i,
         );
+      });
+
+      it("accepts the prep features", async () => {
+        const owner = await newOwner();
+        for (const feature of ["star_draft", "questions"]) {
+          await handle.db.insert(aiCalls).values(call(owner, feature, null));
+        }
       });
 
       it("allows only one pending call per owner + feature + target", async () => {

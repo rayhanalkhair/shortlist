@@ -25,6 +25,8 @@ export const AI_FEATURES: Record<AiFeature, FeatureConfig> = {
   tailor: { model: AI_MODELS.large, maxOutputTokens: 2000, reasoningEffort: "low" },
   critic: { model: AI_MODELS.large, maxOutputTokens: 1500, reasoningEffort: "low" },
   cover_letter: { model: AI_MODELS.large, maxOutputTokens: 1200, reasoningEffort: "low" },
+  star_draft: { model: AI_MODELS.large, maxOutputTokens: 1500, reasoningEffort: "low" },
+  questions: { model: AI_MODELS.large, maxOutputTokens: 2500, reasoningEffort: "low" },
 };
 
 /**

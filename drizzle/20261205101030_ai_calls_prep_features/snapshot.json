@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ebf23bcc-68be-40c7-a42c-3c771dca621b",
+  "prevIds": [
+    "c3fdb216-43b3-4861-95fd-15b3498b43bb"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ai_calls"
+      ],
+      "writes": [
+        "s|ck|public.ai_calls.ai_calls_feature_check"
+      ],
+      "reads": [
+        "n|tbl|public.ai_calls",
+        "n|sch|public",
+        "n|col|public.ai_calls.feature",
+        "e|col|public.ai_calls.feature"
+      ],
+      "sqlHash": "4384a24c93683990"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ai_calls\",\"ai_calls_feature_check\"]",
+      "set": {
+        "value": "\"feature\" in ('import', 'parse_job', 'fit', 'tailor', 'critic', 'cover_letter', 'star_draft', 'questions')"
+      }
+    }
+  ]
+}
