@@ -1,3 +1,4 @@
+import type { CoverLetterResult } from "@/features/cover-letters/schema";
 import type { FitResult } from "@/features/fit/schema";
 import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
@@ -98,4 +99,12 @@ export const FAKE_FIXTURES = {
       },
     ],
   } satisfies CriticResult,
+  cover_letter: {
+    greeting: "Dear Hiring Team,",
+    paragraphs: [
+      { text: "I am applying for the Frontend Engineer role at Acme.", sources: [] },
+      { text: "I built a design system in React and TypeScript.", sources: ["i1.b1"] },
+    ],
+    closing: "Thank you for your time. Sincerely,",
+  } satisfies CoverLetterResult,
 } as const;

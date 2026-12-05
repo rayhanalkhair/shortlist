@@ -1,0 +1,451 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "78e6c39a-b34f-40c9-aa8f-253adc9c22c5",
+  "prevIds": [
+    "8d5a563a-e076-4fa8-92b2-641cc28b113a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "cover_letters"
+      ],
+      "writes": [
+        "s|tbl|public.cover_letters",
+        "n|tbl|public.cover_letters",
+        "e|tbl|public.cover_letters",
+        "n|rel|public.cover_letters",
+        "n|type|public.cover_letters",
+        "n|rel|public.cover_letters_pkey",
+        "n|rel|public.cover_letters_owner_job_version_unique",
+        "n|rel|public.cover_letters_idempotency_key_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.version_status"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cover_letters"
+      ],
+      "writes": [
+        "s|fk|public.cover_letters.cover_letters_owner_id_user_id_fkey",
+        "n|fk|public.cover_letters.cover_letters_owner_id_user_id_fkey",
+        "e|fk|public.cover_letters.cover_letters_owner_id_user_id_fkey",
+        "n|con|public.cover_letters.cover_letters_owner_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cover_letters",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.cover_letters.owner_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cover_letters"
+      ],
+      "writes": [
+        "s|fk|public.cover_letters.cover_letters_job_id_jobs_id_fkey",
+        "n|fk|public.cover_letters.cover_letters_job_id_jobs_id_fkey",
+        "e|fk|public.cover_letters.cover_letters_job_id_jobs_id_fkey",
+        "n|con|public.cover_letters.cover_letters_job_id_jobs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cover_letters",
+        "n|sch|public",
+        "n|tbl|public.jobs",
+        "n|sch|public",
+        "n|col|public.cover_letters.job_id",
+        "n|col|public.jobs.id",
+        "e|uniqueness|public.jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cover_letters"
+      ],
+      "writes": [
+        "s|fk|public.cover_letters.cover_letters_resume_version_id_resume_versions_id_fkey",
+        "n|fk|public.cover_letters.cover_letters_resume_version_id_resume_versions_id_fkey",
+        "e|fk|public.cover_letters.cover_letters_resume_version_id_resume_versions_id_fkey",
+        "n|con|public.cover_letters.cover_letters_resume_version_id_resume_versions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cover_letters",
+        "n|sch|public",
+        "n|tbl|public.resume_versions",
+        "n|sch|public",
+        "n|col|public.cover_letters.resume_version_id",
+        "n|col|public.resume_versions.id",
+        "e|uniqueness|public.resume_versions.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "cover_letters"
+      ],
+      "writes": [
+        "s|fk|public.cover_letters.cover_letters_ai_call_id_ai_calls_id_fkey",
+        "n|fk|public.cover_letters.cover_letters_ai_call_id_ai_calls_id_fkey",
+        "e|fk|public.cover_letters.cover_letters_ai_call_id_ai_calls_id_fkey",
+        "n|con|public.cover_letters.cover_letters_ai_call_id_ai_calls_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.cover_letters",
+        "n|sch|public",
+        "n|tbl|public.ai_calls",
+        "n|sch|public",
+        "n|col|public.cover_letters.ai_call_id",
+        "n|col|public.ai_calls.id",
+        "e|uniqueness|public.ai_calls.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "cover_letters",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "resume_version_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "version",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "content",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "warnings",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "status",
+        "type": "version_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'draft'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "frozen_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "idempotency_key",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "ai_call_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "cover_letters_owner_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "cover_letters_job_id_jobs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "cover_letters_resume_version_id_resume_versions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "resume_version_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "resume_versions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "cover_letters_ai_call_id_ai_calls_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ai_call_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "ai_calls",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "cover_letters_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "cover_letters_owner_job_version_unique",
+        "nameExplicit": true,
+        "columns": [
+          "owner_id",
+          "job_id",
+          "version"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cover_letters",
+        "name": "cover_letters_idempotency_key_unique",
+        "nameExplicit": true,
+        "columns": [
+          "idempotency_key"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}
