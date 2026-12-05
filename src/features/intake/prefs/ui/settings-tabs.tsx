@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
-/** Settings tabs are routes. Answers, Watchlist and Share links join in later phases. */
+/** Settings tabs are routes. Answers and Share links join in later phases. */
 const TABS = [
   { key: "prefs", href: "/settings" },
   { key: "quota", href: "/settings/quota" },
   { key: "capture", href: "/settings/capture" },
+  { key: "watchlist", href: "/settings/watchlist" },
 ] as const;
 
 export function SettingsTabs() {
