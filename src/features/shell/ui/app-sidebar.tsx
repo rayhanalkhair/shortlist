@@ -1,6 +1,6 @@
 "use client";
 
-import { Briefcase, Globe, LogOut, Sparkles, Upload, User } from "lucide-react";
+import { Briefcase, Globe, LogOut, MessageSquareText, Sparkles, Upload, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -98,6 +98,27 @@ export function AppSidebar({ usage, locale }: { usage: UsageView[] | null; local
                 >
                   <Briefcase aria-hidden />
                   {t("jobs")}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+          <SidebarGroup>
+            <SidebarGroupLabel>{t("prep")}</SidebarGroupLabel>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={pathname.startsWith("/prep")}
+                  render={
+                    <Link
+                      href="/prep/stories"
+                      onClick={() => {
+                        setOpenMobile(false);
+                      }}
+                    />
+                  }
+                >
+                  <MessageSquareText aria-hidden />
+                  {t("stories")}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

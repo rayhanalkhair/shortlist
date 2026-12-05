@@ -1,0 +1,155 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { Client } from "pg";
+import { E2E } from "./env";
+
+/** STAR bank and likely questions (S11, S12), against the fake AI. */
+const BULLET = "Built a design system in React and TypeScript.";
+
+async function sql(...statements: string[]) {
+  const db = new Client({ connectionString: E2E.env.DATABASE_URL });
+  await db.connect();
+  for (const statement of statements) await db.query(statement);
+  await db.end();
+}
+
+const clean = () =>
+  sql(
+    ...[
+      "interview_question_sets",
+      "star_stories",
+      "fit_assessments",
+      "jobs",
+      "profile_items",
+      "skills",
+      "profile",
+      "ai_calls",
+    ].map((table) => `delete from ${table}`),
+  );
+
+/** A profile with one entry, put straight into the throwaway database. */
+const seedProfile = () =>
+  sql(
+    `insert into profile (owner_id, full_name)
+     select id, 'Ana Putri' from "user" where email = '${E2E.ownerEmail}'`,
+    `insert into profile_items (owner_id, kind, title, org, is_current, bullets)
+     select id, 'experience', 'Frontend Engineer', 'Acme', true,
+       '[{"id":"00000000-0000-4000-8000-000000000001","text":"${BULLET}"}]'::jsonb
+     from "user" where email = '${E2E.ownerEmail}'`,
+  );
+
+/** Fill today's token budget for the large model, which both prep features use. */
+const fillQuota = () =>
+  sql(
+    `insert into ai_calls
+       (owner_id, feature, provider, model, prompt_version, est_tokens, total_tokens, status)
+     select id, 'tailor', 'fake', 'openai/gpt-oss-120b', 'e2e', 1, 190000, 'ok'
+     from "user" where email = '${E2E.ownerEmail}'`,
+  );
+const emptyQuota = () => sql("delete from ai_calls where prompt_version = 'e2e'");
+
+test.beforeEach(clean);
+test.afterAll(clean);
+
+async function expectNoAxeViolations(page: Page) {
+  await expect(page).toHaveTitle(/.+/);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+    .analyze();
+  expect(
+    results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`),
+  ).toEqual([]);
+}
+
+/** With SHOTS=1, keeps a picture of the screen for a human look. */
+async function shot(page: Page, name: string) {
+  if (!process.env.SHOTS) return;
+  const path = `test-results/screens/${name}-${test.info().project.name}.png`;
+  await page.screenshot({ path, fullPage: true });
+}
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const alert = (page: Page, text: string | RegExp) =>
+  page.getByRole("alert").filter({ hasText: text });
+
+/** Move to a control and press a key on it, as a keyboard user would. */
+async function press(page: Page, name: string, key = "Enter") {
+  const target = button(page, name);
+  await target.focus();
+  await expect(target).toBeFocused();
+  await page.keyboard.press(key);
+}
+
+test("draft a story, edit it and approve it from the keyboard", async ({ page }) => {
+  await page.goto("/prep/stories");
+  await expect(page.getByRole("heading", { level: 1, name: "STAR bank" })).toBeVisible();
+  await expect(page.getByText("No stories yet.").filter({ visible: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add entries to your profile" })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await seedProfile();
+  await page.reload();
+  const entry = page.getByRole("checkbox", { name: "Frontend Engineer, Acme" });
+
+  await press(page, "Draft with AI");
+  await expect(alert(page, "Pick at least one entry.")).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await entry.focus();
+  await page.keyboard.press("Space");
+  await fillQuota();
+  await press(page, "Draft with AI");
+  await expect(alert(page, /limit/i)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await shot(page, "stories-blocked");
+  await emptyQuota();
+
+  await press(page, "Draft with AI");
+  const story = page.getByRole("article", { name: "Design system in React" });
+  await expect(story).toBeVisible();
+  await expect(story.getByText("Draft", { exact: true })).toBeVisible();
+  await expect(story.getByText(BULLET)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await shot(page, "stories-draft");
+
+  await press(page, "Edit Design system in React");
+  const result = page.getByRole("textbox", { name: "Result" });
+  await expect(page.getByRole("textbox", { name: "Title" })).toBeFocused();
+  await expectNoAxeViolations(page);
+  await result.fill("Cut load time by 40%.");
+  await press(page, "Save story");
+  await expect(alert(page, /number your profile does not back: 40%/)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await result.fill("Google adopted it.");
+  await press(page, "Save story");
+
+  await expect(button(page, "Edit Design system in React")).toBeFocused();
+  const approve = button(page, "Approve Design system in React");
+  await expect(approve).toHaveAttribute("aria-disabled", "true");
+  await expectNoAxeViolations(page);
+  const confirm = page.getByRole("checkbox", { name: 'I confirm "Google" is true' });
+  await confirm.focus();
+  await page.keyboard.press("Space");
+  await press(page, "Approve Design system in React");
+  await expect(story.getByText("Approved", { exact: true })).toBeVisible();
+  await expectNoAxeViolations(page);
+  await shot(page, "stories-approved");
+
+  await press(page, "Delete Design system in React");
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toBeVisible();
+  await expectNoAxeViolations(page);
+  await dialog.getByRole("button", { name: "Delete story" }).click();
+  await expect(page.getByText("No stories yet.").filter({ visible: true })).toBeVisible();
+});
+
+test("write a story by hand", async ({ page }) => {
+  await seedProfile();
+  await page.goto("/prep/stories");
+  await press(page, "Write one yourself");
+  await page.getByRole("textbox", { name: "Title" }).fill("A hard week");
+  await page.getByRole("textbox", { name: "Action" }).fill("I paired with the team.");
+  await press(page, "Save story");
+  await expect(page.getByRole("article", { name: "A hard week" })).toBeVisible();
+  await expect(button(page, "Write one yourself")).toBeVisible();
+});

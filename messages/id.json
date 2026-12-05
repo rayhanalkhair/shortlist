@@ -20,7 +20,9 @@
     "aiFull": "Batas AI tercapai",
     "signOutFailed": "Gagal keluar. Anda masih masuk.",
     "search": "Pencarian",
-    "jobs": "Lowongan"
+    "jobs": "Lowongan",
+    "prep": "Persiapan",
+    "stories": "Bank STAR"
   },
   "signIn": {
     "title": "Masuk",

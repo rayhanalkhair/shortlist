@@ -20,7 +20,9 @@
     "aiFull": "AI limit reached",
     "signOutFailed": "Sign out did not work. You are still signed in.",
     "search": "Search",
-    "jobs": "Jobs"
+    "jobs": "Jobs",
+    "prep": "Prep",
+    "stories": "STAR bank"
   },
   "signIn": {
     "title": "Sign in",
@@ -417,5 +419,49 @@
       "cancel": "Cancel"
     },
     "saved": "Draft saved."
+  },
+  "stories": {
+    "heading": "STAR bank",
+    "lead": "Interview stories built from your profile. A story is a draft until you approve it.",
+    "new": "New story",
+    "list": "Your stories",
+    "empty": "No stories yet.",
+    "entries": "Entries it draws on (up to {max})",
+    "addEntries": "Add entries to your profile",
+    "note": "What to focus on (optional)",
+    "draft": "Draft with AI",
+    "drafting": "Drafting your story",
+    "write": "Write one yourself",
+    "uses": "AI drafting uses your quota. Numbers come only from the chosen entries.",
+    "status": {
+      "draft": "Draft",
+      "approved": "Approved"
+    },
+    "basedOn": "Draws on: {entries}",
+    "noEntries": "Not linked to a profile entry.",
+    "problems": "Your profile does not back this story. Edit it before approving.",
+    "warning": "\"{term}\" is not in your profile text.",
+    "confirm": "I confirm \"{term}\" is true",
+    "approve": "Approve",
+    "approveNamed": "Approve {title}",
+    "edit": "Edit",
+    "editNamed": "Edit {title}",
+    "delete": "Delete",
+    "deleteNamed": "Delete {title}",
+    "deleteTitle": "Delete {title}?",
+    "deleteBody": "This cannot be undone.",
+    "deleteYes": "Delete story",
+    "form": {
+      "title": "Title",
+      "situation": "Situation",
+      "task": "Task",
+      "action": "Action",
+      "result": "Result",
+      "tags": "Tags (comma separated)",
+      "note": "A number is accepted only when a linked entry states it. Saving makes the story a draft again.",
+      "save": "Save story",
+      "saving": "Saving",
+      "cancel": "Cancel"
+    }
   }
 }
