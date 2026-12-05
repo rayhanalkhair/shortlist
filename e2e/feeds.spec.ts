@@ -11,8 +11,8 @@ test.afterAll(cleanIntake);
 
 test("the watchlist takes a careers address, pauses and removes it", async ({ page }, info) => {
   await page.goto("/settings/watchlist");
-  await expect(page.getByText("No company yet.")).toBeVisible();
-  await expect(page.getByText("Nothing has been fetched yet.")).toBeVisible();
+  await expect(page.locator("#main").getByText("No company yet.")).toBeVisible();
+  await expect(page.locator("#main").getByText("Nothing has been fetched yet.")).toBeVisible();
   await expectNoAxeViolations(page);
 
   const url = page.getByLabel("Careers page address");
@@ -30,7 +30,7 @@ test("the watchlist takes a careers address, pauses and removes it", async ({ pa
   await expectNoAxeViolations(page);
   await shot(page, "watchlist", info.project.name);
   await page.getByRole("button", { name: "Remove Acme Labs" }).click();
-  await expect(page.getByText("No company yet.")).toBeVisible();
+  await expect(page.locator("#main").getByText("No company yet.")).toBeVisible();
   await expect(url).toBeFocused();
 });
 
