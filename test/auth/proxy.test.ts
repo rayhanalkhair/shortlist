@@ -22,6 +22,8 @@ describe("proxy matcher", () => {
       "/sign-in/",
       // Public: it must receive the page before the sign-in (spec §12). It reads no data.
       "/capture",
+      // Public: a reviewer has no account (spec §12). The share token protects it.
+      "/r/abc",
       "/api",
       "/api/health",
       "/api/auth/sign-in/email",
@@ -39,6 +41,8 @@ describe("proxy matcher", () => {
       "/sign-in-help",
       "/sign-inx/page",
       "/captured",
+      "/resumes/abc",
+      "/rx",
       "/settings/capture",
       "/_next/staticx",
       "/favicon.icon",

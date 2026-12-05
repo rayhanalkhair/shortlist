@@ -40,3 +40,19 @@ describe("next.config: the capture page", () => {
     );
   });
 });
+
+describe("next.config: the reviewer page", () => {
+  it("is not indexed, cached, framed or sent as a referrer", async () => {
+    const rules = await config.headers?.();
+    const share = rules?.find((r) => r.source === "/r/:path*");
+    expect(share?.headers).toEqual(
+      expect.arrayContaining([
+        { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        { key: "Referrer-Policy", value: "no-referrer" },
+        { key: "Cache-Control", value: "no-store" },
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Frame-Options", value: "DENY" },
+      ]),
+    );
+  });
+});

@@ -1,4 +1,14 @@
 {
+  "reviewer": {
+    "title": "Resume review",
+    "intro": "You were asked to review this resume. Comment on any section. You do not need an account.",
+    "privacy": "The owner's contact details, the job and salary are not shown on this page.",
+    "privacyContact": "The job and salary are not shown on this page.",
+    "summary": "Summary",
+    "skills": "Skills",
+    "goneHeading": "This page does not exist.",
+    "goneBody": "The link may be wrong, or the owner may have stopped sharing it."
+  },
   "common": {
     "skipToContent": "Skip to content",
     "retry": "Try again",

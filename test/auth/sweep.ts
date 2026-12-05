@@ -149,6 +149,8 @@ export const PUBLIC_PAGES: Record<string, string> = {
   "/sign-in": "the sign-in form; reads no data",
   "/capture":
     "shows only what the visitor's own browser sent; reads no data; saving is an ownerAction",
+  "/r/[token]":
+    "share token: reads only the frozen version the link names, through features/share; one 404 otherwise",
 };
 
 const isPageFile = (p: string) => /^src\/app\/(?:.*\/)?page\.[jt]sx?$/.test(p);

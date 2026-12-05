@@ -17,6 +17,6 @@ export function proxy(request: NextRequest) {
 // (test/auth/proxy.test.ts).
 export const config = {
   matcher: [
-    "/((?!api(?:/|$)|sign-in(?:/|$)|capture(?:/|$)|_next/static(?:/|$)|_next/image(?:/|$)|favicon\\.ico$).*)",
+    "/((?!api(?:/|$)|sign-in(?:/|$)|capture(?:/|$)|r(?:/|$)|_next/static(?:/|$)|_next/image(?:/|$)|favicon\\.ico$).*)",
   ],
 };

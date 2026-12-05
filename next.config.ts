@@ -17,6 +17,18 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
       },
+      // The reviewer page is public and its address holds the share token: nothing may index, cache,
+      // frame or pass it on.
+      {
+        source: "/r/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Referrer-Policy", value: "no-referrer" },
+          { key: "Cache-Control", value: "no-store" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Frame-Options", value: "DENY" },
+        ],
+      },
     ]),
   experimental: {
     // Resume PDFs go through a Server Action: up to 4 MB of file plus form overhead, under Vercel's
