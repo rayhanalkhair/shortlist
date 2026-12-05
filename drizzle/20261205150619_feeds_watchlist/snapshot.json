@@ -1,0 +1,351 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "42d0d5d2-c9c8-49bb-9fd4-5d2a2d41e652",
+  "prevIds": [
+    "37ee1bcf-096c-4e84-8416-7833f5eb2612"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "watch_ats"
+      ],
+      "writes": [
+        "s|enum|public.watch_ats",
+        "n|enum|public.watch_ats",
+        "e|enum|public.watch_ats",
+        "n|type|public.watch_ats"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "watch_companies"
+      ],
+      "writes": [
+        "s|tbl|public.watch_companies",
+        "n|tbl|public.watch_companies",
+        "e|tbl|public.watch_companies",
+        "n|rel|public.watch_companies",
+        "n|type|public.watch_companies",
+        "n|rel|public.watch_companies_pkey",
+        "n|rel|public.watch_companies_board_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.watch_ats"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job_leads",
+        "expires_at"
+      ],
+      "writes": [
+        "s|col|public.job_leads.expires_at",
+        "n|col|public.job_leads.expires_at",
+        "e|col|public.job_leads.expires_at"
+      ],
+      "reads": [
+        "n|tbl|public.job_leads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "job_leads",
+        "last_seen_at"
+      ],
+      "writes": [
+        "s|col|public.job_leads.last_seen_at",
+        "n|col|public.job_leads.last_seen_at",
+        "e|col|public.job_leads.last_seen_at"
+      ],
+      "reads": [
+        "n|tbl|public.job_leads",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "watch_companies"
+      ],
+      "writes": [
+        "s|fk|public.watch_companies.watch_companies_owner_id_user_id_fkey",
+        "n|fk|public.watch_companies.watch_companies_owner_id_user_id_fkey",
+        "e|fk|public.watch_companies.watch_companies_owner_id_user_id_fkey",
+        "n|con|public.watch_companies.watch_companies_owner_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.watch_companies",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.watch_companies.owner_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "watch_companies",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "watch_ats",
+        "values": [
+          "greenhouse",
+          "lever",
+          "ashby"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_leads",
+        "name": "expires_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "job_leads",
+        "name": "last_seen_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "ats",
+        "type": "watch_ats",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "board_token",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "eu",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "active",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "watch_companies_owner_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "watch_companies_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "watch_companies_board_unique",
+        "nameExplicit": true,
+        "columns": [
+          "owner_id",
+          "ats",
+          "board_token"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watch_companies",
+        "name": "watch_companies_token_check",
+        "value": "\"board_token\" ~ '^[a-z0-9-]{1,64}$'",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

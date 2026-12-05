@@ -22,8 +22,7 @@ const Job = z.object({
   expiryDate: z.number().nullish(),
 });
 
-const date = (seconds: number | null | undefined) =>
-  seconds ? new Date(seconds * 1000) : null;
+const date = (seconds: number | null | undefined) => (seconds ? new Date(seconds * 1000) : null);
 
 export async function fetchHimalayas(fetcher?: FetchLike) {
   const { jobs } = parseFeed(Feed, await fetchJson(URL_, fetcher));

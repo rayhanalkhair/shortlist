@@ -26,7 +26,7 @@ export const FEED_TIMEOUT_MS = 10_000;
 export const MAX_FEED_BYTES = 8 * 1024 * 1024;
 const USER_AGENT = "job-search-client/1.0";
 
-export type FeedErrorCode = "network" | "status" | "too_large" | "format";
+export type FeedErrorCode = "network" | "status" | "too_large" | "format" | "token";
 
 export class FeedError extends Error {
   constructor(
@@ -88,7 +88,8 @@ export async function fetchJson(
 
 export function parseFeed<S extends z.ZodType>(schema: S, data: unknown): z.output<S> {
   const parsed = schema.safeParse(data);
-  if (!parsed.success) throw new FeedError("format", "The source answered in an unexpected format.");
+  if (!parsed.success)
+    throw new FeedError("format", "The source answered in an unexpected format.");
   return parsed.data;
 }
 

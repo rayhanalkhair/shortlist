@@ -44,6 +44,7 @@ export const emailStatus = pgEnum("inbound_email_status", [
   "ignored",
   "failed",
 ]);
+export const watchAts = pgEnum("watch_ats", ["greenhouse", "lever", "ashby"]);
 export const jobRunKind = pgEnum("job_run_kind", ["intake"]);
 export const jobRunStatus = pgEnum("job_run_status", ["running", "done", "partial", "failed"]);
 
@@ -118,6 +119,10 @@ export const jobLeads = pgTable(
     snippet: text("snippet"),
     description: text("description"),
     postedAt: ts("posted_at"),
+    /** When the source says the posting closes. */
+    expiresAt: ts("expires_at"),
+    /** When a feed or board last listed it; pruning spares what is still listed. */
+    lastSeenAt: ts("last_seen_at").notNull().defaultNow(),
     triageScore: integer("triage_score"),
     triageReason: text("triage_reason"),
     status: leadStatus("status").notNull().default("new"),
@@ -152,5 +157,26 @@ export const jobRuns = pgTable(
     uniqueIndex("job_runs_one_running")
       .on(t.ownerId, t.kind)
       .where(sql`${t.status} = 'running'`),
+  ],
+);
+
+export const watchCompanies = pgTable(
+  "watch_companies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => user.id),
+    name: text("name").notNull(),
+    ats: watchAts("ats").notNull(),
+    boardToken: text("board_token").notNull(),
+    /** Lever has a separate EU instance on its own host. */
+    eu: boolean("eu").notNull().default(false),
+    active: boolean("active").notNull().default(true),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("watch_companies_board_unique").on(t.ownerId, t.ats, t.boardToken),
+    check("watch_companies_token_check", sql`${t.boardToken} ~ '^[a-z0-9-]{1,64}$'`),
   ],
 );
