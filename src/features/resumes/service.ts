@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { and, desc, eq, lt, sql } from "drizzle-orm";
 import { AI_FEATURES, AI_PENDING_STALE_MS, GROQ_LIMITS } from "@/config/ai";
 import { getLatestFit } from "@/features/fit/service";
@@ -10,7 +11,7 @@ import { resumeVersions } from "@/lib/db/schema/index";
 import { isUniqueViolation } from "@/lib/db/errors";
 import type { Db } from "@/lib/db/types";
 import { fail, ok, type Result } from "@/lib/result";
-import { buildDoc, tailorProfile } from "./build";
+import { buildDoc, resnapshot, tailorProfile } from "./build";
 import { buildJobBlock, buildTailorInput, PROMPT_VERSION, SYSTEM_PROMPT } from "./prompt";
 import { ResumeDoc, TailorResult, type ResumeEdit } from "./schema";
 import { verifyResume } from "./verify";
@@ -35,6 +36,14 @@ const FROZEN = "This version is frozen. Make a new version to change it.";
 const WRITING = "This resume is still being written. Wait a moment, then reload.";
 const BUSY = "Another version was made at the same moment. Try again.";
 
+const STALE = "This draft changed since you opened it. Reload the page.";
+
+/** Identifies the content a person was looking at, so nothing else is saved over or frozen. */
+export const revisionOf = (doc: ResumeDoc): string =>
+  createHash("sha256")
+    .update(JSON.stringify(ResumeDoc.parse(doc)))
+    .digest("hex");
+
 const toVersion = (row: VersionRow): Version => {
   const parsed = ResumeDoc.safeParse(row.content);
   return { row, doc: parsed.success ? parsed.data : null };
@@ -56,7 +65,9 @@ export async function listVersions(db: Db, ownerId: string, jobId: string): Prom
     .where(and(eq(resumeVersions.ownerId, ownerId), eq(resumeVersions.jobId, jobId)))
     .orderBy(desc(resumeVersions.version));
   const cutoff = Date.now() - AI_PENDING_STALE_MS;
-  return rows.map(toVersion).filter((v) => v.doc !== null || v.row.createdAt.getTime() > cutoff);
+  const dead = (row: VersionRow) =>
+    (row.content as { pending?: unknown }).pending === true && row.createdAt.getTime() <= cutoff;
+  return rows.filter((row) => !dead(row)).map(toVersion);
 }
 
 async function nextVersion(db: Db, ownerId: string, jobId: string | null): Promise<number> {
@@ -257,15 +268,19 @@ export async function saveDraft(
   ownerId: string,
   id: string,
   edit: ResumeEdit,
+  revision: string,
 ): Promise<Result<{ warnings: string[] }>> {
   return db.transaction(async (tx) => {
     const draft = await lockDraft(tx, ownerId, id);
     if (!draft.ok) return draft;
-    const next = applyEdit(draft.data.doc, edit);
-    if (!next.ok) return next;
-    const { errors, warnings } = verifyResume(next.data, await getBank(tx, ownerId));
+    if (revisionOf(draft.data.doc) !== revision) return fail("conflict", STALE);
+    const edited = applyEdit(draft.data.doc, edit);
+    if (!edited.ok) return edited;
+    const bank = await getBank(tx, ownerId);
+    const next = resnapshot(edited.data, bank);
+    const { errors, warnings } = verifyResume(next, bank);
     if (errors.length > 0) return fail("validation", errors.slice(0, 3).join(" "));
-    await tx.update(resumeVersions).set({ content: next.data, warnings }).where(owned(ownerId, id));
+    await tx.update(resumeVersions).set({ content: next, warnings }).where(owned(ownerId, id));
     return ok({ warnings });
   });
 }
@@ -276,10 +291,12 @@ export async function freezeVersion(
   ownerId: string,
   id: string,
   acknowledged: string[],
+  revision: string,
 ): Promise<Result<{ id: string }>> {
   return db.transaction(async (tx) => {
     const draft = await lockDraft(tx, ownerId, id);
     if (!draft.ok) return draft;
+    if (revisionOf(draft.data.doc) !== revision) return fail("conflict", STALE);
     const { errors, warnings } = verifyResume(draft.data.doc, await getBank(tx, ownerId));
     if (errors.length > 0) return fail("validation", errors.slice(0, 3).join(" "));
     const seen = new Set(acknowledged.map((w) => w.toLowerCase()));
@@ -295,7 +312,10 @@ export async function freezeVersion(
   });
 }
 
-/** Copy a frozen version into a new draft at the next number. */
+/**
+ * Copy a frozen version into a new draft at the next number. If the bank no longer backs part of it,
+ * the draft says so and cannot be frozen until that part is edited out (spec §6.5).
+ */
 export async function cloneVersion(
   db: Db,
   ownerId: string,
@@ -308,13 +328,9 @@ export async function cloneVersion(
       if (source.row.status !== "frozen") {
         return fail("conflict", "This version is still a draft. Edit it directly.");
       }
-      const { errors, warnings } = verifyResume(source.doc, await getBank(tx, ownerId));
-      if (errors.length > 0) {
-        return fail(
-          "validation",
-          `Your profile no longer backs this version. ${errors.slice(0, 3).join(" ")} Tailor a new resume instead.`,
-        );
-      }
+      const bank = await getBank(tx, ownerId);
+      const content = resnapshot(source.doc, bank);
+      const { warnings } = verifyResume(content, bank);
       const [row] = await tx
         .insert(resumeVersions)
         .values({
@@ -324,7 +340,7 @@ export async function cloneVersion(
           version: await nextVersion(tx, ownerId, source.row.jobId),
           locale: source.row.locale,
           template: source.row.template,
-          content: source.doc,
+          content,
           warnings,
         })
         .returning({ id: resumeVersions.id });

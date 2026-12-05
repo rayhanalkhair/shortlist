@@ -21,6 +21,8 @@ const bank: VerifyBank = {
   items: [
     {
       id: ITEM_A,
+      kind: "experience",
+      isCurrent: true,
       title: "Frontend Engineer",
       org: "Acme",
       location: "Jakarta",
@@ -34,6 +36,8 @@ const bank: VerifyBank = {
     },
     {
       id: ITEM_B,
+      kind: "experience",
+      isCurrent: false,
       title: "Intern",
       org: "Beta",
       location: null,
@@ -58,9 +62,9 @@ const doc = (over: Over = {}): ResumeDoc => ({
   header: {
     fullName: "Ana Putri",
     headline: "Frontend Engineer",
-    email: null,
-    phone: null,
-    location: null,
+    email: "ana99@example.test",
+    phone: "+62 812 7777",
+    location: "Jakarta",
     links: [],
   },
   summary: over.summary ?? "Frontend engineer with a design systems background.",
@@ -72,7 +76,7 @@ const doc = (over: Over = {}): ResumeDoc => ({
           sourceItemId: over.itemId ?? ITEM_A,
           title: "Frontend Engineer",
           org: "Acme",
-          location: null,
+          location: "Jakarta",
           startDate: "2021-03-01",
           endDate: null,
           isCurrent: true,
@@ -193,5 +197,118 @@ describe("numbersIn", () => {
 
   it("leaves digits inside names alone", () => {
     expect(numbersIn("S3, OAuth2, ES2020 and i18n")).toEqual([]);
+  });
+});
+
+describe("snapshot facts must still be the bank's", () => {
+  it.each([
+    ["title", "Staff Engineer"],
+    ["org", "Google"],
+    ["location", "Berlin"],
+    ["startDate", "2015-01-01"],
+    ["endDate", "2022-01-01"],
+    ["isCurrent", false],
+  ])("refuses an entry whose %s differs", (field, value) => {
+    const changed = doc();
+    Object.assign(changed.sections[0]?.items[0] ?? {}, { [field]: value });
+    expect(verifyResume(changed, bank).errors).toHaveLength(1);
+  });
+
+  it.each(["fullName", "headline", "email", "phone", "location"])(
+    "refuses a header whose %s differs",
+    (field) => {
+      const changed = doc();
+      Object.assign(changed.header, { [field]: "Someone else" });
+      expect(verifyResume(changed, bank).errors).toHaveLength(1);
+    },
+  );
+
+  it("refuses a link the profile does not have, and an entry in the wrong section", () => {
+    const linked = doc();
+    linked.header.links = [{ label: "Site", url: "https://example.test" }];
+    expect(verifyResume(linked, bank).errors).toHaveLength(1);
+    const moved = doc();
+    if (moved.sections[0]) moved.sections[0].kind = "project";
+    expect(verifyResume(moved, bank).errors).toHaveLength(1);
+  });
+});
+
+describe("magnitudes, money and durations", () => {
+  const teams: VerifyBank = {
+    ...bank,
+    items: bank.items.map((i) =>
+      i.id === ITEM_A
+        ? { ...i, bullets: [{ id: BULLET_A1, text: "Built a tool used by 5 teams." }] }
+        : i,
+    ),
+  };
+  const run = (text: string) => verifyResume(doc({ text }), teams);
+
+  it.each([
+    "Served 5m users.",
+    "Served 5MM users.",
+    "Served 5 Million users.",
+    "Grew usage 5X.",
+    "Served five hundred teams.",
+    "Served one million users.",
+    "Served a dozen teams.",
+    "Earned $5 in revenue.",
+    "Used by teams for 5 years.",
+  ])("refuses: %s", (text) => {
+    expect(run(text).errors).toHaveLength(1);
+  });
+
+  it.each([
+    "Served millions of users.",
+    "Served hundreds of teams.",
+    "Doubled revenue.",
+    "Halved costs.",
+  ])("warns about a vague magnitude: %s", (text) => {
+    expect(run(text).warnings).toHaveLength(1);
+  });
+
+  it("lets a money figure be written without its currency, not the other way round", () => {
+    const money: VerifyBank = {
+      ...bank,
+      items: bank.items.map((i) =>
+        i.id === ITEM_A ? { ...i, bullets: [{ id: BULLET_A1, text: "Managed a $5M budget." }] } : i,
+      ),
+    };
+    for (const text of ["Managed a 5M budget.", "Managed a USD 5,000,000 budget."]) {
+      expect(verifyResume(doc({ text }), money).errors, text).toEqual([]);
+    }
+    expect(verifyResume(doc({ text: "Managed a Rp5M budget." }), money).errors).toHaveLength(1);
+  });
+
+  it("does not borrow an unrelated figure for years of experience", () => {
+    expect(check({ summary: "Engineer with 12 years of experience." }).errors).toHaveLength(1);
+    expect(check({ summary: "Engineer with 10+ years." }).errors).toHaveLength(1);
+  });
+});
+
+describe("openers and role words", () => {
+  it.each([
+    "Boeing adopted the design system.",
+    "Senior work on the design system.",
+    "Principal on the design system.",
+    "Manager of the design system.",
+    "Lead engineer on the design system.",
+    "Built the design system as engineering manager.",
+  ])("warns: %s", (text) => {
+    expect(check({ text }).warnings.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    "Develop the design system.",
+    "Maintain the design system.",
+    "Reduce build time.",
+    "Improve the design system.",
+    "Create the design system.",
+    "Collaborate on the design system.",
+    "Reducing build time with React.",
+    "Planned and shipped the design system.",
+    "Hands-on work on the design system. End-to-end ownership.",
+  ])("leaves an honest rewording alone: %s", (text) => {
+    expect(check({ text })).toEqual({ errors: [], warnings: [] });
   });
 });

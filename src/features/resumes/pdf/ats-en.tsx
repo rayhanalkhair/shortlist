@@ -77,8 +77,11 @@ function AtsEn({ doc, draft }: { doc: ResumeDoc; draft: boolean }) {
             </Text>
             {section.items.map((item) => (
               <View key={item.sourceItemId} style={styles.item}>
-                <Text style={styles.title}>{join([item.title, item.org], ", ")}</Text>
-                <Text style={styles.meta}>{join([period(item), item.location])}</Text>
+                {/* The title never sits alone at a page foot, away from its dates and bullets. */}
+                <View minPresenceAhead={45} wrap={false}>
+                  <Text style={styles.title}>{join([item.title, item.org], ", ")}</Text>
+                  <Text style={styles.meta}>{join([period(item), item.location])}</Text>
+                </View>
                 {item.bullets.map((bullet, i) => (
                   <View key={i} style={styles.bullet} wrap={false}>
                     <Text style={styles.dot}>•</Text>

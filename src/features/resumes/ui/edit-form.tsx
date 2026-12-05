@@ -12,7 +12,21 @@ import { saveResume } from "../actions";
 import type { ResumeDoc } from "../schema";
 
 /** Reword or remove. Sources, titles, employers and dates are not editable here (D5). */
-export function EditForm({ id, doc, done }: { id: string; doc: ResumeDoc; done: () => void }) {
+export function EditForm({
+  id,
+  doc,
+  revision,
+  saved,
+  cancel,
+}: {
+  id: string;
+  doc: ResumeDoc;
+  revision: string;
+  saved: () => void;
+  cancel: () => void;
+}) {
+  // The content this form was opened on, even if the page refreshes underneath it.
+  const [seen] = useState(revision);
   const t = useTranslations("resumes.form");
   const uid = useId();
   const first = useRef<HTMLTextAreaElement>(null);
@@ -39,6 +53,7 @@ export function EditForm({ id, doc, done }: { id: string; doc: ResumeDoc; done: 
       () =>
         saveResume({
           id,
+          revision: seen,
           edit: {
             summary,
             items: items.map(({ sourceItemId, bullets }) => ({ sourceItemId, bullets })),
@@ -48,7 +63,7 @@ export function EditForm({ id, doc, done }: { id: string; doc: ResumeDoc; done: 
               .filter((s) => s !== ""),
           },
         }),
-      done,
+      saved,
     );
   };
 
@@ -73,7 +88,11 @@ export function EditForm({ id, doc, done }: { id: string; doc: ResumeDoc; done: 
       </FormField>
 
       {items.map((item, i) => (
-        <fieldset key={item.sourceItemId} className="flex flex-col gap-3 border-t pt-3">
+        <fieldset
+          key={item.sourceItemId}
+          tabIndex={-1}
+          className="flex flex-col gap-3 border-t pt-3"
+        >
           <legend className="font-semibold">{item.title}</legend>
           {item.bullets.map((bullet, j) => {
             const field = `${uid}-${String(i)}-${String(bullet.index)}`;
@@ -107,7 +126,8 @@ export function EditForm({ id, doc, done }: { id: string; doc: ResumeDoc; done: 
                   size="icon"
                   variant="destructive"
                   aria-label={t("removeBullet", { n: j + 1, title: item.title })}
-                  onClick={() => {
+                  onClick={(e) => {
+                    e.currentTarget.closest("fieldset")?.focus();
                     setItems((all) =>
                       all.map((x, k) =>
                         k === i
@@ -128,6 +148,7 @@ export function EditForm({ id, doc, done }: { id: string; doc: ResumeDoc; done: 
             variant="destructive"
             className="self-start"
             onClick={() => {
+              first.current?.focus();
               setItems((all) => all.filter((_, k) => k !== i));
             }}
           >
@@ -156,7 +177,7 @@ export function EditForm({ id, doc, done }: { id: string; doc: ResumeDoc; done: 
         <Button type="submit" aria-disabled={pending} aria-busy={pending}>
           {pending ? t("saving") : t("save")}
         </Button>
-        <Button type="button" variant="outline" onClick={done}>
+        <Button type="button" variant="outline" onClick={cancel}>
           {t("cancel")}
         </Button>
       </div>

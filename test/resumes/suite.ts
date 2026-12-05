@@ -16,6 +16,7 @@ import {
   freezeVersion,
   getVersion,
   listVersions,
+  revisionOf,
   saveDraft,
   tailorResume,
 } from "../../src/features/resumes/service.ts";
@@ -143,6 +144,11 @@ export function defineResumeSuite(label: string, setup: () => Promise<TestDbHand
         ),
       };
     };
+    const revision = async (s: Scene, id: string) => revisionOf(await doc(s, id));
+    const save = async (s: Scene, id: string, edit: ResumeEdit) =>
+      saveDraft(handle.db, s.ownerId, id, edit, await revision(s, id));
+    const freeze = async (s: Scene, id: string, seen: string[] = []) =>
+      freezeVersion(handle.db, s.ownerId, id, seen, await revision(s, id));
     const withBullet = (edit: ResumeEdit, text: string): ResumeEdit => ({
       ...edit,
       items: edit.items.map((item, i) =>
@@ -292,13 +298,11 @@ export function defineResumeSuite(label: string, setup: () => Promise<TestDbHand
           { ...edit, skills: ["Kubernetes"] },
           { ...edit, summary: "Has 9 years of experience." },
         ]) {
-          expect(code(await saveDraft(handle.db, s.ownerId, id, bad))).toBe("validation");
+          expect(code(await save(s, id, bad))).toBe("validation");
         }
         expect((await doc(s, id)).skills).toEqual(["TypeScript", "React"]);
 
-        const saved = must(
-          await saveDraft(handle.db, s.ownerId, id, withBullet(edit, "Built it for Google.")),
-        );
+        const saved = must(await save(s, id, withBullet(edit, "Built it for Google.")));
         expect(saved.warnings).toEqual(["Google"]);
         const after = await doc(s, id);
         expect(after.sections[0]?.items[0]?.bullets[0]?.text).toBe("Built it for Google.");
@@ -326,7 +330,7 @@ export function defineResumeSuite(label: string, setup: () => Promise<TestDbHand
           },
         ];
         for (const e of bad) {
-          expect(code(await saveDraft(handle.db, s.ownerId, id, e))).toBe("validation");
+          expect(code(await save(s, id, e))).toBe("validation");
         }
       });
 
@@ -336,16 +340,16 @@ export function defineResumeSuite(label: string, setup: () => Promise<TestDbHand
           s,
           scripted(bulletAnswer("Built a design system for Google.")).client,
         );
-        expect(code(await freezeVersion(handle.db, s.ownerId, id, []))).toBe("validation");
+        expect(code(await freeze(s, id, []))).toBe("validation");
         expect((await getVersion(handle.db, s.ownerId, id))?.row.status).toBe("draft");
 
-        must(await freezeVersion(handle.db, s.ownerId, id, ["Google"]));
+        must(await freeze(s, id, ["Google"]));
         const frozen = await getVersion(handle.db, s.ownerId, id);
         expect(frozen?.row.status).toBe("frozen");
         expect(frozen?.row.frozenAt).toBeInstanceOf(Date);
         const edit = await unchanged(s, id);
-        expect(code(await saveDraft(handle.db, s.ownerId, id, edit))).toBe("conflict");
-        expect(code(await freezeVersion(handle.db, s.ownerId, id, ["Google"]))).toBe("conflict");
+        expect(code(await save(s, id, edit))).toBe("conflict");
+        expect(code(await freeze(s, id, ["Google"]))).toBe("conflict");
       });
 
       it("checks the bank again at freeze time", async () => {
@@ -358,14 +362,14 @@ export function defineResumeSuite(label: string, setup: () => Promise<TestDbHand
             bullets: [{ text: "Rewritten." }],
           }),
         );
-        expect(code(await freezeVersion(handle.db, s.ownerId, id, []))).toBe("validation");
+        expect(code(await freeze(s, id, []))).toBe("validation");
       });
 
       it("clones a frozen version into the next draft", async () => {
         const s = await scene();
         const id = await make(s);
         expect(code(await cloneVersion(handle.db, s.ownerId, id))).toBe("conflict");
-        must(await freezeVersion(handle.db, s.ownerId, id, []));
+        must(await freeze(s, id, []));
         const next = must(await cloneVersion(handle.db, s.ownerId, id));
         const list = await listVersions(handle.db, s.ownerId, s.jobId);
         expect(list.map((v) => [v.row.version, v.row.status])).toEqual([
@@ -376,25 +380,89 @@ export function defineResumeSuite(label: string, setup: () => Promise<TestDbHand
         expect(await doc(s, next.id)).toEqual(await doc(s, id));
       });
 
-      it("refuses to clone a version the bank no longer backs", async () => {
+      it("clones an unbacked version into a draft that cannot be frozen until fixed", async () => {
         const s = await scene();
         const id = await make(s);
-        must(await freezeVersion(handle.db, s.ownerId, id, []));
+        must(await freeze(s, id));
         must(
           await updateItem(handle.db, s.ownerId, s.itemId, {
             kind: "experience",
             title: "Frontend Engineer",
+            org: "Acme",
+            startDate: "2021-03",
+            isCurrent: true,
             bullets: [{ text: "Rewritten." }],
           }),
         );
-        expect(code(await cloneVersion(handle.db, s.ownerId, id))).toBe("validation");
-        expect(await rows(s)).toHaveLength(1);
+        const copy = must(await cloneVersion(handle.db, s.ownerId, id));
+        expect(code(await freeze(s, copy.id))).toBe("validation");
+        const edit = await unchanged(s, copy.id);
+        must(
+          await save(s, copy.id, {
+            ...edit,
+            items: edit.items.map((i) => ({ ...i, bullets: [] })),
+          }),
+        );
+        must(await freeze(s, copy.id));
+      });
+
+      it("takes corrected titles from the bank on save, and refuses to freeze stale ones", async () => {
+        const s = await scene();
+        const id = await make(s);
+        const bulletId = (await getBank(handle.db, s.ownerId)).items.find((i) => i.id === s.itemId)
+          ?.bullets[0]?.id;
+        must(
+          await updateItem(handle.db, s.ownerId, s.itemId, {
+            kind: "experience",
+            title: "Intern",
+            org: "Acme",
+            startDate: "2021-03",
+            isCurrent: true,
+            bullets: [{ id: bulletId, text: BULLET }],
+          }),
+        );
+        expect(code(await freeze(s, id))).toBe("validation");
+        expect((await doc(s, id)).sections[0]?.items[0]?.title).toBe("Frontend Engineer");
+        const edit = await unchanged(s, id);
+        must(await save(s, id, { ...edit, skills: ["typescript"] }));
+        const after = await doc(s, id);
+        expect(after.sections[0]?.items[0]?.title).toBe("Intern");
+        expect(after.skills).toEqual(["TypeScript"]);
+        // The bank no longer says "Frontend", so the summary's use of it needs a confirmation.
+        must(await freeze(s, id, ["Frontend"]));
+
+        must(
+          await updateItem(handle.db, s.ownerId, s.itemId, {
+            kind: "experience",
+            title: "Apprentice",
+            org: "Acme",
+            startDate: "2021-03",
+            isCurrent: true,
+            bullets: [{ id: bulletId, text: BULLET }],
+          }),
+        );
+        const copy = must(await cloneVersion(handle.db, s.ownerId, id));
+        expect((await doc(s, copy.id)).sections[0]?.items[0]?.title).toBe("Apprentice");
+        expect((await doc(s, id)).sections[0]?.items[0]?.title).toBe("Intern");
+      });
+
+      it("refuses to save or freeze over content the caller has not seen", async () => {
+        const s = await scene();
+        const id = await make(s);
+        const seen = await revision(s, id);
+        const edit = await unchanged(s, id);
+        must(await save(s, id, withBullet(edit, "Built it for Google.")));
+        expect(code(await saveDraft(handle.db, s.ownerId, id, edit, seen))).toBe("conflict");
+        expect(code(await freezeVersion(handle.db, s.ownerId, id, ["Google"], seen))).toBe(
+          "conflict",
+        );
+        expect((await getVersion(handle.db, s.ownerId, id))?.row.status).toBe("draft");
       });
 
       it("gives concurrent clones distinct numbers or one conflict", async () => {
         const s = await scene();
         const id = await make(s);
-        must(await freezeVersion(handle.db, s.ownerId, id, []));
+        must(await freeze(s, id, []));
         const results = await Promise.all([
           cloneVersion(handle.db, s.ownerId, id),
           cloneVersion(handle.db, s.ownerId, id),
@@ -411,10 +479,15 @@ export function defineResumeSuite(label: string, setup: () => Promise<TestDbHand
         const id = await make(s);
         const intruder = await scene();
         const edit = await unchanged(s, id);
+        const seen = await revision(s, id);
         expect(await getVersion(handle.db, intruder.ownerId, id)).toBeNull();
-        expect(code(await saveDraft(handle.db, intruder.ownerId, id, edit))).toBe("not_found");
-        expect(code(await freezeVersion(handle.db, intruder.ownerId, id, []))).toBe("not_found");
-        must(await freezeVersion(handle.db, s.ownerId, id, []));
+        expect(code(await saveDraft(handle.db, intruder.ownerId, id, edit, seen))).toBe(
+          "not_found",
+        );
+        expect(code(await freezeVersion(handle.db, intruder.ownerId, id, [], seen))).toBe(
+          "not_found",
+        );
+        must(await freeze(s, id));
         expect(code(await cloneVersion(handle.db, intruder.ownerId, id))).toBe("not_found");
         expect((await getBank(handle.db, intruder.ownerId)).items).toHaveLength(2);
       });

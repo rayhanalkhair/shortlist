@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { getJob } from "@/features/jobs/service";
 import { Pill } from "@/features/jobs/ui/pill";
 import { getBank } from "@/features/profile/service";
-import { getVersion } from "@/features/resumes/service";
+import { getVersion, revisionOf } from "@/features/resumes/service";
 import { CloneButton } from "@/features/resumes/ui/clone-button";
 import { DraftView } from "@/features/resumes/ui/draft-view";
 import { ResumePreview } from "@/features/resumes/ui/preview";
@@ -67,6 +67,7 @@ export default async function ResumePage({ params }: { params: Promise<{ id: str
           key={row.id}
           id={row.id}
           doc={doc}
+          revision={revisionOf(doc)}
           errors={verdict.errors}
           warnings={verdict.warnings}
         >

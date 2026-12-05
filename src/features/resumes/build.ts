@@ -74,6 +74,37 @@ const snapshot = (item: ProfileItemRow, bullets: ResumeItem["bullets"]): ResumeI
   bullets,
 });
 
+/**
+ * Take names, titles, employers, dates and skill spellings from the bank again, so a corrected
+ * profile reaches a draft when it is saved or cloned. Wording and sources stay.
+ */
+export function resnapshot(doc: ResumeDoc, bank: Bank): ResumeDoc {
+  const byId = new Map(bank.items.map((i) => [i.id, i]));
+  const spelling = new Map(bank.skills.map((s) => [s.name.trim().toLowerCase(), s.name]));
+  const p = bank.profile;
+  return {
+    header: p
+      ? {
+          fullName: p.fullName,
+          headline: p.headline,
+          email: p.email,
+          phone: p.phone,
+          location: p.location,
+          links: p.links,
+        }
+      : doc.header,
+    summary: doc.summary,
+    sections: doc.sections.map((section) => ({
+      kind: section.kind,
+      items: section.items.map((item) => {
+        const source = byId.get(item.sourceItemId);
+        return source ? snapshot(source, item.bullets) : item;
+      }),
+    })),
+    skills: doc.skills.map((s) => spelling.get(s.toLowerCase()) ?? s),
+  };
+}
+
 const UNKNOWN = "The AI referred to profile entries that do not exist. Try again.";
 
 /**

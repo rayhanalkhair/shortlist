@@ -324,7 +324,7 @@
     "skills": "Skills",
     "checks": "Checks",
     "clean": "Numbers, skills and sources match your profile.",
-    "problems": "Your profile no longer backs this draft. Edit the text before you freeze it.",
+    "problems": "Your profile no longer backs this draft. Edit the text, then save it to take your current details.",
     "warning": "\"{term}\" is not in your profile text.",
     "confirm": "I confirm \"{term}\" is true",
     "freeze": "Freeze this version",
@@ -355,6 +355,7 @@
       "save": "Save draft",
       "saving": "Saving",
       "cancel": "Cancel"
-    }
+    },
+    "saved": "Draft saved."
   }
 }

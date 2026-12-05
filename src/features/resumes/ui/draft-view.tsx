@@ -1,8 +1,9 @@
 "use client";
 
 import { Check, Download, Lock, Pencil, TriangleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useRunner } from "@/features/profile/ui/use-runner";
 import { freezeResume } from "../actions";
@@ -13,12 +14,15 @@ import { EditForm } from "./edit-form";
 export function DraftView({
   id,
   doc,
+  revision,
   errors,
   warnings,
   children,
 }: {
   id: string;
   doc: ResumeDoc;
+  /** Which content is on screen. */
+  revision: string;
   errors: string[];
   warnings: string[];
   /** The preview, rendered on the server. */
@@ -26,16 +30,42 @@ export function DraftView({
 }) {
   const t = useTranslations("resumes");
   const { run, pending, error } = useRunner();
+  const router = useRouter();
   const [editing, setEditing] = useState(false);
-  const [confirmed, setConfirmed] = useState<string[]>([]);
+  const [notice, setNotice] = useState("");
+  // Confirmations belong to the content they were given for.
+  const [ticked, setTicked] = useState<{ revision: string; terms: string[] }>({
+    revision,
+    terms: [],
+  });
+  const confirmed = ticked.revision === revision ? ticked.terms : [];
+  const editButton = useRef<HTMLButtonElement>(null);
+  const returning = useRef(false);
+
+  useEffect(() => {
+    if (!editing && returning.current) {
+      returning.current = false;
+      editButton.current?.focus();
+    }
+  }, [editing]);
+
+  const close = (message: string) => {
+    returning.current = true;
+    setNotice(message);
+    setEditing(false);
+  };
 
   if (editing) {
     return (
       <EditForm
         id={id}
         doc={doc}
-        done={() => {
-          setEditing(false);
+        revision={revision}
+        saved={() => {
+          close(t("saved"));
+        }}
+        cancel={() => {
+          close("");
         }}
       />
     );
@@ -88,7 +118,8 @@ export function DraftView({
                   checked={confirmed.includes(term)}
                   onChange={(e) => {
                     const on = e.target.checked;
-                    setConfirmed((all) => (on ? [...all, term] : all.filter((w) => w !== term)));
+                    const terms = on ? [...confirmed, term] : confirmed.filter((w) => w !== term);
+                    setTicked({ revision, terms });
                   }}
                 />
                 <span className="min-w-0 break-words">{t("confirm", { term })}</span>
@@ -103,7 +134,12 @@ export function DraftView({
           aria-describedby="freeze-hint"
           onClick={() => {
             if (!ready || pending) return;
-            run(() => freezeResume({ id, acknowledged: confirmed }));
+            run(async () => {
+              const result = await freezeResume({ id, acknowledged: confirmed, revision });
+              // A refusal can mean the profile or the draft moved on: show what is true now.
+              if (!result.ok) router.refresh();
+              return result;
+            });
           }}
         >
           <Lock aria-hidden />
@@ -117,9 +153,14 @@ export function DraftView({
             {error}
           </p>
         ) : null}
+        <p role="status" className="text-success text-xs">
+          {notice}
+        </p>
         <Button
+          ref={editButton}
           variant="outline"
           onClick={() => {
+            setNotice("");
             setEditing(true);
           }}
         >
