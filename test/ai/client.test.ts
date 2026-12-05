@@ -319,6 +319,34 @@ describe("createAiClient", () => {
     expect(rows.at(-1)?.provider).toBe("fake");
   });
 
+  it("in production, without a key or an explicit fake, answers with an error and calls nothing", async () => {
+    const before = (await handle.db.select().from(aiCalls)).length;
+    const client = createAiClient({ db: handle.db, production: true });
+    const result = await client.generate({
+      feature: "parse_job",
+      ownerId,
+      promptVersion: "v1",
+      system: "s",
+      input: "i",
+      schema: JobParse,
+    });
+    expect(result).toMatchObject({ ok: false, error: { code: "upstream" } });
+    expect(await handle.db.select().from(aiCalls)).toHaveLength(before);
+  });
+
+  it("in production still allows an explicit fake provider", async () => {
+    const client = createAiClient({ db: handle.db, production: true, provider: "fake" });
+    const result = await client.generate({
+      feature: "parse_job",
+      ownerId,
+      promptVersion: "v1",
+      system: "s",
+      input: "i",
+      schema: JobParse,
+    });
+    expect(result.ok).toBe(true);
+  });
+
   it("refuses the groq provider without a key", () => {
     expect(() => createAiClient({ db: handle.db, provider: "groq" })).toThrow(/API key/);
   });

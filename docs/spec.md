@@ -141,7 +141,7 @@ Better Auth's tables (`user`, `session`, `account`, `verification`, plus rate li
 **Other rules:**
 - **Strict-mode rule:** every property is required and `additionalProperties: false`. Schemas use `.nullable()`, never `.optional()`.
 - **Aliases:** prompts never contain uuids. Items are `i1…`, bullets `i1.b2`, skills by name. `lib/ai/aliases.ts` maps them back to ids after parsing. An unknown alias is a fabrication failure.
-- **Fake adapter:** returns fixture JSON per feature, for tests, E2E and runs without a key. It is the default when `GROQ_API_KEY` is unset.
+- **Fake adapter:** returns fixture JSON per feature, for tests, E2E and runs without a key. It is the default when `GROQ_API_KEY` is unset in development and tests. A production build (previews included) fails closed instead: with no key and no explicit `AI_PROVIDER=fake`, every AI call returns an error and nothing is written.
 
 **Groq limits** (per model, per org; confirm in the console): 30 req/min, 1K req/day, 8K tokens/min, 200K tokens/day. The day resets at 00:00 UTC.
 

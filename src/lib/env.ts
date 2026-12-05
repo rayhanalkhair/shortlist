@@ -17,7 +17,7 @@ export const env = createEnv({
      * one backend, so E2E sets it to 1 to keep transactions from interleaving.
      */
     DB_POOL_MAX: z.coerce.number().int().min(1).max(50).optional(),
-    /** Unset → the fake AI provider is used (tests, previews, local runs without a key). */
+    /** Unset → fake AI in development and tests; a production build refuses AI calls instead. */
     GROQ_API_KEY: z.string().min(1).optional(),
     /** Force a provider. Tests and E2E set "fake"; unset picks by whether a key exists. */
     AI_PROVIDER: z.enum(["groq", "fake"]).optional(),

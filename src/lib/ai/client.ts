@@ -14,13 +14,23 @@ export interface CreateAiClientOptions {
   /** Defaults to "groq" when an API key is given, otherwise "fake". */
   provider?: "groq" | "fake";
   apiKey?: string;
+  /** In production the fake provider is used only when asked for by name. */
+  production?: boolean;
 }
 
 /**
  * The only way to get an `AiClient`, and the only module allowed to import the adapters
  * (test/ai-import-guard.test.ts enforces both).
  */
-export function createAiClient({ db, provider, apiKey }: CreateAiClientOptions): AiClient {
+export function createAiClient({
+  db,
+  provider,
+  apiKey,
+  production = false,
+}: CreateAiClientOptions): AiClient {
+  // A missing or mistyped key must not write fixture data into a real database. Answering with an
+  // error (rather than throwing here) keeps builds and non-AI screens working.
+  if (production && !provider && !apiKey) return unconfiguredClient;
   const chosen = provider ?? (apiKey ? "groq" : "fake");
   if (chosen === "groq") {
     if (!apiKey) throw new Error("The groq provider needs an API key.");
@@ -28,6 +38,11 @@ export function createAiClient({ db, provider, apiKey }: CreateAiClientOptions):
   }
   return buildClient(createFakeAdapter(), db);
 }
+
+const unconfiguredClient: AiClient = {
+  generate: () =>
+    Promise.resolve(fail("upstream", "AI is not set up on this server. The Groq key is missing.")),
+};
 
 /**
  * Wires an adapter into the call pipeline. Exported so tests can script adapter behaviour; app
