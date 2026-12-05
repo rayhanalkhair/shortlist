@@ -7,10 +7,14 @@ import { ActionError } from "@/components/action-error";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { saveLeadAsJob } from "@/features/intake/actions";
 import { addJob } from "../actions";
 
-/** Link, text or both. Whatever was typed stays when something fails. */
-export function PasteForm() {
+/**
+ * Link, text or both. Whatever was typed stays when something fails. With a lead, only the text is
+ * asked for: the lead already has the address, and it is never fetched (D9).
+ */
+export function PasteForm({ leadId }: { leadId?: string }) {
   const t = useTranslations("jobs.new");
   const tErr = useTranslations("profile.error");
   const router = useRouter();
@@ -25,7 +29,7 @@ export function PasteForm() {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await addJob({ url, text });
+        const result = leadId ? await saveLeadAsJob({ leadId, text }) : await addJob({ url, text });
         if (result.ok) {
           router.push(`/jobs/${result.data.jobId}${result.data.existing ? "?existing=1" : ""}`);
           router.refresh();
@@ -51,7 +55,7 @@ export function PasteForm() {
       }}
       className="ring-border flex flex-col gap-4 rounded-2xl p-4 shadow-lg ring-1"
     >
-      <div className="flex flex-col gap-1.5">
+      <div className={leadId ? "hidden" : "flex flex-col gap-1.5"}>
         <label htmlFor={`${uid}-url`} className="text-[13px] font-medium">
           {t("url")}
         </label>
@@ -82,7 +86,7 @@ export function PasteForm() {
           }}
         />
         <p id={`${uid}-hint`} className="text-muted-foreground text-xs">
-          {t("hint")}
+          {leadId ? t("leadHint") : t("hint")}
         </p>
       </div>
       {error ? <ActionError {...error} /> : null}
@@ -91,7 +95,7 @@ export function PasteForm() {
           {pending ? t("readingNote") : t("quota")}
         </p>
         <Button type="submit" aria-disabled={pending} aria-busy={pending}>
-          {pending ? t("reading") : t("submit")}
+          {pending ? t("reading") : leadId ? t("leadSubmit") : t("submit")}
         </Button>
       </div>
     </form>

@@ -23,7 +23,8 @@
     "jobs": "Jobs",
     "prep": "Prep",
     "stories": "STAR bank",
-    "settings": "Settings"
+    "settings": "Settings",
+    "leads": "Leads"
   },
   "signIn": {
     "title": "Sign in",
@@ -262,7 +263,13 @@
       "submit": "Read job",
       "reading": "Reading the post",
       "readingNote": "Finding requirements and red flags",
-      "quota": "Uses your AI quota."
+      "quota": "Uses your AI quota.",
+      "leadTitle": "Save a lead as a job",
+      "leadFrom": "From your inbox: {title}",
+      "leadHint": "Open the posting, copy the whole text and paste it here. The app does not open job sites for you.",
+      "leadSubmit": "Save job",
+      "leadBack": "Leads",
+      "leadOpen": "Open the posting on {host}"
     },
     "partlyRead": "Only the first 12,000 characters of this post were read. Check the rest yourself for requirements and warning signs."
   },
@@ -611,6 +618,57 @@
       "today": "{percent}% of today",
       "background": "Background share: {percent}% (cap {cap}%).",
       "interactiveOnly": "Used only by work you start."
+    }
+  },
+  "leads": {
+    "title": "Leads",
+    "lead": "Openings from your job alerts, best match first.",
+    "filter": "Filter by status",
+    "status": {
+      "new": "New",
+      "dismissed": "Dismissed",
+      "promoted": "Saved"
+    },
+    "none": {
+      "new": "No new leads.",
+      "dismissed": "Nothing dismissed.",
+      "promoted": "No lead has been saved as a job yet."
+    },
+    "empty": {
+      "title": "No leads yet",
+      "text": "Openings from your job alert emails show up here.",
+      "action": "Set up one-click capture"
+    },
+    "rank": "Rank new leads ({count})",
+    "ranking": "Ranking leads…",
+    "ranked": "Leads ranked.",
+    "score": "Match score",
+    "notRanked": "Not ranked yet",
+    "skippedKeyword": "Skipped by your preferences: contains {keyword}.",
+    "skippedLocation": "Skipped by your preferences: located in {location}.",
+    "open": "Open on {host}",
+    "newTab": "({title}, opens in a new tab)",
+    "promote": "Save as job",
+    "promoteNamed": "Save as job: {title}",
+    "openJob": "Open job",
+    "dismiss": "Dismiss",
+    "dismissNamed": "Dismiss {title}",
+    "restore": "Restore",
+    "restoreNamed": "Restore {title}",
+    "pages": "Pages",
+    "page": "Page {page} of {count}",
+    "previous": "Previous",
+    "next": "Next",
+    "mail": {
+      "title": "Alert emails",
+      "waiting": "Not read yet.",
+      "failed": "Could not be read.",
+      "read": "Read now",
+      "reading": "Reading the email…",
+      "readNamed": "Read now: {subject}",
+      "ignored": "Set aside: {count}",
+      "ignoredNote": "Only mail from verified senders on known job sites with links is read.",
+      "unreadable": "Unreadable message"
     }
   }
 }

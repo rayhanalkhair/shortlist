@@ -3,6 +3,7 @@
 import {
   Briefcase,
   Globe,
+  Inbox,
   LogOut,
   MessageSquareText,
   Settings,
@@ -107,6 +108,22 @@ export function AppSidebar({ usage, locale }: { usage: UsageView[] | null; local
                 >
                   <Briefcase aria-hidden />
                   {t("jobs")}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={pathname.startsWith("/leads")}
+                  render={
+                    <Link
+                      href="/leads"
+                      onClick={() => {
+                        setOpenMobile(false);
+                      }}
+                    />
+                  }
+                >
+                  <Inbox aria-hidden />
+                  {t("leads")}
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
