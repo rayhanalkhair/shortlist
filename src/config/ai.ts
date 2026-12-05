@@ -12,6 +12,8 @@ export interface FeatureConfig {
   model: string;
   maxOutputTokens: number;
   reasoningEffort: ReasoningEffort;
+  /** Runs without a person waiting: the quota guard caps it and makes it yield (D11). */
+  background?: boolean;
 }
 
 /**
@@ -29,6 +31,18 @@ export const AI_FEATURES: Record<AiFeature, FeatureConfig> = {
   questions: { model: AI_MODELS.large, maxOutputTokens: 2500, reasoningEffort: "low" },
   mock_turn: { model: AI_MODELS.large, maxOutputTokens: 1500, reasoningEffort: "low" },
   mock_summary: { model: AI_MODELS.large, maxOutputTokens: 1000, reasoningEffort: "low" },
+  lead_extract: {
+    model: AI_MODELS.small,
+    maxOutputTokens: 1200,
+    reasoningEffort: "low",
+    background: true,
+  },
+  triage: {
+    model: AI_MODELS.small,
+    maxOutputTokens: 1000,
+    reasoningEffort: "low",
+    background: true,
+  },
 };
 
 /**
@@ -42,6 +56,15 @@ export const GROQ_LIMITS = {
   requestsPerMinute: 30,
   tokensPerDay: 190_000,
   requestsPerDay: 950,
+} as const;
+
+/**
+ * What background work may take of a model's limits (D11): a share of the day, and at most 40% of
+ * the tokens-per-minute window at any time. Interactive calls get whatever is left of the day.
+ */
+export const BACKGROUND_LIMITS = {
+  tokensPerDay: 40_000,
+  tokensPerMinute: GROQ_LIMITS.tokensPerMinute * 0.4,
 } as const;
 
 /**

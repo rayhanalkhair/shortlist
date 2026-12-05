@@ -3,7 +3,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   aiCalls,
   fitAssessments,
+  inboundEmails,
   interviewQuestionSets,
+  jobLeads,
+  jobRuns,
+  searchPrefs,
   mockSessions,
   mockTurns,
   jobs,
@@ -108,7 +112,7 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
           sql`select count(*)::int as n from information_schema.tables where table_schema = 'public'`,
         ),
       );
-      expect(tables[0]?.n).toBe(20);
+      expect(tables[0]?.n).toBe(24);
       const triggers = rowsOf(
         await handle.db.execute(
           sql`select tgname from pg_trigger where tgname like 'resume_versions_%_guard' and not tgisinternal order by tgname`,
@@ -393,6 +397,80 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
             .where(eq(interviewQuestionSets.id, values.questionSetId)),
           /foreign key/i,
         );
+      });
+    });
+
+    describe("intake tables", () => {
+      const lead = (ownerId: string, source: "email_glints" | "email_linkedin") => ({
+        ownerId,
+        source,
+        externalId: "same",
+        url: "https://jobs.example.test/1",
+        title: "Engineer",
+      });
+
+      it("allows one lead per source and external id", async () => {
+        const owner = await newOwner();
+        await handle.db.insert(jobLeads).values(lead(owner, "email_glints"));
+        await expectDbError(
+          handle.db.insert(jobLeads).values(lead(owner, "email_glints")),
+          /unique|duplicate/i,
+        );
+        await handle.db.insert(jobLeads).values(lead(owner, "email_linkedin"));
+      });
+
+      it("keeps a job that a lead points at", async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        await handle.db.insert(jobLeads).values({ ...lead(owner, "email_glints"), jobId: job });
+        await expectDbError(handle.db.delete(jobs).where(eq(jobs.id, job)), /foreign key/i);
+      });
+
+      it("stores one message once", async () => {
+        const owner = await newOwner();
+        const email = {
+          ownerId: owner,
+          messageId: "m1",
+          fromAddress: "a@example.test",
+          senderVerified: true,
+          source: "email_other" as const,
+          subject: "s",
+          receivedAt: new Date(),
+        };
+        await handle.db.insert(inboundEmails).values(email);
+        await expectDbError(handle.db.insert(inboundEmails).values(email), /unique|duplicate/i);
+      });
+
+      it("allows one running run per kind", async () => {
+        const owner = await newOwner();
+        await handle.db.insert(jobRuns).values({ ownerId: owner, kind: "intake" });
+        await expectDbError(
+          handle.db.insert(jobRuns).values({ ownerId: owner, kind: "intake" }),
+          /unique|duplicate/i,
+        );
+        await handle.db.insert(jobRuns).values({ ownerId: owner, kind: "intake", status: "done" });
+      });
+
+      it("keeps salary and currency together", async () => {
+        const owner = await newOwner();
+        await expectDbError(
+          handle.db.insert(searchPrefs).values({ ownerId: owner, minSalary: 5 }),
+          /check/i,
+        );
+      });
+
+      it("accepts the intake AI features", async () => {
+        const owner = await newOwner();
+        for (const feature of ["lead_extract", "triage"]) {
+          await handle.db.insert(aiCalls).values({
+            ownerId: owner,
+            feature,
+            provider: "fake",
+            model: "openai/gpt-oss-20b",
+            promptVersion: "v1",
+            estTokens: 1,
+          });
+        }
       });
     });
 
