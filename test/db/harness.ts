@@ -50,8 +50,9 @@ export async function createPgDb(adminUrl: string, folder = MIGRATIONS): Promise
 
   return {
     db,
-    migrate: async (from = MIGRATIONS) =>
-      void (await migrateNodePg(db, { migrationsFolder: from })),
+    migrate: async (from = MIGRATIONS) => {
+      await migrateNodePg(db, { migrationsFolder: from });
+    },
     close: async () => {
       await pool.end();
       await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
