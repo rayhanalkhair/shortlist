@@ -3,10 +3,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   buildExtractInput,
   CHUNK_CHARS,
+  CHUNK_LINKS,
   chunkText,
   EXTRACT_SYSTEM_PROMPT,
   extractEmail,
-  MAX_CHUNKS,
 } from "../../src/features/intake/email/extract.ts";
 import { ingestEmail } from "../../src/features/intake/email/ingest.ts";
 import { retryEmails } from "../../src/features/intake/email/retry.ts";
@@ -60,17 +60,19 @@ describe("chunking", () => {
     expect(est).toBeLessThanOrEqual(BACKGROUND_LIMITS.tokensPerMinute);
   });
 
-  it("cuts between lines and never inside an alias, up to a cap", () => {
-    const text = Array.from({ length: 2000 }, (_, i) => `Job ${String(i)} [l${String(i)}]`).join(
-      "\n",
-    );
-    const chunks = chunkText(text);
-    expect(chunks).toHaveLength(MAX_CHUNKS);
-    for (const chunk of chunks) {
-      expect(chunk.length).toBeLessThanOrEqual(CHUNK_CHARS);
-      expect(chunk).toMatch(/^Job \d+ \[l\d+\]/);
-      expect(chunk).toMatch(/\[l\d+\]$/);
+  it("bounds each chunk, never splits an alias and leaves nothing out", () => {
+    const lines = Array.from({ length: 600 }, (_, i) => `[l${String(i + 1)}] Engineer, Acme`);
+    for (const text of [lines.join("\n"), lines.join(" ")]) {
+      const chunks = chunkText(text);
+      for (const chunk of chunks) {
+        expect(chunk.length).toBeLessThanOrEqual(CHUNK_CHARS);
+        expect(chunk.match(/\[l\d+\]/g)?.length ?? 0).toBeLessThanOrEqual(CHUNK_LINKS);
+      }
+      expect(chunks.join(" ").match(/\[l\d+\]/g)).toHaveLength(600);
     }
+    const long = chunkText(`${"word ".repeat(5000)}end`);
+    for (const chunk of long) expect(chunk.length).toBeLessThanOrEqual(CHUNK_CHARS);
+    expect(long.join(" ").split(/\s+/)).toHaveLength(5001);
   });
 });
 
@@ -205,7 +207,10 @@ export function defineExtractSuite(
       });
       const rest: string[] = [];
       await extractEmail(handle.db, reader([], rest), owner, id);
-      expect(rest[0]).not.toBe(seen[0]);
+      // Resumed at the second chunk, which starts at the sixteenth link.
+      expect(rest[0]).toContain("[l16]");
+      expect(rest[0]).not.toContain("[l15]");
+      expect(await leads(owner)).toHaveLength(150);
       expect((await emails(owner))[0]).toMatchObject({ status: "extracted" });
     });
 
@@ -213,30 +218,52 @@ export function defineExtractSuite(
       const owner = await newOwner();
       await stored(owner, alert(1));
       const seen: string[] = [];
-      const broken = reader(["schema", "upstream", "truncated", "schema"], seen);
+      const broken = reader(["schema", "truncated", "schema", "schema"], seen);
       for (let run = 1; run <= 3; run += 1) {
-        expect(await retryEmails(handle.db, broken, owner)).toEqual({
-          extracted: 0,
-          failed: 1,
-          deferred: 0,
-        });
+        expect(await retryEmails(handle.db, broken, owner)).toMatchObject({ failed: 1 });
         expect(seen).toHaveLength(run);
       }
-      expect(await retryEmails(handle.db, broken, owner)).toEqual({
-        extracted: 0,
-        failed: 0,
-        deferred: 0,
-      });
+      expect(await retryEmails(handle.db, broken, owner)).toMatchObject({ failed: 0 });
       expect(seen).toHaveLength(3);
       expect((await emails(owner))[0]).toMatchObject({ status: "failed", attempts: 3 });
     });
 
-    it("recovers a failed mail on a later run", async () => {
+    it("uses no try on an outage, and reads the mail once the service is back", async () => {
       const owner = await newOwner();
       await stored(owner, alert(1));
-      await retryEmails(handle.db, reader(["upstream"]), owner);
+      const down = reader(["upstream", "upstream", "upstream", "upstream"]);
+      for (let run = 0; run < 4; run += 1) await retryEmails(handle.db, down, owner);
+      expect((await emails(owner))[0]).toMatchObject({ status: "failed", attempts: 0 });
       expect(await retryEmails(handle.db, reader(), owner)).toMatchObject({ extracted: 1 });
       expect(await leads(owner)).toHaveLength(1);
+    });
+
+    it("counts tries afresh once a chunk is read", async () => {
+      const owner = await newOwner();
+      const id = await stored(owner, alert(40));
+      await extractEmail(handle.db, reader(["schema"]), owner, id);
+      expect((await emails(owner))[0]).toMatchObject({ attempts: 1 });
+      let calls = 0;
+      const oneThenFull: AiClient = {
+        generate: (request) =>
+          calls++ === 0 ? reader().generate(request) : Promise.resolve(fail("limit", "full")),
+      };
+      await extractEmail(handle.db, oneThenFull, owner, id);
+      expect((await emails(owner))[0]).toMatchObject({ attempts: 0, nextChunk: 1 });
+    });
+
+    it("reads new mail before mail that failed", async () => {
+      const owner = await newOwner();
+      await stored(owner, alert(1), "a");
+      await retryEmails(handle.db, reader(["upstream"]), owner);
+      const newer = await stored(owner, alert(2), "b");
+      await handle.db
+        .update(inboundEmails)
+        .set({ receivedAt: new Date("2026-02-01T00:00:00Z") })
+        .where(eq(inboundEmails.id, newer));
+      const seen: string[] = [];
+      await retryEmails(handle.db, reader([], seen), owner);
+      expect(seen[0]).toContain("[l2]");
     });
 
     it("ends a run at the first limit but goes past a mail already being read", async () => {

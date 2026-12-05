@@ -32,13 +32,17 @@ describe("safeHttpsUrl", () => {
 });
 
 describe("unwrap and normalise", () => {
-  it("takes a tracker's target only when it is an https address in the query", () => {
-    const wrapped = url("https://t.example.test/c?url=https%3A%2F%2Fjobs.example.test%2F9");
+  it("unwraps a known tracker only, and only to an https address in the query", () => {
+    const wrapped = url("https://www.google.com/url?q=https%3A%2F%2Fjobs.example.test%2F9");
     expect(unwrap(wrapped).href).toBe("https://jobs.example.test/9");
-    const opaque = url("https://t.example.test/c/AbC123");
-    expect(unwrap(opaque).href).toBe(opaque.href);
-    const http = url("https://t.example.test/c?url=http%3A%2F%2Fjobs.example.test%2F9");
-    expect(unwrap(http).href).toBe(http.href);
+    for (const kept of [
+      "https://jobs.example.test/view/1?redirect=https%3A%2F%2Fjobs.example.test%2Fhome",
+      "https://jobs.example.test/url?q=https%3A%2F%2Fjobs.example.test%2Fhome",
+      "https://www.google.com/search?q=https%3A%2F%2Fjobs.example.test%2F9",
+      "https://www.google.com/url?q=http%3A%2F%2Fjobs.example.test%2F9",
+    ]) {
+      expect(unwrap(url(kept)).href, kept).toBe(url(kept).href);
+    }
   });
 
   it("gives one id for the same posting with different tracking", () => {
@@ -70,6 +74,14 @@ describe("prepareMail", () => {
     });
     expect(out.links).toEqual(["https://jobs.example.test/1"]);
     expect(out.text).toBe("Engineer [l1] \nAgain [l1]");
+  });
+
+  it("leaves sentence punctuation out of an address", () => {
+    const out = prepareMail({
+      html: null,
+      text: "See https://jobs.example.test/1. Or https://jobs.example.test/2, today",
+    });
+    expect(out.links).toEqual(["https://jobs.example.test/1", "https://jobs.example.test/2"]);
   });
 
   it("does not let the sender write an alias", () => {

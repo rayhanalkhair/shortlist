@@ -26,24 +26,46 @@ Rules:
  * so a chunk is smaller than the 8K characters spec §12 names (test: the estimate at full size).
  */
 export const CHUNK_CHARS = 4500;
-export const MAX_CHUNKS = 8;
+/** So one answer can list every job in a chunk within its output allowance. */
+export const CHUNK_LINKS = 15;
 export const MAX_ATTEMPTS = 3;
 const SUBJECT_CHARS = 200;
 const FIELD_CHARS = 200;
 const LEADS_PER_CHUNK = 25;
 
-/** Cut at line ends where possible, then at spaces, so an alias is never split. */
+const ALIAS = /\[l\d+\]/g;
+
+/**
+ * Whole lines where possible, whole words otherwise, so an alias is never split. A chunk is bounded
+ * in characters and in distinct links, and nothing is left out: the text is already capped.
+ */
 export function chunkText(text: string, size = CHUNK_CHARS): string[] {
   const chunks: string[] = [];
-  let rest = text.trim();
-  while (rest.length > size && chunks.length < MAX_CHUNKS) {
-    let cut = rest.lastIndexOf("\n", size);
-    if (cut < size / 2) cut = rest.lastIndexOf(" ", size);
-    if (cut <= 0) cut = size;
-    chunks.push(rest.slice(0, cut).trim());
-    rest = rest.slice(cut).trim();
+  let current = "";
+  const links = new Set<string>();
+  const flush = () => {
+    if (current.trim()) chunks.push(current.trim());
+    current = "";
+    links.clear();
+  };
+  const add = (piece: string, joiner: string) => {
+    const found = piece.match(ALIAS) ?? [];
+    const total = new Set([...links, ...found]).size;
+    if (current && (current.length + piece.length >= size || total > CHUNK_LINKS)) flush();
+    current += current ? joiner + piece : piece;
+    for (const alias of found) links.add(alias);
+  };
+  for (const line of text.split("\n")) {
+    if (line.length < size && (line.match(ALIAS)?.length ?? 0) <= CHUNK_LINKS) {
+      add(line, "\n");
+      continue;
+    }
+    for (const [i, word] of line.split(" ").entries()) {
+      // A "word" longer than a whole chunk is not a job; it is cut to fit.
+      add(word.slice(0, size), i === 0 ? "\n" : " ");
+    }
   }
-  if (rest && chunks.length < MAX_CHUNKS) chunks.push(rest);
+  flush();
   return chunks;
 }
 
@@ -127,9 +149,16 @@ export async function extractEmail(
         if (code === "limit" || code === "conflict") {
           return { status: "deferred", limit: code === "limit" };
         }
+        // Only an answer we could not use counts as a try. An outage or a missing key says
+        // nothing about the mail, which must still be readable afterwards.
+        const spent = code === "upstream" ? 0 : 1;
         await db
           .update(inboundEmails)
-          .set({ status: "failed", attempts: sql`${inboundEmails.attempts} + 1`, aiCallId: callId })
+          .set({
+            status: "failed",
+            attempts: sql`${inboundEmails.attempts} + ${spent}`,
+            aiCallId: callId,
+          })
           .where(open(ownerId, emailId));
         return { status: "failed" };
       }
@@ -147,6 +176,8 @@ export async function extractEmail(
         .update(inboundEmails)
         .set({
           nextChunk: i + 1,
+          // Tries are per chunk: progress clears them.
+          attempts: 0,
           leadCount: sql`${inboundEmails.leadCount} + ${added.length}`,
           ...(callId && { aiCallId: callId }),
         })

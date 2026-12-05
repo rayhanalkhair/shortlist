@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useRunner } from "@/features/profile/ui/use-runner";
 import { saveSearchPrefs } from "../actions";
-import { PrefsInput, type PrefsValues } from "../schema";
+import { parseSalary, PrefsInput, type PrefsValues } from "../schema";
 
 const split = (value: string) => value.split(",");
 
@@ -44,7 +44,7 @@ export function PrefsForm({ prefs }: { prefs: PrefsValues }) {
       targetTitles: withTyped(),
       locations: split(locations),
       remoteOk,
-      minSalary: salary.trim() === "" ? null : Number(salary.trim()),
+      minSalary: parseSalary(salary),
       minSalaryCurrency: currency.trim() === "" ? null : currency.trim(),
       excludeKeywords: split(exclude),
     };

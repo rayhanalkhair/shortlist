@@ -133,6 +133,17 @@ describe("gmail source", () => {
     });
   });
 
+  it("calls a message nested past the parser's depth unreadable", async () => {
+    const deep = `${'{"parts":['.repeat(5000)}{}${"]}".repeat(5000)}`;
+    server.use(
+      token(),
+      http.get(`${API}/messages/abc123`, () =>
+        HttpResponse.text(`{"id":"abc123","internalDate":"1","payload":${deep}}`),
+      ),
+    );
+    await expect(source().get("abc123")).rejects.toMatchObject({ code: "bad_response" });
+  });
+
   it("drops a body over the cap, or one it did not receive inline", async () => {
     for (const body of [{ size: 600_000, data: b64("x") }, { size: 40 }]) {
       server.use(token(), message({ headers, mimeType: "text/html", body }));

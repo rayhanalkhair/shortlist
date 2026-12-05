@@ -12,6 +12,16 @@ const list = z
     ...new Map(values.filter(Boolean).map((v) => [v.toLowerCase(), v])).values(),
   ]);
 
+/**
+ * Digits only. `Number` would read "25.000" (twenty-five thousand in Indonesia) as 25.
+ * NaN is refused by the schema with its message.
+ */
+export function parseSalary(typed: string): number | null {
+  const value = typed.trim();
+  if (value === "") return null;
+  return /^\d+$/.test(value) ? Number(value) : Number.NaN;
+}
+
 export const PrefsInput = z
   .object({
     targetTitles: list,

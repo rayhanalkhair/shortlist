@@ -113,14 +113,14 @@ async function call<S extends z.ZodType>(
     if (error instanceof GmailError) throw error;
     throw new GmailError(failure, "Gmail could not be reached.");
   }
-  let json: unknown;
+  let parsed;
   try {
-    json = JSON.parse(body);
+    // Also catches a message nested deeply enough to overflow the recursive part schema.
+    parsed = schema.safeParse(JSON.parse(body));
   } catch {
-    json = undefined;
+    parsed = undefined;
   }
-  const parsed = schema.safeParse(json);
-  if (!parsed.success) {
+  if (!parsed?.success) {
     throw new GmailError("bad_response", "Gmail answered in an unexpected format.");
   }
   return parsed.data;

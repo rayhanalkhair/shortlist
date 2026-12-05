@@ -32,8 +32,13 @@ export async function retryEmails(
         lt(inboundEmails.attempts, MAX_ATTEMPTS),
       ),
     )
-    // Fewest tries first, so one bad mail cannot stand in front of the new ones.
-    .orderBy(asc(inboundEmails.attempts), asc(inboundEmails.receivedAt), asc(inboundEmails.id))
+    // New before failed, then fewest tries, so one bad mail cannot stand in front of the others.
+    .orderBy(
+      asc(inboundEmails.status),
+      asc(inboundEmails.attempts),
+      asc(inboundEmails.receivedAt),
+      asc(inboundEmails.id),
+    )
     .limit(max);
   const stats: RetryStats = { extracted: 0, failed: 0, deferred: 0 };
   for (const { id } of waiting) {

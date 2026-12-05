@@ -74,6 +74,34 @@ export function defineIngestSuite(label: string, setup: () => Promise<TestDbHand
       }
     });
 
+    it("never reads a verified sender that is not a known job site", async () => {
+      const owner = await newOwner();
+      const senders = ["anyone@gmail.com", "jobs@notlinkedin.com", "a@linkedin.com.evil.test"];
+      for (const [i, from] of senders.entries()) {
+        const out = await ingestEmail(handle.db, owner, mail({ from, messageId: String(i) }));
+        expect(out, from).toBe("ignored");
+      }
+      for (const row of await rows(owner)) expect(row.text).toBeNull();
+    });
+
+    it("records a message that will never read, and retries one that might", async () => {
+      const owner = await newOwner();
+      const source: MailSource = {
+        list: () => Promise.resolve(["big", "odd", "busy"]),
+        get: (id) =>
+          Promise.reject(
+            new GmailError(
+              id === "big" ? "too_large" : id === "odd" ? "bad_response" : "request",
+              "no",
+            ),
+          ),
+      };
+      await syncMailbox(handle.db, owner, source);
+      const stored = await rows(owner);
+      expect(stored.map((r) => r.messageId).sort()).toEqual(["big", "odd"]);
+      for (const row of stored) expect(row).toMatchObject({ status: "ignored", text: null });
+    });
+
     it("strips NUL, which Postgres cannot store", async () => {
       const owner = await newOwner();
       await ingestEmail(handle.db, owner, mail({ subject: `a${String.fromCharCode(0)}b` }));

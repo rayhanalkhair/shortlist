@@ -5,7 +5,7 @@ import { htmlToText } from "@/lib/fetch/html-text";
  * Links are taken out of a mail in code. The text the AI reads carries aliases ([l1], [l2]) in their
  * place, so no address ever reaches the model and the model cannot introduce one.
  */
-export const MAX_LINKS = 200;
+export const MAX_LINKS = 500;
 const MAX_URL = 2048;
 const MAX_TAG = 8192;
 
@@ -26,11 +26,21 @@ export function safeHttpsUrl(raw: string): URL | null {
 }
 
 /**
- * A click tracker is unwrapped only when the target is written in the address itself (one https URL
- * as a query value). Nothing is ever requested to find out where a link goes (spec §12).
+ * Known click-tracker redirects and the parameter that holds their target. Any other address keeps
+ * its parameters: a job page may carry a `redirect=` of its own. Unverified against real alerts.
+ */
+const TRACKERS: { host: string; path: string; params: string[] }[] = [
+  { host: "www.google.com", path: "/url", params: ["q", "url"] },
+  { host: "www.linkedin.com", path: "/redir/redirect", params: ["url"] },
+];
+
+/**
+ * A known tracker is unwrapped only when the target is written in the address itself. Nothing is
+ * ever requested to find out where a link goes (spec §12).
  */
 export function unwrap(url: URL): URL {
-  for (const name of ["url", "u", "target", "redirect", "redirect_url", "dest", "destination"]) {
+  const tracker = TRACKERS.find((t) => t.host === url.hostname && t.path === url.pathname);
+  for (const name of tracker?.params ?? []) {
     const value = url.searchParams.get(name);
     const inner = value ? safeHttpsUrl(value) : null;
     if (inner) return inner;
@@ -119,6 +129,11 @@ export function prepareMail(mail: { text: string | null; html: string | null }):
     // Addresses written out in the visible text are dropped: only anchors count here.
     return { text: tidy(text.replace(URL_IN_TEXT, " ")), links };
   }
-  const text = defuse(mail.text ?? "").replace(URL_IN_TEXT, (raw) => alias(raw) || " ");
+  const text = defuse(mail.text ?? "").replace(URL_IN_TEXT, (raw) => {
+    // A full stop or comma after an address belongs to the sentence.
+    let end = raw.length;
+    while (end > 0 && ".,;:!?".includes(raw.charAt(end - 1))) end -= 1;
+    return (alias(raw.slice(0, end)) || " ") + raw.slice(end);
+  });
   return { text: tidy(text), links };
 }

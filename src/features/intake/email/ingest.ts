@@ -22,7 +22,7 @@ export interface IncomingMail {
 
 /** Spec §10.2: a mail body over 512 KB is not read. */
 export const MAX_MAIL_BYTES = 512 * 1024;
-export const MAX_TEXT_CHARS = 40_000;
+export const MAX_TEXT_CHARS = 100_000;
 
 type Source = (typeof inboundEmails.$inferSelect)["source"];
 
@@ -64,15 +64,20 @@ export async function knownMessageIds(
 }
 
 /**
- * Stores one message once. A sender that could not be verified, and a body that is empty or too
- * big, are recorded as `ignored` with no text, so they are seen but never read by the AI.
+ * Stores one message once. Only a verified sender on a known job site is read: anyone can mail the
+ * owner, and a passing DMARC check says who sent it, not that they may add leads. Everything else,
+ * and a body that is empty or too big, is recorded as `ignored` with no text and never reaches the AI.
  */
 export async function ingestEmail(
   db: Db,
   ownerId: string,
   mail: IncomingMail,
 ): Promise<"received" | "ignored" | "duplicate"> {
-  const readable = mail.senderVerified && size(mail.html) + size(mail.text) <= MAX_MAIL_BYTES;
+  const source = sourceOf(mail.from);
+  const readable =
+    mail.senderVerified &&
+    source !== "email_other" &&
+    size(mail.html) + size(mail.text) <= MAX_MAIL_BYTES;
   const prepared = readable ? prepareMail(mail) : null;
   const text = prepared ? clip(prepared.text, MAX_TEXT_CHARS).trim() : "";
   // No links, no leads: a lead is a link.
@@ -86,7 +91,7 @@ export async function ingestEmail(
       fromAddress: clip(mail.from, 320),
       envelopeFrom: mail.envelopeFrom ? clip(mail.envelopeFrom, 320) : null,
       senderVerified: mail.senderVerified,
-      source: sourceOf(mail.from),
+      source,
       subject: clip(mail.subject, 300),
       receivedAt: mail.receivedAt,
       text: kept ? text : null,

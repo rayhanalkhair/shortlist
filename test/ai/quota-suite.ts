@@ -189,6 +189,9 @@ export function defineQuotaSuite(label: string, setup: () => Promise<TestDbHandl
         const owner = await newOwner();
         const now = clockFor();
         await seed(owner, now, [{ agoSeconds: 3600, tokens: 39_500, feature: "triage" }]);
+        await seed(owner, now, [{ agoSeconds: 3600, tokens: 700, feature: "fit" }]);
+        const small = (await getQuotaUsage(handle.db, now)).find((u) => u.model === SMALL);
+        expect(small).toMatchObject({ tokensToday: 40_200, backgroundTokensToday: 39_500 });
         expect(await background(owner, now, 600)).toMatchObject({
           ok: false,
           error: { code: "limit" },

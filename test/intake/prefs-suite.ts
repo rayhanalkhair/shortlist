@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { PrefsInput } from "../../src/features/intake/prefs/schema.ts";
+import { parseSalary, PrefsInput } from "../../src/features/intake/prefs/schema.ts";
 import { getPrefs, savePrefs } from "../../src/features/intake/prefs/service.ts";
 import { user } from "../../src/lib/db/schema/index.ts";
 import type { TestDbHandle } from "../db/harness.ts";
@@ -19,6 +19,14 @@ describe("preferences input", () => {
       targetTitles: ["engineer"],
       minSalaryCurrency: "IDR",
     });
+  });
+
+  it("reads a salary only when it is digits", () => {
+    expect(parseSalary(" 25000000 ")).toBe(25_000_000);
+    expect(parseSalary("")).toBeNull();
+    for (const typed of ["25.000", "25.000.000", "25,000", "1e7", "0x10", "-1"]) {
+      expect(parseSalary(typed), typed).toBeNaN();
+    }
   });
 
   it("needs salary and currency together, and refuses bad values", () => {
