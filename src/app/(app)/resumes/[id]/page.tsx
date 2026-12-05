@@ -7,6 +7,10 @@ import { getJob } from "@/features/jobs/service";
 import { Pill } from "@/features/jobs/ui/pill";
 import { getBank } from "@/features/profile/service";
 import { getVersion, revisionOf } from "@/features/resumes/service";
+import { listHumanReviews, listShareLinks } from "@/features/share/service";
+import { HumanReviews } from "@/features/share/ui/owner/human-reviews";
+import { linkRows } from "@/features/share/ui/owner/link-rows";
+import { ShareManager } from "@/features/share/ui/owner/share-manager";
 import { CloneButton } from "@/features/resumes/ui/clone-button";
 import { ResumeDraft } from "@/features/resumes/ui/resume-draft";
 import { ResumePreview } from "@/features/resumes/ui/preview";
@@ -35,6 +39,12 @@ export default async function ResumePage({ params }: { params: Promise<{ id: str
   const t = await getTranslations("resumes");
   const review =
     row.status === "frozen" ? await getLatestReview(db, owner.data.ownerId, row.id) : null;
+  const frozen = row.status === "frozen";
+  const people = frozen ? await listHumanReviews(db, owner.data.ownerId, row.id) : [];
+  const links = frozen
+    ? await linkRows(await listShareLinks(db, owner.data.ownerId, { versionId: row.id }))
+    : [];
+  const share = await getTranslations("share");
 
   const preview = doc ? <ResumePreview doc={doc} items={bank.items} /> : null;
   // Checked against the bank as it is now, which is what freezing will do.
@@ -97,6 +107,27 @@ export default async function ResumePage({ params }: { params: Promise<{ id: str
             </a>
             <CloneButton id={row.id} />
             <CriticPanel versionId={row.id} review={review} />
+            <HumanReviews reviews={people} />
+            <section
+              aria-labelledby="share-title"
+              className="bg-muted flex flex-col gap-3 rounded-xl p-3.5"
+            >
+              <h2 id="share-title" className="text-[13px] font-semibold">
+                {share("title")}
+              </h2>
+              <ShareManager
+                versions={[
+                  {
+                    id: row.id,
+                    label: share("versionName", {
+                      title: job?.title ?? share("untitled"),
+                      n: row.version,
+                    }),
+                  },
+                ]}
+                links={links}
+              />
+            </section>
           </aside>
         </div>
       )}

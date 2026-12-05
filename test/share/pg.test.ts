@@ -1,3 +1,4 @@
+import { defineShareOwnerSuite } from "./owner-suite.ts";
 import { defineShareSubmitSuite } from "./submit-suite.ts";
 import { defineShareServiceSuite } from "./service-suite.ts";
 import { createPgDb } from "../db/harness.ts";
@@ -9,3 +10,4 @@ const url = process.env.TEST_PG_URL;
 defineShareSchemaSuite("real Postgres", () => createPgDb(url ?? ""), !url);
 defineShareServiceSuite("real Postgres", () => createPgDb(url ?? ""), !url);
 defineShareSubmitSuite("real Postgres", () => createPgDb(url ?? ""), !url);
+defineShareOwnerSuite("real Postgres", () => createPgDb(url ?? ""), !url);

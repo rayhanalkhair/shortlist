@@ -1,13 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { ResumeDoc, SECTION_KINDS } from "@/features/resumes/schema";
-import { comments, resumeVersions, reviews, shareLinks } from "@/lib/db/schema/index";
+import { comments, jobs, resumeVersions, reviews, shareLinks } from "@/lib/db/schema/index";
 import type { Db } from "@/lib/db/types";
 import { fail, ok, type Result } from "@/lib/result";
 import {
   COMMENTS_PER_LINK,
   LINK_DAYS,
   REVIEWS_PER_LINK,
+  SHARE_SECTIONS,
   type GuestReview,
   type ShareLinkInput,
   type ShareSection,
@@ -271,4 +272,147 @@ export async function submitReview(
     );
     return ok({ comments: input.comments.length });
   });
+}
+
+export interface ShareLinkSummary {
+  id: string;
+  label: string;
+  showContact: boolean;
+  status: "active" | "expired" | "revoked";
+  expiresAt: Date;
+  revokedAt: Date | null;
+  version: number;
+  jobTitle: string | null;
+  reviews: number;
+  comments: number;
+}
+
+/** The owner's links, newest first, for one version or for all. */
+export async function listShareLinks(
+  db: Db,
+  ownerId: string,
+  { versionId }: { versionId?: string } = {},
+  now = new Date(),
+): Promise<ShareLinkSummary[]> {
+  const rows = await db
+    .select({
+      id: shareLinks.id,
+      label: shareLinks.label,
+      showContact: shareLinks.showContact,
+      expiresAt: shareLinks.expiresAt,
+      revokedAt: shareLinks.revokedAt,
+      version: resumeVersions.version,
+      jobTitle: jobs.title,
+    })
+    .from(shareLinks)
+    .innerJoin(resumeVersions, eq(resumeVersions.id, shareLinks.resumeVersionId))
+    .leftJoin(jobs, eq(jobs.id, resumeVersions.jobId))
+    .where(
+      and(
+        eq(shareLinks.ownerId, ownerId),
+        versionId ? eq(shareLinks.resumeVersionId, versionId) : undefined,
+      ),
+    )
+    .orderBy(desc(shareLinks.createdAt));
+  return Promise.all(
+    rows.map(async (row) => ({
+      ...row,
+      status: row.revokedAt ? "revoked" : row.expiresAt <= now ? "expired" : "active",
+      ...(await usage(db, row.id)),
+    })),
+  );
+}
+
+export async function revokeShareLink(
+  db: Db,
+  ownerId: string,
+  id: string,
+  now = new Date(),
+): Promise<Result<{ id: string }>> {
+  const [row] = await db
+    .update(shareLinks)
+    .set({ revokedAt: now })
+    .where(
+      and(eq(shareLinks.id, id), eq(shareLinks.ownerId, ownerId), isNull(shareLinks.revokedAt)),
+    )
+    .returning({ id: shareLinks.id });
+  return row ? ok(row) : fail("not_found", "That link is already gone. Reload the page.");
+}
+
+/** The versions a new link can point at. */
+export async function listShareableVersions(db: Db, ownerId: string) {
+  return db
+    .select({ id: resumeVersions.id, version: resumeVersions.version, jobTitle: jobs.title })
+    .from(resumeVersions)
+    .leftJoin(jobs, eq(jobs.id, resumeVersions.jobId))
+    .where(and(eq(resumeVersions.ownerId, ownerId), eq(resumeVersions.status, "frozen")))
+    .orderBy(desc(resumeVersions.createdAt));
+}
+
+export interface HumanReview {
+  id: string;
+  reviewerName: string;
+  linkLabel: string;
+  createdAt: Date;
+  comments: { id: string; section: ShareSection; text: string }[];
+}
+
+const isSection = (value: string): value is ShareSection =>
+  (SHARE_SECTIONS as readonly string[]).includes(value);
+
+/** What reviewers sent about a version, newest review first, comments in resume order. */
+export async function listHumanReviews(
+  db: Db,
+  ownerId: string,
+  versionId: string,
+): Promise<HumanReview[]> {
+  const rows = await db
+    .select({
+      id: reviews.id,
+      reviewerName: reviews.reviewerName,
+      linkLabel: shareLinks.label,
+      createdAt: reviews.createdAt,
+    })
+    .from(reviews)
+    .innerJoin(shareLinks, eq(shareLinks.id, reviews.shareLinkId))
+    .where(
+      and(
+        eq(reviews.ownerId, ownerId),
+        eq(reviews.resumeVersionId, versionId),
+        eq(reviews.type, "human"),
+      ),
+    )
+    .orderBy(desc(reviews.createdAt));
+  if (rows.length === 0) return [];
+  const all = await db
+    .select({
+      id: comments.id,
+      reviewId: comments.reviewId,
+      section: comments.section,
+      text: comments.text,
+    })
+    .from(comments)
+    .where(
+      and(
+        eq(comments.ownerId, ownerId),
+        inArray(
+          comments.reviewId,
+          rows.map((r) => r.id),
+        ),
+      ),
+    )
+    .orderBy(asc(comments.createdAt), asc(comments.id));
+  const order = (section: ShareSection) => SHARE_SECTIONS.indexOf(section);
+  return rows.map((row) => ({
+    ...row,
+    reviewerName: row.reviewerName ?? "",
+    comments: all
+      .filter((c) => c.reviewId === row.id)
+      .map((c) => ({
+        id: c.id,
+        section: isSection(c.section) ? c.section : ("general" as const),
+        text: c.text,
+      }))
+      .sort((a, b) => order(a.section) - order(b.section)),
+  }));
 }
