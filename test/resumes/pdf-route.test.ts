@@ -5,10 +5,13 @@ import { resumeVersions, user } from "../../src/lib/db/schema/index.ts";
 import { createPgliteDb, type TestDbHandle } from "../db/harness.ts";
 
 // The route is wired to the real owner guard; only the session and the database are stand-ins.
-const world = vi.hoisted(() => ({
-  session: null as { user: { id: string; email: string } } | null,
-  db: null,
-}));
+const world = vi.hoisted(() => {
+  const state: { session: { user: { id: string; email: string } } | null; db: unknown } = {
+    session: null,
+    db: null,
+  };
+  return state;
+});
 vi.mock("@/lib/auth/guard", async () => {
   const { createOwnerGuard } = await import("../../src/lib/auth/owner.ts");
   return createOwnerGuard({
