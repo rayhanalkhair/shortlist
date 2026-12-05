@@ -85,7 +85,7 @@ src/
 
 **Entry points:**
 - Server Actions for all UI mutations. Every one is built with `ownerAction(schema, fn)`, which first calls `requireOwner()` (session exists and `session.user.email === env.OWNER_EMAIL`), then parses the input with Zod, then calls the service. The session is checked before the input is parsed, so a signed-out caller learns nothing about an action's shape from its validation errors. The proxy redirect is only for UX; the real check is inside each action and route. Route handlers use `withOwner(...)` (401 with no session, 403 for a non-owner). Public routes are an explicit allowlist, per route and per verb, in `test/auth/sweep.ts`; the sweep fails on anything else.
-- `GET /api/resume-versions/[id]/pdf` (owner only).
+- `GET /api/resume-versions/[id]/pdf` and `GET /api/cover-letters/[id]/pdf` (owner only).
 - `GET /api/health`.
 - Pages and actions that call AI set `export const maxDuration = 60` *(verify the Hobby limit)*.
 
@@ -113,7 +113,7 @@ Better Auth's tables (`user`, `session`, `account`, `verification`, plus rate li
 | `resume_versions` | id, owner_id, job_id null → jobs on delete restrict, parent_id null → resume_versions on delete restrict, version int, locale char(2) default `en`, template default `ats-en`, content jsonb (`ResumeDoc`, §5), warnings jsonb, status enum(`draft`,`frozen`), frozen_at null, idempotency_key uuid null, ai_call_id null, created_at | unique(owner_id, job_id, version) NULLS NOT DISTINCT; unique(idempotency_key) |
 | `ai_calls` | id, owner_id, feature text with a CHECK listing the allowed features (a later phase adds a feature by replacing the CHECK in its own migration, with no enum hazards), target_id uuid null (the job, version, turn or email the call is for; used for the "one pending call per feature + target" rule), provider, model, prompt_version, est_tokens int, input_tokens null, output_tokens null, total_tokens null, latency_ms null, finish_reason null, status enum(`pending`,`ok`,`schema_error`,`truncated`,`rate_limited`,`upstream_error`,`blocked_quota`), error_code null, created_at | idx(model, created_at) |
 
-**Phase 1b adds:** `reviews` (id, owner_id, resume_version_id, type enum(`ai`,`human`), reviewer_name null, score null, summary, items jsonb, ai_call_id null, created_at) and `cover_letters` (id, owner_id, job_id, resume_version_id null, content jsonb, status, version, created_at). `comments` waits for phase 3.
+**Phase 1b adds:** `reviews` (id, owner_id, resume_version_id → resume_versions restrict, type enum(`ai`,`human`), reviewer_name null, score null check 0..100, summary, items jsonb `[{section, target, severity, issue, suggestion}]`, ai_call_id null, created_at; each run adds a row and the newest is shown) and `cover_letters` (id, owner_id, job_id → jobs restrict, resume_version_id null → resume_versions restrict, version, content jsonb, warnings jsonb, status draft/frozen, frozen_at, idempotency_key unique, ai_call_id null, created_at; unique(owner_id, job_id, version) NULLS NOT DISTINCT; the same frozen and TRUNCATE triggers as `resume_versions`). `comments` waits for phase 3.
 
 **Rules:**
 - **Frozen immutability.** A `BEFORE UPDATE OR DELETE` trigger on `resume_versions` raises an error when `OLD.status = 'frozen'`, so the draft-to-frozen update itself is allowed. It is a hand-written SQL migration (`drizzle-kit generate --custom`), because drizzle-kit doesn't generate triggers. Restrict FKs mean nothing cascades into a frozen row. A second trigger blocks `TRUNCATE`. Both guard against application bugs, not against someone who owns the table and can disable triggers.
@@ -264,7 +264,7 @@ const CoverLetterResult = z.object({ greeting: z.string(),
 - If the request is still over budget, bullets are dropped from the oldest items first.
 - `profile_hash` (a hash of the bank) marks an assessment stale.
 
-**6.4 Fabrication check** (`resumes/verify.ts`, deterministic). It runs after the AI and again on every edit and on freeze.
+**6.4 Fabrication check** (`lib/verify/`, deterministic, shared by resumes and cover letters). It runs after the AI and again on every edit and on freeze.
 
 **Hard fails** (nothing is saved, or the freeze is refused):
 1. An unknown alias or id.
@@ -277,6 +277,13 @@ const CoverLetterResult = z.object({ greeting: z.string(),
 - This catches an injected "Google" or "Kubernetes" without failing on normal rephrasing. *(Claude's call: hard-failing on prose would be too noisy.)*
 
 **Re-runs:** tailor claims its `idempotency_key` (it inserts the draft row as pending) **before** the AI call. A repeat with the same key returns that row. Import, parse and fit disable the button while running, and the server ignores a second call when a `pending` `ai_calls` row exists for the same feature and target.
+
+**Cover letters (S10).**
+- A letter is written from the job's newest frozen resume; without one there is no AI call. Contact details are not sent to the model.
+- Paragraph sources are stored as bank entry or bullet ids. A number in a paragraph must be in its sources, or in the profile headline or summary. The greeting and closing take no numbers.
+- The job's company and title may be named without a warning, except a rank or technology in them. Writing the company up as a past employer is a warning.
+
+**Critic (S9).** Runs on frozen versions only. The resume goes without contact details; over budget, bullets are dropped from the end. A target id the model was not shown is dropped, not shown.
 
 **6.5 Versions.**
 - A draft can be edited and is saved in place, after re-verifying.

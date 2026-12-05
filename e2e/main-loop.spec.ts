@@ -7,7 +7,8 @@ import { RESUME_LINE } from "../test/pdf/make-pdf";
 import { E2E } from "./env";
 
 /**
- * The phase 1a loop: import → job → fit → tailor → freeze → PDF → applied, against the fake AI.
+ * The core loop: import → job → fit → tailor → freeze → PDF → critic → cover letter → PDF →
+ * applied, against the fake AI.
  * It runs first by file name and removes everything it made, so the specs after it start empty.
  */
 const POST = `Frontend Engineer at Acme, Jakarta, hybrid. You will build the web app in React.
@@ -86,18 +87,18 @@ const alert = (page: Page, text: string | RegExp) =>
   page.getByRole("alert").filter({ hasText: text });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-async function downloadText(page: Page, link: string) {
+async function downloadText(page: Page, link: string, file = "resume-ana-putri-v1.pdf") {
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("link", { name: link, exact: true }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe("resume-ana-putri-v1.pdf");
+  expect(download.suggestedFilename()).toBe(file);
   const bytes = new Uint8Array(readFileSync(await download.path()));
   const { text } = await extractText(await getDocumentProxy(bytes), { mergePages: true });
   return text;
 }
 
-test("import, read a job, tailor, freeze, download and mark it applied", async ({
+test("import, tailor, freeze, critique, write a letter, download both and mark it applied", async ({
   page,
   playwright,
   baseURL,
@@ -241,6 +242,8 @@ test("import, read a job, tailor, freeze, download and mark it applied", async (
   await expect(shown(page, "Numbers and sources match your profile.")).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, "letter-draft");
+  const letterFile = "cover-letter-ana-putri-v1.pdf";
+  expect(await downloadText(page, "Download draft PDF", letterFile)).toContain("DRAFT");
 
   await press("Edit text");
   await expect(page.getByRole("textbox", { name: "Greeting" })).toBeFocused();
@@ -263,6 +266,18 @@ test("import, read a job, tailor, freeze, download and mark it applied", async (
   await expect(button(page, "Edit text")).toHaveCount(0);
   await expectNoAxeViolations(page);
   await shot(page, "letter-frozen");
+  const letterText = await downloadText(page, "Download PDF", letterFile);
+  for (const part of ["Dear Hiring Team,", "I built a design system with Initech.", "Ana Putri"]) {
+    expect(letterText).toContain(part);
+  }
+  expect(letterText).not.toContain("DRAFT");
+  const signedOut = await playwright.request.newContext({
+    baseURL: baseURL ?? "",
+    storageState: { cookies: [], origins: [] },
+  });
+  const letterPdf = `/api/cover-letters/${letterUrl.split("/").pop() ?? ""}/pdf`;
+  expect((await signedOut.get(letterPdf)).status()).toBe(401);
+  await signedOut.dispose();
 
   await page.goto(`${jobUrl}/resumes`);
   await expect(page.getByRole("link", { name: "Cover letter 1" })).toHaveAttribute(
