@@ -702,3 +702,25 @@ Overrides §10.3 and §12 where they differ.
 - A sentence is about the company when it opens with the company, "You", "Your", "They", "Their" or "the ... role/team/company/post", and names no writer (first person, the profile's name, "applicant", "candidate"). A sentence naming a length of experience also has to say it is asked for, with no second clause.
 - Company sentences are backed by the post and job title only. Every other sentence is backed by the profile only: the cited sources when the AI wrote it, the whole profile for the person's edit.
 - Limits: it is pattern based. A later sentence can point back at a company figure ("That is what Ana brings"); a company claim with no figure or capitalised term is not flagged; "5 years React" without "of" in a company sentence is read as a company fact; "Acme has operated for 5 years of growth" is refused.
+
+## 17. Phase 13 as built (2026-12-05)
+
+Overrides §10.4, §11 and §12 where they differ.
+
+**Links**
+- Made on a frozen resume page or under Settings, "Share links". A label is required and only the owner sees it. Every link expires after 14 days.
+- Only the sha256 of the token is stored, so the address is shown once, when the link is made. There is no "copy" for an existing link (the design canvas drew one).
+- The frozen-only and same-owner rule is a trigger on `share_links`. `share_links` also has `submit_window_at` and `submit_count`; `reviews` gains `share_link_id`, and a `human` review needs it and a name.
+
+**Reviewer page `/r/[token]`**
+- Public, outside the app shell, excluded from the sign-in redirect, and on the sweep's public-page list.
+- Shows the name, headline, summary, entries and skills. Email, phone, header location and links appear only when the link was made with contact details, and links are plain text. Entry locations are part of the entries.
+- `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store`, no framing.
+- Unknown, malformed, expired and revoked tokens get the same 404.
+- A reviewer does not see other people's comments.
+
+**Submitting**
+- One public Server Action, listed in `PUBLIC_ACTIONS` of the sweep. Everything else stays `ownerAction`.
+- A comment is about the whole resume or one of its sections; `comments.target_ref` is not used.
+- Per link: 3 reviews, 50 comments, and 5 submit attempts in 10 minutes. Only well-formed attempts on a working link are counted. Name up to 80 characters, comment up to 2,000.
+- A human review has no score and an empty summary.

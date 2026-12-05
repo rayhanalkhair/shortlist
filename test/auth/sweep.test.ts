@@ -343,3 +343,26 @@ describe("public Server Actions", () => {
     expect(names(FILE, bare)).toEqual(["submitGuestReview"]);
   });
 });
+
+describe("the public reviewer page", () => {
+  const reachable = files.filter(
+    (f) => f.path.startsWith("src/app/r/") || f.path.startsWith("src/features/share/ui/view/"),
+  );
+
+  it("is on the public-page allowlist and exists", () => {
+    expect(Object.keys(PUBLIC_PAGES)).toContain("/r/[token]");
+    expect(reachable.map((f) => f.path)).toContain("src/app/r/[token]/page.tsx");
+  });
+
+  it("reads data only through the share service", () => {
+    const allowed = /^@\/(lib\/db$|config\/app$|features\/share\/|features\/resumes\/format$)/;
+    for (const file of reachable) {
+      const imports = [...file.source.matchAll(/from "(@\/[^"]+)"/g)].map((m) => m[1] ?? "");
+      expect(
+        imports.filter((i) => !allowed.test(i)),
+        file.path,
+      ).toEqual([]);
+      expect(file.source, file.path).not.toMatch(/\.select\(|\.from\(|schema\/index/);
+    }
+  });
+});
