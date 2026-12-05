@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { buttonVariants } from "@/components/ui/button";
 import { ScoreBadge } from "@/features/jobs/ui/score-badge";
 import { cn } from "@/lib/utils";
-import type { LeadItem, LeadPage, MailItem } from "../leads/service";
+import type { LeadItem, LeadPage, MailLists } from "../leads/service";
 import { LEAD_STATUSES, type LeadStatus } from "../leads/status";
 import { LeadStatusButton, ReadMailButton } from "./lead-actions";
 
@@ -144,7 +144,7 @@ export async function LeadList({ data, status }: { data: LeadPage; status: LeadS
   );
 }
 
-export async function MailList({ waiting, ignored }: { waiting: MailItem[]; ignored: MailItem[] }) {
+export async function MailList({ waiting, ignored, waitingTotal, ignoredTotal }: MailLists) {
   const t = await getTranslations("leads.mail");
   if (waiting.length === 0 && ignored.length === 0) return null;
   return (
@@ -159,19 +159,31 @@ export async function MailList({ waiting, ignored }: { waiting: MailItem[]; igno
               <div className="min-w-48 flex-1">
                 <p className="font-medium break-words">{item.subject}</p>
                 <p className="text-muted-foreground text-[13px] break-all">{item.from}</p>
-                <p className="text-[13px]">{t(item.status === "failed" ? "failed" : "waiting")}</p>
+                <p className="text-[13px]">
+                  {t(item.status === "failed" ? "failed" : item.partly ? "partly" : "waiting")}
+                </p>
               </div>
               <ReadMailButton id={item.id} subject={item.subject} />
             </li>
           ))}
         </ul>
       ) : null}
+      {waitingTotal > waiting.length ? (
+        <p className="text-muted-foreground text-xs">
+          {t("more", { shown: waiting.length, total: waitingTotal })}
+        </p>
+      ) : null}
       {ignored.length > 0 ? (
         <details>
           <summary className="min-h-8 cursor-pointer text-[13px] font-medium">
-            {t("ignored", { count: ignored.length })}
+            {t("ignored", { count: ignoredTotal })}
           </summary>
           <p className="text-muted-foreground text-xs">{t("ignoredNote")}</p>
+          {ignoredTotal > ignored.length ? (
+            <p className="text-muted-foreground text-xs">
+              {t("more", { shown: ignored.length, total: ignoredTotal })}
+            </p>
+          ) : null}
           <ul className="mt-2 flex flex-col gap-1.5">
             {ignored.map((item) => (
               <li key={item.id} className="text-[13px] break-words">

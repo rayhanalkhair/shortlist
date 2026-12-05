@@ -75,14 +75,16 @@ test("the fragment path works, leaves the address bar and says it is unchecked",
   page,
 }) => {
   await page.goto(fragment(payload()));
-  await expect(page.getByText("This address came in the link and was not checked.")).toBeVisible();
+  await expect(page.getByText(/came in the link and was not checked/)).toBeVisible();
+  await expect(page.getByRole("checkbox")).not.toBeChecked();
+  await expectNoAxeViolations(page);
   await expect(page).toHaveURL(/\/capture$/);
   expect(await jobCount()).toBe(0);
   await page.getByRole("button", { name: "Discard" }).click();
-  await expect(page.getByText(/Nothing was sent/)).toBeVisible();
+  await expect(page.getByText(/Nothing arrived/)).toBeVisible();
   await expectNoAxeViolations(page);
   await page.reload();
-  await expect(page.getByText(/Nothing was sent/)).toBeVisible();
+  await expect(page.getByText(/Nothing arrived/)).toBeVisible();
 });
 
 test("a malformed fragment is refused", async ({ page }) => {
@@ -92,7 +94,12 @@ test("a malformed fragment is refused", async ({ page }) => {
   expect(await jobCount()).toBe(0);
 });
 
-test("signed out: the page is kept through sign-in, then saved on a click", async ({ browser }) => {
+test("signed out: the page is kept through sign-in, then saved on a click", async ({
+  browser,
+  isMobile,
+}) => {
+  // Sign-in is limited to five a minute, and the shell specs need their share.
+  test.skip(isMobile, "desktop only: saves sign-in attempts");
   const context = await browser.newContext({
     baseURL: APP,
     storageState: { cookies: [], origins: [] },
@@ -147,3 +154,20 @@ test("settings installs the bookmark, and the bookmark itself delivers a page", 
   await expect(capture.getByText(`${SITE}/post/2`)).toBeVisible();
   await expect(capture.getByText(`${String(TEXT.length)} characters`)).toBeVisible();
 });
+
+for (const confirm of [false, true]) {
+  test(`an unchecked address ${confirm ? "links its lead once confirmed" : "leaves the lead alone"}`, async ({
+    page,
+  }) => {
+    await sql(
+      `insert into job_leads (owner_id, source, external_id, url, title)
+         select id, 'email_linkedin', 'f1', '${SITE}/post/1', 'Frontend Engineer' from "user"`,
+    );
+    await page.goto(fragment(payload()));
+    if (confirm) await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Save job" }).click();
+    await expect(page).toHaveURL(/jobs.[0-9a-f-]{36}/);
+    const [lead] = await sql<{ status: string }>("select status from job_leads");
+    expect(lead?.status).toBe(confirm ? "promoted" : "new");
+  });
+}

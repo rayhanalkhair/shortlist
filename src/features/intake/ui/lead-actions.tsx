@@ -2,11 +2,34 @@
 
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { createContext, use, useState, useTransition, type ReactNode } from "react";
 import { ActionError } from "@/components/action-error";
 import { Button } from "@/components/ui/button";
 import type { Result } from "@/lib/result";
 import { changeLeadStatus, rankLeads, readMail } from "../actions";
+
+const Announce = createContext<(message: string) => void>(() => undefined);
+
+/**
+ * An action often removes the row, and the button, that started it. What happened is said here,
+ * which stays, and focus goes to the page heading.
+ */
+export function LeadsFeedback({ children }: { children: ReactNode }) {
+  const [note, setNote] = useState("");
+  return (
+    <Announce
+      value={(message) => {
+        setNote(message);
+        document.getElementById("leads-heading")?.focus();
+      }}
+    >
+      {children}
+      <p role="status" className="text-muted-foreground text-[13px]">
+        {note}
+      </p>
+    </Announce>
+  );
+}
 
 /** One server action from a button: pending state, the error it returned, then a fresh page. */
 function useAction() {
@@ -14,13 +37,13 @@ function useAction() {
   const tErr = useTranslations("profile.error");
   const [error, setError] = useState<{ message: string; blocked: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
-  const run = (action: () => Promise<Result<unknown>>, done?: () => void) => {
+  const run = <T,>(action: () => Promise<Result<T>>, done: (data: T) => void) => {
     if (pending) return;
     setError(null);
     startTransition(async () => {
       try {
         const result = await action();
-        if (result.ok) done?.();
+        if (result.ok) done(result.data);
         else if (result.error.code === "unauthorized") router.replace("/sign-in");
         else setError({ message: result.error.message, blocked: result.error.code === "limit" });
         router.refresh();
@@ -35,7 +58,7 @@ function useAction() {
 export function RankButton({ count }: { count: number }) {
   const t = useTranslations("leads");
   const { run, pending, error } = useAction();
-  const [note, setNote] = useState("");
+  const announce = use(Announce);
   return (
     <div className="flex flex-col items-start gap-2">
       {error ? <ActionError {...error} /> : null}
@@ -45,11 +68,10 @@ export function RankButton({ count }: { count: number }) {
           aria-disabled={pending}
           aria-busy={pending}
           onClick={() => {
-            setNote("");
             run(
               () => rankLeads({}),
-              () => {
-                setNote(t("ranked"));
+              ({ scored, waiting }) => {
+                announce(scored === 0 ? t("rankedNone") : t("ranked", { scored, waiting }));
               },
             );
           }}
@@ -57,8 +79,8 @@ export function RankButton({ count }: { count: number }) {
           {pending ? t("ranking") : t("rank", { count })}
         </Button>
       ) : null}
-      <p role="status" className="text-muted-foreground text-xs">
-        {pending ? t("ranking") : note}
+      <p role="status" className="sr-only">
+        {pending ? t("ranking") : ""}
       </p>
     </div>
   );
@@ -75,6 +97,7 @@ export function LeadStatusButton({
 }) {
   const t = useTranslations("leads");
   const { run, pending, error } = useAction();
+  const announce = use(Announce);
   const key = to === "new" ? "restore" : "dismiss";
   return (
     <>
@@ -85,7 +108,12 @@ export function LeadStatusButton({
         aria-label={t(`${key}Named`, { title })}
         aria-disabled={pending}
         onClick={() => {
-          run(() => changeLeadStatus({ id, status: to }));
+          run(
+            () => changeLeadStatus({ id, status: to }),
+            () => {
+              announce(t(`${key}Done`, { title }));
+            },
+          );
         }}
       >
         {t(key)}
@@ -98,6 +126,7 @@ export function LeadStatusButton({
 export function ReadMailButton({ id, subject }: { id: string; subject: string }) {
   const t = useTranslations("leads.mail");
   const { run, pending, error } = useAction();
+  const announce = use(Announce);
   return (
     <div className="flex flex-col items-start gap-2">
       <Button
@@ -108,7 +137,12 @@ export function ReadMailButton({ id, subject }: { id: string; subject: string })
         aria-disabled={pending}
         aria-busy={pending}
         onClick={() => {
-          run(() => readMail({ id }));
+          run(
+            () => readMail({ id }),
+            ({ added }) => {
+              announce(t("done", { added }));
+            },
+          );
         }}
       >
         {pending ? t("reading") : t("read")}

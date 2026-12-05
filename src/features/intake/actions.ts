@@ -37,11 +37,18 @@ export const saveLeadAsJob = ownerAction(
  * Save a captured page: the shape is checked again here, then the usual parse and lead link. The
  * address is stored and shown, never requested (D9). `/capture` sets `maxDuration = 60`.
  */
-export const saveCapture = ownerAction(z.unknown(), async (owner, input) => {
-  const page = parsePayload(input);
-  if (!page) return fail("validation", "That page could not be read. Send it again.");
-  return saveJobAndLink(getDb(), getAiClient(), owner.ownerId, {
-    text: jobTextOf(page),
-    sourceUrl: new URL(page.url).href,
-  });
-});
+export const saveCapture = ownerAction(
+  // `link` is true when the browser confirmed the address or the person did.
+  z.object({ page: z.unknown(), link: z.boolean() }),
+  async (owner, input) => {
+    const page = parsePayload(input.page);
+    if (!page) return fail("validation", "That page could not be read. Send it again.");
+    return saveJobAndLink(
+      getDb(),
+      getAiClient(),
+      owner.ownerId,
+      { text: jobTextOf(page), sourceUrl: new URL(page.url).href },
+      { link: input.link },
+    );
+  },
+);

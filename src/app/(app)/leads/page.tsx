@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { listLeads, listMail } from "@/features/intake/leads/service";
 import { isLeadStatus } from "@/features/intake/leads/status";
-import { RankButton } from "@/features/intake/ui/lead-actions";
+import { LeadsFeedback, RankButton } from "@/features/intake/ui/lead-actions";
 import { LeadList, MailList } from "@/features/intake/ui/lead-list";
 import { requireOwner } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
@@ -29,16 +29,24 @@ export default async function LeadsPage({
   const t = await getTranslations("leads");
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-4xl leading-tight font-semibold tracking-[-0.04em]">{t("title")}</h1>
-          <p className="text-muted-foreground">{t("lead")}</p>
+    <LeadsFeedback>
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1
+              id="leads-heading"
+              tabIndex={-1}
+              className="text-4xl leading-tight font-semibold tracking-[-0.04em]"
+            >
+              {t("title")}
+            </h1>
+            <p className="text-muted-foreground">{t("lead")}</p>
+          </div>
+          <RankButton count={data.unranked} />
         </div>
-        <RankButton count={data.unranked} />
+        <LeadList data={data} status={status} />
+        <MailList {...mail} />
       </div>
-      <LeadList data={data} status={status} />
-      <MailList {...mail} />
-    </div>
+    </LeadsFeedback>
   );
 }

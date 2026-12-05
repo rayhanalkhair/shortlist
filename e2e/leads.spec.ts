@@ -36,12 +36,16 @@ test("empty, then mail to lead, rank, dismiss, restore", async ({ page }, info) 
 
   await page.getByRole("button", { name: "Rank new leads (1)" }).click();
   await expect(page.getByText("The title matches what you are looking for.")).toBeVisible();
+  await expect(page.getByText("Leads ranked: 1. Still waiting: 0.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await expect(page.getByRole("button", { name: /Rank new leads/ })).toHaveCount(0);
   await expectNoAxeViolations(page);
   await shot(page, "leads-ranked", info.project.name);
 
   await page.getByRole("button", { name: "Dismiss Frontend Engineer" }).click();
   await expect(page.getByText("No new leads.")).toBeVisible();
+  await expect(page.getByText("Dismissed: Frontend Engineer")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   await expectNoAxeViolations(page);
   await page.getByRole("link", { name: /Dismissed/ }).click();
   await expectNoAxeViolations(page);

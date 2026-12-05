@@ -32,6 +32,7 @@ export function CapturePanel({ signedIn }: { signedIn: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<State>({ kind: "loading" });
   const [error, setError] = useState<{ message: string; blocked: boolean } | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
   const [pending, startTransition] = useTransition();
 
   useEffect(() => {
@@ -93,7 +94,7 @@ export function CapturePanel({ signedIn }: { signedIn: boolean }) {
         <p role={state.kind === "malformed" ? "alert" : "status"}>{t(state.kind)}</p>
         {state.kind === "loading" || state.kind === "waiting" ? null : (
           <Link
-            href={signedIn ? "/settings/capture" : "/sign-in"}
+            href={signedIn ? "/settings/capture" : "/sign-in?next=capture"}
             className={buttonVariants({ variant: "outline" })}
           >
             {signedIn ? t("setup") : t("signIn")}
@@ -110,7 +111,7 @@ export function CapturePanel({ signedIn }: { signedIn: boolean }) {
     setError(null);
     startTransition(async () => {
       try {
-        const result = await saveCapture(page);
+        const result = await saveCapture({ page, link: checked || confirmed });
         if (result.ok) {
           dropCapture(window.sessionStorage);
           router.push(`/jobs/${result.data.jobId}${result.data.existing ? "?existing=1" : ""}`);
@@ -136,9 +137,17 @@ export function CapturePanel({ signedIn }: { signedIn: boolean }) {
       <dl className="ring-border flex flex-col gap-3 rounded-2xl p-4 ring-1">
         <div>
           <dt className="text-muted-foreground text-xs">{t("address")}</dt>
-          <dd className="text-base font-semibold break-all">{new URL(page.url).host}</dd>
+          {checked ? (
+            <dd className="text-base font-semibold break-all">{new URL(page.url).host}</dd>
+          ) : null}
           <dd className="text-[13px] break-all">{page.url}</dd>
-          <dd className="text-muted-foreground text-xs">{t(checked ? "checked" : "unchecked")}</dd>
+          {checked ? (
+            <dd className="text-muted-foreground text-xs">{t("checked")}</dd>
+          ) : (
+            <dd className="bg-warning-soft text-warning mt-1 rounded-lg px-3 py-2 text-[13px]">
+              {t("unchecked")}
+            </dd>
+          )}
         </div>
         <div>
           <dt className="text-muted-foreground text-xs">{t("pageTitle")}</dt>
@@ -159,6 +168,19 @@ export function CapturePanel({ signedIn }: { signedIn: boolean }) {
           </dd>
         </div>
       </dl>
+      {!checked && signedIn ? (
+        <label className="flex min-h-11 items-start gap-2 text-[13px]">
+          <input
+            type="checkbox"
+            className="accent-primary mt-0.5 size-4 shrink-0"
+            checked={confirmed}
+            onChange={(event) => {
+              setConfirmed(event.target.checked);
+            }}
+          />
+          <span className="break-all">{t("confirmLink", { host: new URL(page.url).host })}</span>
+        </label>
+      ) : null}
       {error ? <ActionError {...error} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {signedIn ? (

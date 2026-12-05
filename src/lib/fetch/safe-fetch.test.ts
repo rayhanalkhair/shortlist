@@ -363,3 +363,35 @@ describe("html to text", () => {
     expect(performance.now() - started).toBeLessThan(3000);
   });
 });
+
+describe("safeFetchText: job sites are never requested (D9)", () => {
+  it("refuses them and their subdomains before any lookup", async () => {
+    for (const url of [
+      "https://www.linkedin.com/jobs/view/1",
+      "https://linkedin.com./jobs/view/1",
+      "https://id.jobstreet.com/job/1",
+      "https://www.jobstreet.co.id/job/1",
+      "https://glints.com/id/opportunities/jobs/1",
+      "https://lnkd.in/abc",
+    ]) {
+      const { deps, dials, lookups } = net();
+      const result = await safeFetchText(url, deps);
+      expect(result.ok, url).toBe(false);
+      expect([dials, lookups], url).toEqual([[], []]);
+    }
+  });
+
+  it("refuses a redirect to one, and leaves look-alike names alone", async () => {
+    handler = (_req, res) => {
+      res.writeHead(302, { location: "https://www.linkedin.com/jobs/view/1" }).end();
+    };
+    const hop = net();
+    expect((await safeFetchText("https://short.example.test/x", hop.deps)).ok).toBe(false);
+    expect(hop.dials.map((d) => d.host)).toEqual(["short.example.test"]);
+
+    handler = (_req, res) => {
+      res.writeHead(200, { "content-type": "text/plain" }).end("hello");
+    };
+    expect((await safeFetchText("https://notlinkedin.com/x", net().deps)).ok).toBe(true);
+  });
+});

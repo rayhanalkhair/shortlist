@@ -11,7 +11,7 @@ import {
 } from "../../src/features/intake/leads/service.ts";
 import { ingestEmail } from "../../src/features/intake/email/ingest.ts";
 import { savePrefs } from "../../src/features/intake/prefs/service.ts";
-import { inboundEmails, jobLeads, jobs } from "../../src/lib/db/schema/index.ts";
+import { aiCalls, inboundEmails, jobLeads, jobs } from "../../src/lib/db/schema/index.ts";
 import type { TestDbHandle } from "../db/harness.ts";
 import { code, createWorld, must } from "../support/world.ts";
 import { mail } from "./ingest-suite.ts";
@@ -58,10 +58,6 @@ export function defineLeadSuite(label: string, setup: () => Promise<TestDbHandle
 
     it("lists best score first, unranked last, and says what the preferences skip", async () => {
       const ownerId = await owner();
-      const low = await add(ownerId, "https://jobs.example.test/a", { triageScore: 20 });
-      const none = await add(ownerId, "https://jobs.example.test/b", { title: "PHP Developer" });
-      const high = await add(ownerId, "https://jobs.example.test/c", { triageScore: 90 });
-      await add(ownerId, "https://jobs.example.test/d", { status: "dismissed" });
       await savePrefs(handle.db, ownerId, {
         targetTitles: [],
         locations: [],
@@ -70,6 +66,10 @@ export function defineLeadSuite(label: string, setup: () => Promise<TestDbHandle
         minSalaryCurrency: null,
         excludeKeywords: ["PHP"],
       });
+      const low = await add(ownerId, "https://jobs.example.test/a", { triageScore: 20 });
+      const none = await add(ownerId, "https://jobs.example.test/b", { title: "PHP Developer" });
+      const high = await add(ownerId, "https://jobs.example.test/c", { triageScore: 90 });
+      await add(ownerId, "https://jobs.example.test/d", { status: "dismissed" });
       const page = await listLeads(handle.db, ownerId);
       expect(page.rows.map((r) => r.id)).toEqual([high, low, none]);
       expect(page.rows[2]).toMatchObject({
@@ -112,6 +112,83 @@ export function defineLeadSuite(label: string, setup: () => Promise<TestDbHandle
       expect(await lead(theirs)).toMatchObject({ status: "new", jobId: null });
     });
 
+    it("saves an unconfirmed capture without taking over a lead", async () => {
+      const ownerId = await owner();
+      const url = "https://www.linkedin.com/jobs/view/5001";
+      const id = await add(ownerId, url);
+      must(
+        await saveJobAndLink(
+          handle.db,
+          world.fake(),
+          ownerId,
+          { text: POST("forged"), sourceUrl: url },
+          { link: false },
+        ),
+      );
+      expect(await lead(id)).toMatchObject({ status: "new", jobId: null });
+    });
+
+    it("says what a long mail gave before the limit stopped it", async () => {
+      const ownerId = await owner();
+      const html = Array.from(
+        { length: 20 },
+        (_, i) =>
+          `<p><a href="https://jobs.example.test/long${String(i)}">Job ${String(i)}</a></p>`,
+      ).join("");
+      await ingestEmail(handle.db, ownerId, mail({ messageId: "long", text: null, html }));
+      const id = (await listMail(handle.db, ownerId)).waiting[0]?.id ?? "";
+      // The first chunk fills the background minute, so the second is deferred.
+      const { client } = world.scripted({
+        leads: [{ link: "l1", title: "Job", company: null, location: null }],
+      });
+      const full: typeof client = {
+        generate: async (request) => {
+          const result = await client.generate(request);
+          await handle.db.update(aiCalls).set({ totalTokens: 3000 });
+          return result;
+        },
+      };
+      const result = await retryMail(handle.db, full, ownerId, id);
+      expect(code(result)).toBe("limit");
+      expect(!result.ok && result.error.message).toMatch(/Part of this mail was read/);
+      expect((await listMail(handle.db, ownerId)).waiting[0]).toMatchObject({ partly: true });
+      await world.rest();
+    });
+
+    it("counts all the mail set aside, not only what is shown", async () => {
+      const ownerId = await owner();
+      for (let i = 0; i < 12; i += 1) {
+        await ingestEmail(
+          handle.db,
+          ownerId,
+          mail({ messageId: `s${String(i)}`, senderVerified: false }),
+        );
+      }
+      const listed = await listMail(handle.db, ownerId);
+      expect(listed.ignored).toHaveLength(10);
+      expect(listed.ignoredTotal).toBe(12);
+    });
+
+    it("ranks again after the preferences change", async () => {
+      const ownerId = await owner();
+      const id = await add(ownerId, "https://jobs.example.test/re", {
+        triageScore: 90,
+        triageReason: "Old.",
+      });
+      const prefs = {
+        targetTitles: [],
+        locations: [],
+        remoteOk: false,
+        minSalary: null,
+        minSalaryCurrency: null,
+        excludeKeywords: [],
+      };
+      await savePrefs(handle.db, ownerId, prefs);
+      expect(await lead(id)).toMatchObject({ triageScore: 90 });
+      await savePrefs(handle.db, ownerId, { ...prefs, excludeKeywords: ["Lead"] });
+      expect(await lead(id)).toMatchObject({ triageScore: null, triageReason: null });
+    });
+
     it("promotes an email lead with pasted text, keeping the lead's address", async () => {
       const ownerId = await owner();
       const url = "https://jobs.example.test/p?id=9";
@@ -150,7 +227,7 @@ export function defineLeadSuite(label: string, setup: () => Promise<TestDbHandle
       expect(before.waiting).toMatchObject([{ subject: "Stuck", status: "failed" }]);
       expect(before.ignored).toMatchObject([{ subject: "Spam" }]);
       const id = before.waiting[0]?.id ?? "";
-      must(await retryMail(handle.db, world.fake(), ownerId, id));
+      expect(must(await retryMail(handle.db, world.fake(), ownerId, id))).toEqual({ added: 1 });
       expect((await listMail(handle.db, ownerId)).waiting).toEqual([]);
       expect((await listLeads(handle.db, ownerId)).counts.new).toBe(1);
       expect(code(await retryMail(handle.db, world.fake(), ownerId, id))).toBe("not_found");

@@ -657,7 +657,7 @@
     },
     "rank": "Rank new leads ({count})",
     "ranking": "Ranking leads…",
-    "ranked": "Leads ranked.",
+    "ranked": "Leads ranked: {scored}. Still waiting: {waiting}.",
     "score": "Match score",
     "notRanked": "Not ranked yet",
     "skippedKeyword": "Skipped by your preferences: contains {keyword}.",
@@ -684,14 +684,20 @@
       "readNamed": "Read now: {subject}",
       "ignored": "Set aside: {count}",
       "ignoredNote": "Only mail from verified senders on known job sites with links is read.",
-      "unreadable": "Unreadable message"
-    }
+      "unreadable": "Unreadable message",
+      "done": "Mail read. Leads added: {added}.",
+      "partly": "Partly read.",
+      "more": "Showing the latest {shown} of {total}."
+    },
+    "rankedNone": "No lead could be ranked this time. Try again.",
+    "dismissDone": "Dismissed: {title}",
+    "restoreDone": "Restored: {title}"
   },
   "capture": {
     "heading": "Capture a page",
     "loading": "Opening…",
     "waiting": "Waiting for the page to send its text…",
-    "nothing": "Nothing was sent. Use the capture bookmark on a job page.",
+    "nothing": "Nothing arrived. If you just used the capture bookmark, go back to the job page: after a few seconds a button there sends it another way. Otherwise use the bookmark on a job page.",
     "silent": "The page did not send anything. Go back to it and look for the button to send it another way.",
     "malformed": "What arrived could not be read, so nothing was kept. Try the bookmark again.",
     "setup": "How to set up capture",
@@ -700,7 +706,7 @@
     "check": "Check this before saving. Nothing is saved until you choose Save job.",
     "address": "Source address",
     "checked": "Sent by a page on this site.",
-    "unchecked": "This address came in the link and was not checked.",
+    "unchecked": "This address came in the link and was not checked. Save only if you sent it yourself.",
     "pageTitle": "Title",
     "noTitle": "No title",
     "length": "Text length",
@@ -711,6 +717,7 @@
     "saving": "Reading the post…",
     "savingNote": "This can take a minute.",
     "quota": "Saving uses one AI request.",
-    "discard": "Discard"
+    "discard": "Discard",
+    "confirmLink": "I was on {host}. Mark a matching lead as saved."
   }
 }

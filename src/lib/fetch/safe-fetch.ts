@@ -41,6 +41,14 @@ const defaults: FetchDeps = {
 
 class Refused extends Error {}
 
+/** Job sites the app never requests, however it was asked or redirected (D9). */
+const NEVER_FETCHED = ["linkedin.com", "lnkd.in", "glints.com", "jobstreet.com", "jobstreet.co.id"];
+
+const neverFetched = (hostname: string) => {
+  const host = hostname.toLowerCase().replace(/\.+$/, "");
+  return NEVER_FETCHED.some((d) => host === d || host.endsWith(`.${d}`));
+};
+
 const refuse = (message: string): never => {
   throw new Refused(message);
 };
@@ -58,6 +66,7 @@ function checkUrl(value: string, base?: URL): URL {
   // The URL parser drops the default port, so anything left is not 443.
   if (url.port !== "") refuse("Only the standard https port can be used.");
   if (url.username !== "" || url.password !== "") refuse("Links with a user name are not opened.");
+  if (neverFetched(url.hostname)) refuse("The app does not read pages from this job site.");
   return url;
 }
 

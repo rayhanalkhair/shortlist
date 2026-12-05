@@ -641,6 +641,9 @@ Overrides §10.2, §11 and §12 where they differ.
 
 **Inbox**
 - Mail waiting or failed has "Read now", which starts its three tries again. Mail set aside is listed and cannot be retried.
+- Changing the preferences drops the scores of new leads, so the next ranking redoes them.
+- A long alert may take several "Read now" presses a minute apart; the screen says what was read.
+- `safeFetchText` refuses LinkedIn (and lnkd.in), Glints and JobStreet addresses, also as a redirect (D9).
 - "Save as job" asks for the post text. The lead's address is stored as the job's source and never requested.
 - Saving any job with an address links the unsaved leads for the same posting. LinkedIn addresses match by job number; elsewhere only tracking parameters, the fragment and a trailing slash are ignored.
 
@@ -649,6 +652,7 @@ Overrides §10.2, §11 and §12 where they differ.
 - A posted page must come from the opener, and its address must be on the sender's origin. The first answer is the only one taken. The `#` fallback is labelled unchecked.
 - The capture is kept in `sessionStorage` for 30 minutes at most, until saved or discarded.
 - If no `ready` arrives within 8 seconds, or the window is blocked, the bookmark shows a button on the job page that opens the `#` fallback.
+- An address from the `#` fallback links no lead unless the person ticks that they were on that site.
 - A job keeps 20,000 characters, so a longer capture is cut and the screen says so.
 
 **Not verified**

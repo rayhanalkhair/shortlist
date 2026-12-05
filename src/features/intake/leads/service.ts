@@ -145,15 +145,19 @@ async function linkLeads(db: Db, ownerId: string, jobId: string, sourceUrl: stri
     .where(and(eq(jobLeads.ownerId, ownerId), inArray(jobLeads.id, ids)));
 }
 
-/** The one way a job with an address is saved: the usual parse, then the matching lead is linked. */
+/**
+ * The one way a job with an address is saved: the usual parse, then the matching lead is linked.
+ * `link: false` is for an address nobody confirmed, which must not take over a lead.
+ */
 export async function saveJobAndLink(
   db: Db,
   ai: AiClient,
   ownerId: string,
   input: { text: string; sourceUrl: string | null },
+  { link = true }: { link?: boolean } = {},
 ): Promise<Result<SavedJob>> {
   const saved = await parseJob(db, ai, ownerId, input);
-  if (saved.ok && input.sourceUrl) {
+  if (saved.ok && link && input.sourceUrl) {
     await linkLeads(db, ownerId, saved.data.jobId, input.sourceUrl);
   }
   return saved;
@@ -188,41 +192,60 @@ export interface MailItem {
   from: string;
   status: "received" | "failed" | "ignored";
   receivedAt: Date;
+  /** Some of it has been read into leads already. */
+  partly: boolean;
+}
+
+export interface MailLists {
+  waiting: MailItem[];
+  ignored: MailItem[];
+  waitingTotal: number;
+  ignoredTotal: number;
 }
 
 const MAIL_SHOWN = 10;
 
 /** Mail still waiting to be read, and the latest mail that was set aside. */
-export async function listMail(
-  db: Db,
-  ownerId: string,
-): Promise<{ waiting: MailItem[]; ignored: MailItem[] }> {
+export async function listMail(db: Db, ownerId: string): Promise<MailLists> {
   const pick = {
     id: inboundEmails.id,
     subject: inboundEmails.subject,
     from: inboundEmails.fromAddress,
     status: sql<MailItem["status"]>`${inboundEmails.status}`,
     receivedAt: inboundEmails.receivedAt,
+    partly: sql<boolean>`${inboundEmails.nextChunk} > 0`,
+  };
+  const isWaiting = and(
+    eq(inboundEmails.ownerId, ownerId),
+    inArray(inboundEmails.status, ["received", "failed"]),
+    isNotNull(inboundEmails.text),
+  );
+  const isIgnored = and(eq(inboundEmails.ownerId, ownerId), eq(inboundEmails.status, "ignored"));
+  const count = async (where: typeof isWaiting) => {
+    const [row] = await db
+      .select({ n: sql<number>`count(*)::int` })
+      .from(inboundEmails)
+      .where(where);
+    return row?.n ?? 0;
   };
   const waiting = await db
     .select(pick)
     .from(inboundEmails)
-    .where(
-      and(
-        eq(inboundEmails.ownerId, ownerId),
-        inArray(inboundEmails.status, ["received", "failed"]),
-        isNotNull(inboundEmails.text),
-      ),
-    )
+    .where(isWaiting)
     .orderBy(desc(inboundEmails.receivedAt), desc(inboundEmails.id))
     .limit(MAIL_SHOWN);
   const ignored = await db
     .select(pick)
     .from(inboundEmails)
-    .where(and(eq(inboundEmails.ownerId, ownerId), eq(inboundEmails.status, "ignored")))
+    .where(isIgnored)
     .orderBy(desc(inboundEmails.receivedAt), desc(inboundEmails.id))
     .limit(MAIL_SHOWN);
-  return { waiting, ignored };
+  return {
+    waiting,
+    ignored,
+    waitingTotal: await count(isWaiting),
+    ignoredTotal: await count(isIgnored),
+  };
 }
 
 /** The person asked: the three tries start again, and the mail is read now. */
@@ -231,7 +254,7 @@ export async function retryMail(
   ai: AiClient,
   ownerId: string,
   emailId: string,
-): Promise<Result<{ read: true }>> {
+): Promise<Result<{ added: number }>> {
   const reset = await db
     .update(inboundEmails)
     .set({ attempts: 0 })
@@ -244,15 +267,28 @@ export async function retryMail(
     )
     .returning({ id: inboundEmails.id });
   if (reset.length === 0) return fail("not_found", "That mail has already been read.");
+  const progress = async () => {
+    const [row] = await db
+      .select({ leads: inboundEmails.leadCount, chunk: inboundEmails.nextChunk })
+      .from(inboundEmails)
+      .where(and(eq(inboundEmails.id, emailId), eq(inboundEmails.ownerId, ownerId)));
+    return row ?? { leads: 0, chunk: 0 };
+  };
+  const before = await progress();
   const outcome = await extractEmail(db, ai, ownerId, emailId);
-  if (outcome.status === "extracted") return ok({ read: true });
+  const after = await progress();
+  if (outcome.status === "extracted") return ok({ added: after.leads - before.leads });
   if (outcome.status === "deferred") {
-    return outcome.limit
-      ? fail(
-          "limit",
-          "The AI limit for background work is reached. Try again later; nothing is lost.",
-        )
-      : fail("conflict", "This mail is already being read.");
+    if (!outcome.limit) return fail("conflict", "This mail is already being read.");
+    // A long mail takes more than one background minute: say what happened and what to do.
+    const part =
+      after.chunk > before.chunk
+        ? `Part of this mail was read (leads added: ${String(after.leads - before.leads)}). `
+        : "";
+    return fail(
+      "limit",
+      `${part}The AI limit for background work is reached. Wait a minute and choose Read now again. If it still stops, the daily limit is used up until 07:00 WIB. Nothing is lost.`,
+    );
   }
   if (outcome.status === "skipped") return fail("not_found", "That mail has already been read.");
   return fail("upstream", "The mail could not be read this time. Try again.");
