@@ -13,8 +13,9 @@ import {
 import { aiCalls } from "./ai-calls";
 import { user } from "./auth";
 import { resumeVersions } from "./resumes";
+import { shareLinks } from "./share";
 
-/** `human` reviews arrive with the share link (phase 13). */
+/** `human` reviews come in through a share link. */
 export const reviewType = pgEnum("review_type", ["ai", "human"]);
 
 export interface ReviewItem {
@@ -38,6 +39,7 @@ export const reviews = pgTable(
       .references(() => resumeVersions.id, { onDelete: "restrict" }),
     type: reviewType("type").notNull(),
     reviewerName: text("reviewer_name"),
+    shareLinkId: uuid("share_link_id").references(() => shareLinks.id, { onDelete: "restrict" }),
     score: integer("score"),
     summary: text("summary").notNull(),
     items: jsonb("items").$type<ReviewItem[]>().notNull(),
@@ -46,6 +48,11 @@ export const reviews = pgTable(
   },
   (t) => [
     check("reviews_score_check", sql`${t.score} between 0 and 100`),
+    check(
+      "reviews_human_check",
+      sql`${t.type} <> 'human' or (${t.shareLinkId} is not null and ${t.reviewerName} is not null and char_length(${t.reviewerName}) between 1 and 80)`,
+    ),
     index("reviews_version_created_idx").on(t.ownerId, t.resumeVersionId, t.createdAt),
+    index("reviews_share_link_idx").on(t.shareLinkId),
   ],
 );
