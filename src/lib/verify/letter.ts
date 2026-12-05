@@ -1,5 +1,5 @@
 import { bankVocabulary, linkList, type VerifyBank } from "./bank";
-import { CLAIMS, createCheck, KNOWN_TECH, words, type Verdict } from "./text";
+import { createCheck, type Verdict } from "./text";
 
 /** What the check reads of a cover letter. */
 export interface VerifyLetter {
@@ -24,49 +24,100 @@ export interface LetterJob {
 
 const set = (list: string) => new Set(list.split(" "));
 const OPENERS = set(
-  "your thank thanks having when with over most both here there to please if it one in dear",
+  "your thank thanks having when with over most both here there to please if it one in dear " +
+    "moreover additionally furthermore throughout today beyond finally alongside because overall " +
+    "outside would look also however indeed therefore then so since given lastly first second " +
+    "recently together",
 );
-/** Words of a salutation or sign-off, allowed only there. */
-const SALUTATION = set(
-  "dear hiring team manager sir madam recruiter recruitment talent acquisition committee hello " +
-    "sincerely regards best kind warm thank thanks you yours faithfully",
+/** Words any letter may use: dates and the local time zone. */
+const CALENDAR = set(
+  "january february march april may june july august september october november december " +
+    "monday tuesday wednesday thursday friday saturday sunday wib",
+);
+/** Parts of a company's legal name that people leave out. */
+const LEGAL = set(
+  "the pt cv tbk inc ltd llc pte gmbh corp co company group holdings limited indonesia",
 );
 
 const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const START = "(?<![\\p{L}\\d])";
+const END = "(?![\\p{L}\\d])";
 
-const PAST =
-  "built|led|ran|shipped|designed|developed|managed|created|wrote|delivered|maintained|launched|" +
-  "improved|worked|interned|served|was";
+/** The company as it is written in full and as people shorten it. */
+function companyName(company: string): string | null {
+  if (!company) return null;
+  const short = company
+    .split(/\s+/)
+    .filter((w) => !LEGAL.has(w.toLowerCase().replace(/[.,]/g, "")))
+    .join(" ")
+    .replace(/[.,]+$/, "");
+  const forms = [...new Set([company, short].filter(Boolean))];
+  return `(?:${forms.map(escape).join("|")})${END}`;
+}
 
-/** Ways of saying "I have worked there" about a company. */
-function pastEmployer(company: string): RegExp {
-  const name = `${escape(company)}(?![\\p{L}\\d])`;
-  return new RegExp(
-    [
-      `\\b(?:worked|interned|served|employed|spent[^.!?]*)\\s+(?:at|for|with)\\s+${name}`,
-      `\\bmy\\s+(?:time|work|role|years?|internship|experience)\\s+(?:at|with)\\s+${name}`,
-      `\\bat\\s+${name},?\\s+I\\s+(?:${PAST})\\b`,
-      `\\bI\\s+(?:have\\s+)?(?:${PAST.replace("|was", "")})\\b[^.!?]*\\bat\\s+${name}`,
-    ].join("|"),
+/** The job title, and its endings ("Web Engineer" for "Senior Web Engineer"), longest first. */
+function titleForms(title: string): string | null {
+  const parts = title.match(/[\p{L}\p{N}]+/gu) ?? [];
+  const forms = parts.map((_, i) => parts.slice(i).join("[^\\p{L}\\p{N}]+"));
+  return forms.length > 0 ? `(?:${forms.join("|")})${END}\\)?` : null;
+}
+
+/**
+ * The ways of naming the job and company that say nothing about the writer's past. They are taken
+ * out before the checks; any other mention is read as a claim.
+ */
+function applicationPhrases(title: string, company: string): RegExp[] {
+  const t = titleForms(title);
+  const n = companyName(company);
+  const job = "(?:role|position|opening|job|vacancy|internship|opportunity)";
+  const role = t ? `(?:\\s+${t})?` : "";
+  const atCompany = n ? `(?:\\s+(?:at|with)\\s+${n})?` : "";
+  const ask =
+    "(?:appl(?:y|ying|ication|ied)\\s+(?:for|to)|interest(?:ed)?\\s+in|writing\\s+about|excited\\s+about|drawn\\s+to)";
+  const target = `(?:\\s+(?:the|a|an|your|this))?${n ? `(?:\\s+${n})?` : ""}${role}(?:\\s+${job})?${atCompany}`;
+  const phrases = [
+    `${ask}${target}`,
+    `(?:this|your)${role}\\s+${job}${atCompany}`,
+    ...(t ? [`the\\s+${t}\\s+${job}`] : []),
+  ];
+  if (n) {
+    const wish =
+      "(?:would(?:\\s+(?:like|love)\\s+to)?|will|hope\\s+to|want\\s+to|keen\\s+to|excited\\s+to|eager\\s+to|looking\\s+forward\\s+to|(?<!had the )(?:chance|opportunity)\\s+to)";
+    const act =
+      "(?:join(?:ing)?|work(?:ing)?\\s+(?:at|for|with)|contribut(?:e|ing)\\s+(?:to|at)|help(?:ing)?|support(?:ing)?)";
+    phrases.push(
+      `${wish}\\s+${act}\\s+${n}`,
+      `at\\s+${n},?\\s+I\\s+(?:would|will|could|can|hope|want|look)`,
+      `(?:admire|follow)\\s+${n}`,
+      `${n}['’]s\\s+(?:mission|values|goals)`,
+    );
+  }
+  return phrases.map((p) => new RegExp(`${START}${p}${END}`, "giu"));
+}
+
+/** A greeting's opening words and a closing's sign-off. Nothing else in them is excused. */
+const salutation = (company: string | null) =>
+  new RegExp(
+    `^\\s*(?:(?:dear|hello|hi|greetings|good\\s+(?:morning|afternoon|day)|to)${END}[\\s,]*)?` +
+      `(?:(?:the\\s+)?${company ? `(?:${company}\\s+)?` : ""}` +
+      "(?:(?:hiring|recruiting|recruitment|talent(?:\\s+acquisition)?|engineering|selection)\\s+)?" +
+      `(?:team|managers?|committee|recruiters?)${END}|sir(?:\\s*(?:or|/)\\s*madam)?${END}|madam${END})?\\s*[,:.!]?`,
     "iu",
   );
-}
+const SIGN_OFF =
+  /(?:(?:^|(?<=[.!?,]))\s*(?:yours\s+(?:sincerely|faithfully)|(?:best|kind|warm)\s+(?:regards|wishes)|many\s+thanks|thank\s+you|sincerely|regards|respectfully|thanks|cheers|best)\s*[,.!]?\s*)+$/iu;
 
 /**
  * The fabrication check for cover letters: the resume rules (D5) applied to free paragraphs. A figure
  * must be in the paragraph's own sources or the profile's headline and summary.
  */
 export function verifyLetter(doc: VerifyLetter, bank: VerifyBank, job: LetterJob): Verdict {
-  const vocabulary = bankVocabulary(bank);
   const company = job.company?.trim() ?? "";
-  const companyInBank = words(company).every((w) => vocabulary.has(w.toLowerCase()));
-  // The job's own title and company are not claims; a rank or a technology in them still is.
-  const allowed = new Set(vocabulary);
-  for (const word of words(`${job.title}\n${company}`)) {
-    const lower = word.toLowerCase();
-    if (!CLAIMS.has(lower) && !KNOWN_TECH.has(lower)) allowed.add(lower);
-  }
-  const check = createCheck(allowed);
+  const name = companyName(company);
+  const mention = name ? new RegExp(`${START}${name}`, "giu") : null;
+  const worked = mention !== null && bank.items.some((i) => (i.org ?? "").match(mention) !== null);
+  const phrases = applicationPhrases(job.title, company);
+  const check = createCheck(new Set([...bankVocabulary(bank), ...CALENDAR]));
 
   const p = bank.profile;
   const header = ["fullName", "email", "phone", "location"] as const;
@@ -79,20 +130,21 @@ export function verifyLetter(doc: VerifyLetter, bank: VerifyBank, job: LetterJob
   }
 
   const about = [p?.headline, p?.summary].filter((v): v is string => Boolean(v));
-  const withoutName = (text: string) =>
-    company ? text.replace(new RegExp(escape(company), "giu"), " ") : text;
-  const claimsPast = company && !companyInBank ? pastEmployer(company) : null;
-  const names = (text: string) => {
-    check.warn(text, OPENERS);
-    if (claimsPast?.test(text)) check.flag(`${company} as a past employer`);
+
+  /** Figures and names are read from the text without its application phrases. */
+  const read = (text: string, sources: string[], years: string[], where: string) => {
+    const claims = phrases.reduce((rest, phrase) => rest.replace(phrase, " "), text);
+    check.numbers(claims, sources, years, where);
+    if (!mention) {
+      check.warn(claims, OPENERS);
+      return;
+    }
+    // A company the profile does not list as an employer is only named in an application phrase.
+    if (!worked && claims.match(mention)) check.flag(`how ${company} is mentioned`);
+    check.warn(claims.replace(mention, " "), OPENERS);
   };
 
-  const salutation = (text: string, where: string) => {
-    check.numbers(withoutName(text), [], [], where);
-    names(text.replace(/\p{L}+/gu, (word) => (SALUTATION.has(word.toLowerCase()) ? "" : word)));
-  };
-
-  salutation(doc.greeting, "The greeting");
+  read(doc.greeting.replace(salutation(name), " "), [], [], "The greeting");
 
   const entries = new Map(bank.items.map((i) => [i.id, i]));
   const bullets = new Map(
@@ -115,10 +167,9 @@ export function verifyLetter(doc: VerifyLetter, bank: VerifyBank, job: LetterJob
       else sources.push(item.location ?? "", ...item.bullets.map((b) => b.text));
       years.push(...[item.startDate, item.endDate].flatMap((d) => (d ? [d.slice(0, 4)] : [])));
     }
-    check.numbers(withoutName(paragraph.text), sources, years, where);
-    names(paragraph.text);
+    read(paragraph.text, sources, years, where);
   });
 
-  salutation(doc.closing, "The closing");
+  read(doc.closing.replace(SIGN_OFF, " "), [], [], "The closing");
   return check.verdict();
 }

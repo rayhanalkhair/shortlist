@@ -2,6 +2,7 @@ import type { Bank } from "@/features/profile/service";
 import type { OutlineItem } from "@/features/resumes/outline";
 import type { ResumeDoc } from "@/features/resumes/schema";
 import { fail, ok, type Result } from "@/lib/result";
+import { createCheck } from "@/lib/verify/text";
 import {
   CLOSING_MAX_CHARS,
   GREETING_MAX_CHARS,
@@ -13,27 +14,41 @@ import {
 
 const oneLine = (value: string, max: number) => value.replace(/\s+/g, " ").trim().slice(0, max);
 
+/** True when every figure and duration in the text is still in the sources. */
+function figuresBacked(text: string, sources: string[]): boolean {
+  const check = createCheck(new Set());
+  check.numbers(text, sources, [], "");
+  return check.verdict().errors.length === 0;
+}
+
 /**
- * The part of a frozen resume the profile still has: an entry or bullet removed since cannot back a
- * letter, so the model does not see it.
+ * The part of a frozen resume the profile still backs: an entry, bullet or skill removed since, or a
+ * figure since corrected, cannot back a letter, so the model does not see it.
  */
 export function stillBacked(doc: ResumeDoc, bank: Bank): ResumeDoc {
-  const items = new Map(bank.items.map((i) => [i.id, new Set(i.bullets.map((b) => b.id))]));
+  const items = new Map(
+    bank.items.map((i) => [i.id, new Map(i.bullets.map((b) => [b.id, b.text]))]),
+  );
+  const about = [bank.profile?.headline, bank.profile?.summary].filter((v): v is string =>
+    Boolean(v),
+  );
+  const skills = new Set(bank.skills.map((s) => s.name.toLowerCase()));
   return {
-    ...doc,
+    header: { ...doc.header, headline: bank.profile?.headline ?? null },
+    summary: figuresBacked(doc.summary, about) ? doc.summary : "",
     sections: doc.sections.map((section) => ({
       kind: section.kind,
       items: section.items.flatMap((item) => {
-        const ids = items.get(item.sourceItemId);
-        if (!ids) return [];
-        return [
-          {
-            ...item,
-            bullets: item.bullets.filter((b) => b.sourceBulletIds.every((id) => ids.has(id))),
-          },
-        ];
+        const current = items.get(item.sourceItemId);
+        if (!current) return [];
+        const bullets = item.bullets.filter((bullet) => {
+          const sources = bullet.sourceBulletIds.map((id) => current.get(id));
+          return !sources.includes(undefined) && figuresBacked(bullet.text, sources as string[]);
+        });
+        return [{ ...item, bullets }];
       }),
     })),
+    skills: doc.skills.filter((s) => skills.has(s.toLowerCase())),
   };
 }
 

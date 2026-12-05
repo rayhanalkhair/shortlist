@@ -131,7 +131,10 @@ function backed(texts: string[]): Set<string> {
 
 /** "5 years", "18+ months": a claim about time, which only the same words in the bank can back. */
 function durationsIn(text: string): string[] {
-  return [...prepare(text).matchAll(/(\d+(?:[.,]\d+)?)\s?\+?[\s-]?(year|yr|month)s?\b/gi)].map(
+  const counted = text
+    .replace(/\b(?:over|nearly|almost|about)\s+(?:a|one)\s+(?=year\b)/gi, "1 ")
+    .replace(/\bone\s+(?=(?:year|month)s?\s+(?:of|in|behind)\b)/gi, "1 ");
+  return [...prepare(counted).matchAll(/(\d+(?:[.,]\d+)?)\s?\+?[\s-]?(year|yr|month)s?\b/gi)].map(
     ([, n = "", unit = ""]) => `${n} ${unit.toLowerCase().replace("yr", "year")}s`,
   );
 }
@@ -212,9 +215,11 @@ export const CLAIMS = new Set(
   (
     "senior principal staff manager director head chief vp cto ceo founder cofounder president " +
     "supervisor hundreds thousands millions billions dozens doubled doubling tripled tripling " +
-    "quadrupled halved halving tenfold"
+    "quadrupled halved halving tenfold decade decades twofold threefold fivefold twice half"
   ).split(" "),
 );
+/** A length of time claimed without a figure. */
+const VAGUE_YEARS = /\b(?:several|many|multiple)\s+years\b/i;
 export const LEAD_ROLE = /\blead\s+(?:engineer|developer|designer|analyst|architect)\b/i;
 
 /** Terms in `text` that read as names, technologies or claims. */
@@ -233,8 +238,9 @@ function termsIn(text: string, openers: ReadonlySet<string>): string[] {
       if (named || (capital && !opener && lower !== "i")) out.push(word);
     });
   }
-  const lead = LEAD_ROLE.exec(text);
-  if (lead) out.push(lead[0].replace(/\s+/g, " "));
+  for (const phrase of [LEAD_ROLE.exec(text), VAGUE_YEARS.exec(text)]) {
+    if (phrase) out.push(phrase[0].replace(/\s+/g, " "));
+  }
   return out;
 }
 
@@ -245,11 +251,13 @@ const known = (vocabulary: Set<string>, term: string): boolean => {
   return vocabulary.has(t) || vocabulary.has(`${t}s`) || vocabulary.has(t.replace(/s$/, ""));
 };
 
-/** Lower-cased words of the texts, plus any "lead <role>" phrase they contain. */
+/** Lower-cased words of the texts, plus the phrases that are only backed whole. */
 export function vocabularyOf(texts: string[]): Set<string> {
   const all = texts.join("\n");
   const vocabulary = new Set(words(all).map((w) => w.toLowerCase()));
-  for (const [phrase] of all.matchAll(new RegExp(LEAD_ROLE, "gi"))) {
+  for (const [phrase] of [LEAD_ROLE, VAGUE_YEARS].flatMap((p) => [
+    ...all.matchAll(new RegExp(p, "gi")),
+  ])) {
     vocabulary.add(phrase.toLowerCase().replace(/\s+/g, " "));
   }
   return vocabulary;

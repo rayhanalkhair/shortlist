@@ -9,7 +9,18 @@ import {
   listLetters,
   saveLetter,
 } from "../../src/features/cover-letters/service.ts";
-import { createItem, updateItem, upsertProfile } from "../../src/features/profile/service.ts";
+import {
+  createItem,
+  getBank,
+  updateItem,
+  upsertProfile,
+} from "../../src/features/profile/service.ts";
+import {
+  freezeVersion,
+  getVersion,
+  revisionOf,
+  tailorResume,
+} from "../../src/features/resumes/service.ts";
 import { FAKE_FIXTURES } from "../../src/lib/ai/adapters/fixtures.ts";
 import { aiCalls, coverLetters } from "../../src/lib/db/schema/index.ts";
 import type { TestDbHandle } from "../db/harness.ts";
@@ -248,6 +259,46 @@ export function defineCoverLetterSuite(
       expect(code(await freezeLetter(handle.db, other.ownerId, first, [], "x".repeat(64)))).toBe(
         "not_found",
       );
+    });
+
+    it("does not show the model a figure the profile has since corrected", async () => {
+      const s = await world.scene();
+      const edit = (text: string) =>
+        updateItem(handle.db, s.ownerId, s.itemId, {
+          kind: "experience",
+          title: "Frontend Engineer",
+          org: "Acme",
+          startDate: "2021-03",
+          isCurrent: true,
+          bullets: [{ id: bulletId, text }],
+        });
+      const bank = await getBank(handle.db, s.ownerId);
+      const bulletId = bank.items.find((i) => i.id === s.itemId)?.bullets[0]?.id ?? "";
+      must(await edit("Built a design system used by 30 screens."));
+      const tailored = {
+        ...FAKE_FIXTURES.tailor,
+        items: [
+          {
+            item: "i1",
+            bullets: [{ text: "Built a design system for 30 screens.", sources: ["i1.b1"] }],
+          },
+        ],
+      };
+      const resumeId = must(
+        await tailorResume(handle.db, world.scripted(tailored).client, s.ownerId, {
+          jobId: s.jobId,
+          key: world.key(),
+        }),
+      ).id;
+      const version = await getVersion(handle.db, s.ownerId, resumeId);
+      if (!version?.doc) throw new Error("no document");
+      must(await freezeVersion(handle.db, s.ownerId, resumeId, [], revisionOf(version.doc)));
+      must(await edit("Built a design system used by 35 screens."));
+      await world.rest();
+
+      const { client, seen } = world.scripted(FAKE_FIXTURES.cover_letter);
+      await generateLetter(handle.db, client, s.ownerId, { jobId: s.jobId, key: world.key() });
+      expect(seen[0]?.input).not.toContain("30 screens");
     });
 
     it("leaves bank entries added later out of an older frozen resume's letter", async () => {

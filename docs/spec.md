@@ -281,7 +281,9 @@ const CoverLetterResult = z.object({ greeting: z.string(),
 **Cover letters (S10).**
 - A letter is written from the job's newest frozen resume; without one there is no AI call. Contact details are not sent to the model.
 - Paragraph sources are stored as bank entry or bullet ids. A number in a paragraph must be in its sources, or in the profile headline or summary. The greeting and closing take no numbers.
-- The job's company and title may be named without a warning, except a rank or technology in them. Writing the company up as a past employer is a warning.
+- The job's title and company may be named only in application phrasings ("applying for the X role at Y", "I would like to join Y"). Any other mention of a company the profile does not list as an employer is a warning, and title words elsewhere are checked like any other.
+- Only a greeting's opening words and a closing's sign-off are excused from the checks.
+- Before writing, bullets, a summary or skills the profile no longer backs are left out of what the model sees.
 
 **Critic (S9).** Runs on frozen versions only. The resume goes without contact details; over budget, bullets are dropped from the end. A target id the model was not shown is dropped, not shown.
 
