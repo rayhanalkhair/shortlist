@@ -16,14 +16,14 @@ describe("fake adapter", () => {
   it("fails with a ProviderError for a feature it has no fixture for", async () => {
     const adapter = createFakeAdapter();
     await expect(
-      adapter.complete(requestFor("fit", { schemaName: "critic" })),
+      adapter.complete(requestFor("fit", { schemaName: "no_such_feature" })),
     ).rejects.toMatchObject({
       name: "ProviderError",
       kind: "upstream",
       code: "no_fixture",
     });
     await expect(
-      adapter.complete(requestFor("fit", { schemaName: "critic" })),
+      adapter.complete(requestFor("fit", { schemaName: "no_such_feature" })),
     ).rejects.toBeInstanceOf(ProviderError);
   });
 
