@@ -21,6 +21,8 @@ export interface Story {
   approved: boolean;
   /** Approved once, but the bank has changed under it. */
   needsReview: boolean;
+  /** Saved from a mock interview answer, which backs it along with its entries. */
+  fromAnswer: boolean;
 }
 
 const GONE = "That story no longer exists.";
@@ -54,7 +56,7 @@ function stillCovered(row: StoryRow, itemIds: string[], warnings: string[]): boo
 }
 
 function toStory(row: StoryRow, itemIds: string[], bank: Bank): Story {
-  const verdict = verifyStory(row, itemIds, bank);
+  const verdict = verifyStory(row, itemIds, bank, row.answerSource);
   const marked = row.status === "approved";
   const approved =
     marked && verdict.errors.length === 0 && stillCovered(row, itemIds, verdict.warnings);
@@ -65,6 +67,7 @@ function toStory(row: StoryRow, itemIds: string[], bank: Bank): Story {
     ...verdict,
     approved,
     needsReview: marked && !approved,
+    fromAnswer: row.answerSource !== null,
   };
 }
 
@@ -119,30 +122,34 @@ async function link(db: Db, ownerId: string, storyId: string, itemIds: string[])
 }
 
 /** Parse and check a story before it is written (D5: create and edit). */
-async function checked(db: Db, ownerId: string, input: StoryInput) {
+async function checked(db: Db, ownerId: string, input: StoryInput, answer: string | null) {
   const parsed = StoryInput.safeParse(input);
   if (!parsed.success) {
     return fail("validation", parsed.error.issues[0]?.message ?? "Invalid input.");
   }
   const { itemIds, ...story } = parsed.data;
   if (!(await ownsItems(db, ownerId, itemIds))) return fail("validation", UNKNOWN_ITEM);
-  const { errors } = verifyStory(story, itemIds, await getBank(db, ownerId));
+  const { errors } = verifyStory(story, itemIds, await getBank(db, ownerId), answer);
   if (errors.length > 0) return fail("validation", errors.slice(0, 3).join(" "));
   return ok({ story, itemIds });
 }
 
-/** Add a story. It is a draft until approved. */
+/**
+ * Add a story. It is a draft until approved. `answerSource` is a stored mock answer of this owner's
+ * (see mock/save.ts), never text from a client.
+ */
 export async function createStory(
   db: Db,
   ownerId: string,
   input: StoryInput,
+  answerSource: string | null = null,
 ): Promise<Result<{ id: string }>> {
   return db.transaction(async (tx) => {
-    const next = await checked(tx, ownerId, input);
+    const next = await checked(tx, ownerId, input, answerSource);
     if (!next.ok) return next;
     const [row] = await tx
       .insert(starStories)
-      .values({ ownerId, ...next.data.story })
+      .values({ ownerId, answerSource, ...next.data.story })
       .returning({ id: starStories.id });
     if (!row) throw new Error("story insert returned no row");
     await link(tx, ownerId, row.id, next.data.itemIds);
@@ -174,7 +181,7 @@ export async function saveStory(
   return db.transaction(async (tx) => {
     const seen = await lockSeen(tx, ownerId, id, revision);
     if (!seen.ok) return seen;
-    const next = await checked(tx, ownerId, input);
+    const next = await checked(tx, ownerId, input, seen.data.row.answerSource);
     if (!next.ok) return next;
     await tx
       .update(starStories)
@@ -200,7 +207,8 @@ export async function approveStory(
     const seen = await lockSeen(tx, ownerId, id, revision);
     if (!seen.ok) return seen;
     const { row, itemIds } = seen.data;
-    const { errors, warnings } = verifyStory(row, itemIds, await getBank(tx, ownerId));
+    const bank = await getBank(tx, ownerId);
+    const { errors, warnings } = verifyStory(row, itemIds, bank, row.answerSource);
     if (errors.length > 0) return fail("validation", errors.slice(0, 3).join(" "));
     const confirmed = new Set(acknowledged.map((w) => w.toLowerCase()));
     const open = warnings.filter((w) => !confirmed.has(w.toLowerCase()));

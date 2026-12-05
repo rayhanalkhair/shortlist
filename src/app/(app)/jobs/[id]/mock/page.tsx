@@ -7,6 +7,7 @@ import { getMock, type MockView } from "@/features/prep/mock/service";
 import { MockPanel } from "@/features/prep/mock/ui/mock-panel";
 import type { SessionView } from "@/features/prep/mock/ui/view";
 import { listStories } from "@/features/prep/stories/service";
+import { getBank } from "@/features/profile/service";
 import { requireOwner } from "@/lib/auth/guard";
 import { getDb } from "@/lib/db";
 import { isUuid } from "@/lib/uuid";
@@ -62,6 +63,11 @@ export default async function JobMockPage({ params }: { params: Promise<{ id: st
   const mock = await getMock(db, owner.data.ownerId, job.id);
   const approved = (await listStories(db, owner.data.ownerId)).filter((s) => s.approved);
   const stories = new Map(approved.map((s) => [s.row.id, s.row.title]));
+  const bank = await getBank(db, owner.data.ownerId);
+  const items = bank.items.map((i) => ({
+    id: i.id,
+    label: [i.title, i.org].filter(Boolean).join(", "),
+  }));
   const t = await getTranslations("mock");
 
   return (
@@ -74,7 +80,12 @@ export default async function JobMockPage({ params }: { params: Promise<{ id: st
         {t("back")}
       </Link>
       <h2 className="text-2xl font-semibold tracking-tight">{t("heading")}</h2>
-      <MockPanel jobId={job.id} hasQuestions={mock.hasQuestions} session={toView(mock, stories)} />
+      <MockPanel
+        jobId={job.id}
+        hasQuestions={mock.hasQuestions}
+        session={toView(mock, stories)}
+        items={items}
+      />
     </div>
   );
 }

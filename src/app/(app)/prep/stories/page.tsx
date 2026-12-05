@@ -38,28 +38,33 @@ export default async function StoriesPage() {
             {t("list")}
           </h2>
           <ul className="flex flex-col">
-            {stories.map(({ row, itemIds, revision, errors, warnings, approved, needsReview }) => (
-              <StoryCard
-                key={row.id}
-                items={items}
-                story={{
-                  id: row.id,
-                  status: approved ? "approved" : needsReview ? "review" : "draft",
-                  revision,
-                  errors,
-                  warnings,
-                  values: {
-                    title: row.title,
-                    situation: row.situation,
-                    task: row.task,
-                    action: row.action,
-                    result: row.result,
-                    tags: row.tags,
-                    itemIds,
-                  },
-                }}
-              />
-            ))}
+            {stories.map((story) => {
+              const { row, itemIds, revision, errors, warnings } = story;
+              const { approved, needsReview, fromAnswer } = story;
+              return (
+                <StoryCard
+                  key={row.id}
+                  items={items}
+                  story={{
+                    id: row.id,
+                    status: approved ? "approved" : needsReview ? "review" : "draft",
+                    revision,
+                    errors,
+                    warnings,
+                    fromAnswer,
+                    values: {
+                      title: row.title,
+                      situation: row.situation,
+                      task: row.task,
+                      action: row.action,
+                      result: row.result,
+                      tags: row.tags,
+                      itemIds,
+                    },
+                  }}
+                />
+              );
+            })}
           </ul>
         </section>
       )}

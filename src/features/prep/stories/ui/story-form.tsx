@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useRunner } from "@/features/profile/ui/use-runner";
+import type { Result } from "@/lib/result";
 import { addStory, editStory } from "../actions";
 import { ItemPicker, type ItemChoice } from "./item-picker";
 
@@ -32,15 +33,24 @@ const EMPTY: StoryValues = {
   itemIds: [],
 };
 
-/** Write a new story, or edit one (with `existing`). The server checks it before saving. */
+/**
+ * Write a new story, or edit one (with `existing`). `from` starts a new one prefilled and saves it
+ * its own way. The server checks it before saving.
+ */
 export function StoryForm({
   items,
   existing,
+  from,
   done,
   cancel,
 }: {
   items: ItemChoice[];
   existing?: { id: string; revision: string; values: StoryValues };
+  from?: {
+    values: StoryValues;
+    note: string;
+    save: (story: StoryValues) => Promise<Result<unknown>>;
+  };
   done: () => void;
   cancel: () => void;
 }) {
@@ -48,7 +58,7 @@ export function StoryForm({
   const uid = useId();
   // The content this form was opened on, even if the page refreshes underneath it.
   const [seen] = useState(existing);
-  const [values, setValues] = useState(seen?.values ?? EMPTY);
+  const [values, setValues] = useState(seen?.values ?? from?.values ?? EMPTY);
   const [tags, setTags] = useState(values.tags.join(", "));
   const { run, pending, error } = useRunner();
   const first = useRef<HTMLInputElement>(null);
@@ -74,11 +84,10 @@ export function StoryForm({
             .map((tag) => tag.trim())
             .filter(Boolean),
         };
-        run(
-          () =>
-            seen ? editStory({ id: seen.id, revision: seen.revision, story }) : addStory({ story }),
-          done,
-        );
+        run<unknown>(() => {
+          if (seen) return editStory({ id: seen.id, revision: seen.revision, story });
+          return from ? from.save(story) : addStory({ story });
+        }, done);
       }}
     >
       <FormField id={`${uid}-title`} label={t("title")}>
@@ -118,7 +127,7 @@ export function StoryForm({
           set({ itemIds });
         }}
       />
-      <p className="text-muted-foreground text-xs">{t("note")}</p>
+      <p className="text-muted-foreground text-xs">{from?.note ?? t("note")}</p>
       {error ? (
         <p role="alert" className="text-destructive text-[13px] font-medium">
           {error}

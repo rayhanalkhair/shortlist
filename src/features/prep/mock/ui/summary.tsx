@@ -2,14 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import type { Ref } from "react";
+import type { ItemChoice } from "@/features/prep/stories/ui/item-picker";
+import { SaveAsStory } from "./save-as-story";
 import type { SessionView } from "./view";
 
 /** A finished session: readiness, the top fixes and what was said. */
 export function Summary({
   session,
+  items,
   heading,
 }: {
   session: SessionView;
+  items: ItemChoice[];
   heading: Ref<HTMLHeadingElement>;
 }) {
   const t = useTranslations("mock.summary");
@@ -52,6 +56,7 @@ export function Summary({
               <p className="text-muted-foreground text-[13px] break-words whitespace-pre-wrap">
                 {turn.answer}
               </p>
+              <SaveAsStory turn={turn} items={items} />
             </li>
           ))}
         </ul>

@@ -40,6 +40,11 @@ export const starStories = pgTable(
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     status: storyStatus("status").notNull().default("draft"),
     approval: jsonb("approval").$type<StoryApproval>(),
+    /**
+     * The mock answer this story was saved from, copied so it keeps backing the story (spec §12).
+     * Set by the server from the stored turn, never from what a client sends.
+     */
+    answerSource: text("answer_source"),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },

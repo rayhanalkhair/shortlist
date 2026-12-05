@@ -9,10 +9,12 @@ import { ActionError } from "@/components/action-error";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Pill } from "@/features/jobs/ui/pill";
+import type { ItemChoice } from "@/features/prep/stories/ui/item-picker";
 import type { Result } from "@/lib/result";
 import { abandonMock, answerQuestion, finishMock, startMock } from "../actions";
 import { ANSWER_MAX_CHARS } from "../schema";
 import { FeedbackCard } from "./feedback-card";
+import { SaveAsStory } from "./save-as-story";
 import { Summary } from "./summary";
 import type { SessionView } from "./view";
 
@@ -23,10 +25,13 @@ export function MockPanel({
   jobId,
   hasQuestions,
   session,
+  items,
 }: {
   jobId: string;
   hasQuestions: boolean;
   session: SessionView | null;
+  /** The profile entries a saved answer may draw on. */
+  items: ItemChoice[];
 }) {
   const t = useTranslations("mock");
   const tErr = useTranslations("profile.error");
@@ -149,7 +154,7 @@ export function MockPanel({
   if (session.status === "finished") {
     return (
       <div className="flex flex-col gap-5">
-        <Summary session={session} heading={summaryHeading} />
+        <Summary session={session} items={items} heading={summaryHeading} />
         {problem}
         <div className="flex flex-wrap gap-2">{startButton(t("again"))}</div>
         {status}
@@ -251,6 +256,7 @@ export function MockPanel({
             ) : null}
             {finishButton(next === null)}
           </div>
+          <SaveAsStory key={last.id} turn={last} items={items} />
         </FeedbackCard>
         {status}
       </div>

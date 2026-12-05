@@ -159,7 +159,7 @@ test("mock interview: three turns and a summary from the keyboard", async ({ pag
   // A reload offers the session instead of dropping straight back into it.
   await page.reload();
   await expect(heading(page, "You have an interview in progress.")).toBeVisible();
-  await expect(page.getByText("3 answers so far.", { exact: false })).toBeVisible();
+  await expect(page.getByText("3 answers so far.").filter({ visible: true })).toBeVisible();
   await expectNoAxeViolations(page);
   await press(page, "Resume");
   await expect(page.getByRole("textbox", { name: "Your answer" })).toBeFocused();
@@ -174,6 +174,32 @@ test("mock interview: three turns and a summary from the keyboard", async ({ pag
   await expect(page.getByText(first)).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, "mock-summary");
+
+  // Save an answer as a STAR draft: a number that is neither said nor in the profile is refused.
+  const open = button(page, `Save as STAR draft: What was your own part in that?`);
+  await open.focus();
+  await page.keyboard.press("Enter");
+  const title = page.getByRole("textbox", { name: "Title" });
+  await expect(title).toBeFocused();
+  const action = page.getByRole("textbox", { name: "Action" });
+  await expect(action).toHaveValue("I wrote the components.");
+  await action.fill("I wrote 40 components.");
+  await title.fill("Writing the components");
+  await press(page, "Save story");
+  await expect(alert(page, /does not back: 40/)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await action.fill("I wrote the components.");
+  await page.getByRole("checkbox", { name: "Frontend Engineer, Acme" }).check();
+  await press(page, "Save story");
+  const saved = page.getByRole("status").filter({ hasText: "Saved as a draft." });
+  await expect(saved).toBeFocused();
+  await expectNoAxeViolations(page);
+  await saved.getByRole("link", { name: "Open the STAR bank" }).click();
+  const story = page.getByRole("article", { name: "Writing the components" });
+  await expect(story.getByText("Draft", { exact: true })).toBeVisible();
+  await expect(story.getByText("Also backed by your practice answer.")).toBeVisible();
+  await expectNoAxeViolations(page);
+  await page.goto(`${jobUrl}/mock`);
 
   await press(page, "Run another mock");
   await expect(page.getByText("Question 1 of 10")).toBeVisible();

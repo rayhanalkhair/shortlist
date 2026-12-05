@@ -465,7 +465,8 @@
       "saving": "Saving",
       "cancel": "Cancel"
     },
-    "approvedNotice": "Story approved."
+    "approvedNotice": "Story approved.",
+    "fromAnswer": "Also backed by your practice answer."
   },
   "questions": {
     "empty": {
@@ -564,6 +565,13 @@
       },
       "fixes": "Top fixes",
       "answers": "Your answers"
+    },
+    "save": {
+      "open": "Save as STAR draft",
+      "openNamed": "Save as STAR draft: {question}",
+      "note": "Sort your answer into the four parts, up to 900 characters each. Numbers must be in your answer or in the entries you tick.",
+      "saved": "Saved as a draft.",
+      "link": "Open the STAR bank"
     }
   }
 }

@@ -28,6 +28,7 @@ export interface StoryView {
   values: StoryValues;
   errors: string[];
   warnings: string[];
+  fromAnswer: boolean;
 }
 
 const PARTS = ["situation", "task", "action", "result"] as const;
@@ -99,6 +100,7 @@ export function StoryCard({ story, items }: { story: StoryView; items: ItemChoic
           {linked.length > 0
             ? t("basedOn", { entries: linked.map((i) => i.label).join("; ") })
             : t("noEntries")}
+          {story.fromAnswer ? ` ${t("fromAnswer")}` : null}
         </p>
         {story.values.tags.length > 0 ? (
           <ul className="flex flex-wrap gap-1.5">

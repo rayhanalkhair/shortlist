@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "709028af-f016-4b1d-bbf8-6e67a9f78340",
+  "prevIds": [
+    "c47f28c9-106f-4629-8f43-15b59ae532c0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "star_stories",
+        "answer_source"
+      ],
+      "writes": [
+        "s|col|public.star_stories.answer_source",
+        "n|col|public.star_stories.answer_source",
+        "e|col|public.star_stories.answer_source"
+      ],
+      "reads": [
+        "n|tbl|public.star_stories",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "star_stories",
+        "name": "answer_source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

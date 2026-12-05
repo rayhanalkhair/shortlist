@@ -1,5 +1,5 @@
 import { bankVocabulary, type VerifyBank } from "./bank";
-import { createCheck, type Verdict } from "./text";
+import { createCheck, vocabularyOf, type Verdict } from "./text";
 
 /** What the check reads of a STAR story. */
 export interface VerifyStory {
@@ -32,13 +32,20 @@ const NAMES = {
 /**
  * The fabrication check for STAR stories (D5, spec §12): a figure or duration must be in one of the
  * linked bank items, and a name or claim the bank lacks is a warning. The profile summary and the
- * person's own note back nothing.
+ * person's own note back nothing. A story saved from a mock answer is also backed by that answer.
  */
-export function verifyStory(story: VerifyStory, itemIds: string[], bank: VerifyBank): Verdict {
-  const check = createCheck(bankVocabulary(bank));
+export function verifyStory(
+  story: VerifyStory,
+  itemIds: string[],
+  bank: VerifyBank,
+  answer: string | null = null,
+): Verdict {
+  const check = createCheck(
+    new Set([...bankVocabulary(bank), ...vocabularyOf(answer ? [answer] : [])]),
+  );
   const entries = new Map(bank.items.map((i) => [i.id, i]));
 
-  const sources: string[] = [];
+  const sources: string[] = answer ? [answer] : [];
   const years: string[] = [];
   for (const id of itemIds) {
     const item = entries.get(id);

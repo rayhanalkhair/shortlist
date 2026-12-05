@@ -1,0 +1,1 @@
+ALTER TABLE "star_stories" ADD COLUMN "answer_source" text;
