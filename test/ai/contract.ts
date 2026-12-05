@@ -3,6 +3,8 @@ import type { z } from "zod";
 import { FitResult } from "../../src/features/fit/schema.ts";
 import { ImportParse } from "../../src/features/imports/schema.ts";
 import { JobParse } from "../../src/features/jobs/schema.ts";
+import { QuestionsResult } from "../../src/features/prep/questions/schema.ts";
+import { StarDraftResult } from "../../src/features/prep/stories/schema.ts";
 import { TailorResult } from "../../src/features/resumes/schema.ts";
 import { toGroqSchema } from "../../src/lib/ai/json-schema.ts";
 import type { ProviderAdapter, ProviderRequest } from "../../src/lib/ai/types.ts";
@@ -12,6 +14,8 @@ const FEATURES: Record<string, z.ZodType> = {
   parse_job: JobParse,
   fit: FitResult,
   tailor: TailorResult,
+  star_draft: StarDraftResult,
+  questions: QuestionsResult,
 };
 
 export function requestFor(

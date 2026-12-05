@@ -213,7 +213,8 @@
     "tabs": {
       "overview": "Overview",
       "fit": "Fit",
-      "resumes": "Resumes"
+      "resumes": "Resumes",
+      "prep": "Prep"
     },
     "existing": "You already saved this post, so this is the existing job. No AI was used.",
     "statusTitle": "Status",
@@ -463,5 +464,29 @@
       "saving": "Saving",
       "cancel": "Cancel"
     }
+  },
+  "questions": {
+    "empty": {
+      "title": "No questions yet.",
+      "text": "Questions are written from this job, the gaps in your fit check and your approved stories.",
+      "noFit": "Check fit first to get a question for each gap."
+    },
+    "write": "Write likely questions",
+    "again": "Write them again",
+    "writing": "Writing your questions",
+    "uses": "Uses your AI quota.",
+    "made": "Written {date}.",
+    "stillWriting": "Questions are being written. Wait a moment, then reload.",
+    "reload": "Reload",
+    "kind": {
+      "behavioral": "Behavioral",
+      "technical": "Technical",
+      "role": "Role",
+      "company": "Company"
+    },
+    "why": "Why they may ask",
+    "gap": "Gap: {gap}",
+    "stories": "Stories to use",
+    "bank": "Open the STAR bank"
   }
 }

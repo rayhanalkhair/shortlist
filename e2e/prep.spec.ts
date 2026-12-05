@@ -191,3 +191,66 @@ test("the job tabs work from the keyboard and mark where you are", async ({ page
   await expect(page.getByRole("heading", { name: "Requirements" })).toBeVisible();
   await expect(page.getByText("Fit score").first()).toBeAttached();
 });
+
+/** An approved story linked to the seeded entry. */
+const seedStory = () =>
+  sql(
+    `insert into star_stories (id, owner_id, title, situation, task, action, result, status)
+     select '00000000-0000-4000-8000-000000000002', id, 'Design system', '', '',
+       '${BULLET}', '', 'approved'
+     from "user" where email = '${E2E.ownerEmail}'`,
+    `insert into star_story_items (story_id, item_id, owner_id)
+     select '00000000-0000-4000-8000-000000000002', id, owner_id from profile_items`,
+  );
+
+test("likely questions: empty, blocked, grouped with stories, written again", async ({ page }) => {
+  await seedProfile();
+  await seedStory();
+  const jobUrl = await pasteJob(page);
+  await page.getByRole("link", { name: "Fit", exact: true }).click();
+  await button(page, "Check fit").click();
+  await expect(page.getByRole("heading", { name: "Requirements" })).toBeVisible();
+
+  const tabs = page.getByRole("navigation", { name: "Job sections" });
+  await tabs.getByRole("link", { name: "Prep", exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${jobUrl}/prep`);
+  await expect(page.getByRole("heading", { name: "No questions yet." })).toBeVisible();
+  await expectNoAxeViolations(page);
+
+  await fillQuota();
+  await press(page, "Write likely questions");
+  await expect(alert(page, /limit/i)).toBeVisible();
+  await expectNoAxeViolations(page);
+  await emptyQuota();
+
+  await press(page, "Write likely questions");
+  for (const name of ["Behavioral", "Technical", "Role", "Company"]) {
+    await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
+  }
+  const gap = page.getByRole("listitem").filter({ hasText: "get started with GraphQL" });
+  await expect(gap.getByText("Gap: GraphQL")).toBeVisible();
+  await expect(gap.getByText(/your fit check marked it missing/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Design system", exact: true })).toHaveAttribute(
+    "href",
+    "/prep/stories#story-00000000-0000-4000-8000-000000000002",
+  );
+  await expectNoAxeViolations(page);
+  await shot(page, "prep-questions");
+
+  // A failed run keeps the questions on screen.
+  await fillQuota();
+  await press(page, "Write them again");
+  await expect(alert(page, /limit/i)).toBeVisible();
+  await expect(gap).toBeVisible();
+  await expectNoAxeViolations(page);
+  await emptyQuota();
+  await sql("update ai_calls set created_at = now() - interval '2 days'");
+  await press(page, "Write them again");
+  await expect(alert(page, /limit/i)).toHaveCount(0);
+  await expect(gap).toHaveCount(1);
+  await expect(button(page, "Write them again")).toHaveAttribute("aria-disabled", "false");
+
+  await page.getByRole("link", { name: "Design system", exact: true }).click();
+  await expect(page.getByRole("article", { name: "Design system" })).toBeVisible();
+});
