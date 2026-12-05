@@ -18,7 +18,9 @@
     "aiReady": "AI ready",
     "aiHigh": "AI usage high",
     "aiFull": "AI limit reached",
-    "signOutFailed": "Sign out did not work. You are still signed in."
+    "signOutFailed": "Sign out did not work. You are still signed in.",
+    "search": "Search",
+    "jobs": "Jobs"
   },
   "signIn": {
     "title": "Sign in",
@@ -168,5 +170,129 @@
     "broken": "This import cannot be read. Discard it and import again.",
     "present": "Present",
     "gone": "That import is no longer waiting for review."
+  },
+  "jobs": {
+    "title": "Jobs",
+    "count": "{count, plural, =0 {No jobs yet} one {# job tracked} other {# jobs tracked}}",
+    "paste": "Paste a job",
+    "all": "All",
+    "filter": "Filter by status",
+    "pages": "Pages",
+    "showing": "Showing {first} to {last} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "noneWithStatus": "No jobs have this status.",
+    "empty": {
+      "title": "Start with a job post",
+      "text": "Paste your first job post to get a fit check and red flags."
+    },
+    "status": {
+      "saved": "Saved",
+      "applied": "Applied",
+      "interview": "Interview",
+      "offer": "Offer",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "quality": {
+      "ok": "ok",
+      "caution": "caution",
+      "avoid": "avoid"
+    },
+    "qualityLabel": "Quality: {value}",
+    "mode": {
+      "remote": "Remote",
+      "hybrid": "Hybrid",
+      "onsite": "On-site"
+    },
+    "fitScore": "Fit score",
+    "notChecked": "Fit not checked",
+    "sections": "Job sections",
+    "tabs": {
+      "overview": "Overview",
+      "fit": "Fit"
+    },
+    "existing": "You already saved this post, so this is the existing job. No AI was used.",
+    "statusTitle": "Status",
+    "appliedOn": "Applied on {date}.",
+    "flags": {
+      "title": "Red flags",
+      "none": "No red flags were found in this post.",
+      "note": "Each flag quotes the post word for word. The quality label comes from the flags.",
+      "code": {
+        "upfront_fee": "Asks for money",
+        "off_platform_contact": "Contact moves to a chat app",
+        "unrealistic_pay": "Unrealistic pay",
+        "vague_role": "Vague role",
+        "no_company": "No company named",
+        "personal_data_request": "Asks for personal documents",
+        "mismatched_seniority": "Seniority does not match",
+        "other": "Other warning"
+      },
+      "severity": {
+        "low": "low",
+        "medium": "medium",
+        "high": "high"
+      }
+    },
+    "mustHaves": "Must have",
+    "niceToHaves": "Nice to have",
+    "responsibilities": "Responsibilities",
+    "pay": "Pay",
+    "payUnknown": "Not stated in the post.",
+    "per": {
+      "year": "per year",
+      "month": "per month",
+      "hour": "per hour"
+    },
+    "source": "Source",
+    "pasted": "Pasted text. No link.",
+    "new": {
+      "title": "Paste a job.",
+      "lead": "Paste the post text, a link, or both. You get the role, pay, requirements and red flags.",
+      "url": "Link (optional)",
+      "text": "Job post text",
+      "placeholder": "Paste the full post here",
+      "hint": "The first 12,000 characters are read. The same text pasted twice opens the existing job. Many job sites block links, so pasting works best.",
+      "submit": "Read job",
+      "reading": "Reading the post",
+      "readingNote": "Finding requirements and red flags",
+      "quota": "Uses your AI quota."
+    }
+  },
+  "fit": {
+    "check": "Check fit",
+    "again": "Check again",
+    "checking": "Checking fit",
+    "summary": "Summary",
+    "requirements": "Requirements",
+    "backedBy": "Backed by",
+    "bulletOf": "{name}, bullet {n}",
+    "removed": "an entry you have since removed",
+    "guide": "Checked with {model}. The score is a guide, not a promise.",
+    "verdict": {
+      "strong": "Strong fit",
+      "possible": "Possible fit",
+      "stretch": "A stretch",
+      "skip": "Skip"
+    },
+    "status": {
+      "met": "Met",
+      "partial": "Partial",
+      "missing": "Missing"
+    },
+    "kind": {
+      "must": "Must have",
+      "nice": "Nice to have"
+    },
+    "stale": {
+      "title": "Your profile changed since this check.",
+      "text": "The score may be out of date."
+    },
+    "empty": {
+      "title": "How well do you fit?",
+      "text": "A fit check compares this job with your profile and lists what you have and what is missing.",
+      "profile": "Open your profile"
+    }
   }
 }

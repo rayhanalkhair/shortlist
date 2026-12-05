@@ -18,7 +18,9 @@
     "aiReady": "AI siap",
     "aiHigh": "Pemakaian AI tinggi",
     "aiFull": "Batas AI tercapai",
-    "signOutFailed": "Gagal keluar. Anda masih masuk."
+    "signOutFailed": "Gagal keluar. Anda masih masuk.",
+    "search": "Pencarian",
+    "jobs": "Lowongan"
   },
   "signIn": {
     "title": "Masuk",

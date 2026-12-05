@@ -7,7 +7,7 @@ setup("sign in as the owner", async ({ page }) => {
   await page.getByLabel("Email").fill(E2E.ownerEmail);
   await page.getByLabel("Password").fill(E2E.ownerPassword);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page).toHaveURL(/\/jobs$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await page.context().storageState({ path: "e2e/.auth/owner.json" });
 });

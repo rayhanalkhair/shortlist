@@ -1,6 +1,6 @@
 "use client";
 
-import { Globe, LogOut, Sparkles, Upload, User } from "lucide-react";
+import { Briefcase, Globe, LogOut, Sparkles, Upload, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -81,6 +81,27 @@ export function AppSidebar({ usage, locale }: { usage: UsageView[] | null; local
 
       <SidebarContent>
         <nav aria-label={t("label")}>
+          <SidebarGroup>
+            <SidebarGroupLabel>{t("search")}</SidebarGroupLabel>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={pathname.startsWith("/jobs")}
+                  render={
+                    <Link
+                      href="/jobs"
+                      onClick={() => {
+                        setOpenMobile(false);
+                      }}
+                    />
+                  }
+                >
+                  <Briefcase aria-hidden />
+                  {t("jobs")}
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
           <SidebarGroup>
             <SidebarGroupLabel>{t("library")}</SidebarGroupLabel>
             <SidebarMenu>
