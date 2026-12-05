@@ -8,6 +8,12 @@ const toBytes = (limit: string) => {
   return Number(m[1]) * 1024 * 1024;
 };
 
+describe("next.config: PDF rendering", () => {
+  it("keeps the renderer out of the server bundle (spec §8)", () => {
+    expect(config.serverExternalPackages).toContain("@react-pdf/renderer");
+  });
+});
+
 describe("next.config: Server Action body size", () => {
   const limit = config.experimental?.serverActions?.bodySizeLimit;
 
