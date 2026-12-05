@@ -178,8 +178,9 @@ test("import, tailor, freeze, critique, write a letter, download both and mark i
   await page.getByRole("checkbox", { name: 'I confirm "Google" is true' }).check();
   await freeze.click();
   await expect(shown(page, "Frozen, read only")).toBeVisible();
-  await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  // Nothing of the resume can be edited; the only fields left are the share form's.
+  await expect(page.getByRole("textbox")).toHaveAccessibleName("Link label");
+  await expect(page.getByRole("checkbox")).toHaveAccessibleName("Show my contact details");
   await expect(button(page, "Edit text")).toHaveCount(0);
   await expectNoAxeViolations(page);
 
