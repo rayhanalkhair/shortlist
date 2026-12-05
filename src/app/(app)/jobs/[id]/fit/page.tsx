@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { FIT_MAX_REQUIREMENTS } from "@/features/fit/prompt";
 import { getLatestFit } from "@/features/fit/service";
 import { CheckFitButton } from "@/features/fit/ui/check-button";
 import { FitResultView } from "@/features/fit/ui/fit-result";
@@ -36,7 +37,14 @@ export default async function JobFitPage({ params }: { params: Promise<{ id: str
             </p>
           ) : null}
           <CheckFitButton jobId={job.id} again />
-          <FitResultView fit={latest.fit} items={latest.bank.items} />
+          <FitResultView
+            fit={latest.fit}
+            items={latest.bank.items}
+            unchecked={Math.max(
+              0,
+              job.mustHaves.length + job.niceToHaves.length - FIT_MAX_REQUIREMENTS,
+            )}
+          />
         </>
       ) : (
         <div className="bg-muted flex flex-col items-start gap-3 rounded-2xl p-6">

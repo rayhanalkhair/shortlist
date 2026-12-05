@@ -194,6 +194,12 @@ test("check fit, follow the evidence, and see it go stale", async ({ page }) => 
   await expect(shown(page, "Your profile changed since this check.")).toBeHidden();
 });
 
+test("a post too long to read whole says so", async ({ page }) => {
+  await paste(page, `${POST} ${"We build web things. ".repeat(600)}`);
+  await expect(shown(page, /Only the first 12,000 characters/)).toBeVisible();
+  await expectNoAxeViolations(page);
+});
+
 test("an unknown job is not found", async ({ page }) => {
   for (const path of ["/jobs/nonsense", "/jobs/00000000-0000-4000-8000-000000000000/fit"]) {
     await page.goto(path);

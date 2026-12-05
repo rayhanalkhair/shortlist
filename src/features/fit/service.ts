@@ -25,7 +25,7 @@ function profileBudget(jobBlock: string): number {
   return Math.max(0, Math.floor(room * CHARS_PER_TOKEN) - fixed);
 }
 
-/** Stored evidence: an item id, or "itemId/bulletId". */
+/** Stored evidence: an item id, "itemId/bulletId", or "skill:Name". */
 const evidenceRef = (target: AliasTarget) =>
   target.kind === "item" ? target.itemId : `${target.itemId}/${target.bulletId}`;
 
@@ -65,14 +65,22 @@ export async function assessFit(
 
   const unknown = "The AI referred to profile entries that do not exist. Try again.";
   const requirements = [];
+  const skillByKey = new Map(profile.skills.map((name) => [name.toLowerCase(), name]));
   for (const r of answer.requirements.slice(0, 40)) {
-    const evidence = resolveAliases(profile.aliases, r.evidence);
+    // A listed skill is cited by name (spec §5); everything else must be an alias that was shown.
+    const named = r.evidence.flatMap((e) => skillByKey.get(e.trim().toLowerCase()) ?? []);
+    const evidence = resolveAliases(
+      profile.aliases,
+      r.evidence.filter((e) => !skillByKey.has(e.trim().toLowerCase())),
+    );
     if (!evidence.ok) return fail("schema", unknown);
     requirements.push({
       text: clip(r.text, 300),
       kind: r.kind,
       status: r.status,
-      evidence: [...new Set(evidence.data.map(evidenceRef))].slice(0, 6),
+      evidence: [
+        ...new Set([...evidence.data.map(evidenceRef), ...named.map((n) => `skill:${n}`)]),
+      ].slice(0, 6),
       note: r.note ? clip(r.note, 300) || null : null,
     });
   }

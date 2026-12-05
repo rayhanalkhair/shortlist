@@ -127,6 +127,33 @@ export function defineFitSuite(label: string, setup: () => Promise<TestDbHandle>
       expect(await getLatestFit(handle.db, owner, jobId)).toBeNull();
     });
 
+    it("accepts a listed skill cited by name, and no other name", async () => {
+      const { owner, jobId } = await ready();
+      must(await addSkills(handle.db, owner, [{ name: "React" }]));
+      const requirement = { text: "React", kind: "must", status: "met", note: null };
+      const cite = (name: string) =>
+        scripted(answer({ requirements: [{ ...requirement, evidence: [name] }] })).client;
+      expect(code(await assessFit(handle.db, cite("Kubernetes"), owner, jobId))).toBe("schema");
+      must(await assessFit(handle.db, cite(" react "), owner, jobId));
+      const latest = await getLatestFit(handle.db, owner, jobId);
+      expect(latest?.fit.requirements[0]?.evidence).toEqual(["skill:React"]);
+    });
+
+    it("sends at most sixteen requirements, must-haves first", async () => {
+      const { owner, jobId } = await ready();
+      const list = (prefix: string) =>
+        Array.from({ length: 12 }, (_, i) => ({ text: `${prefix}${String(i)}`, skill: null }));
+      await handle.db
+        .update(jobs)
+        .set({ mustHaves: list("must-"), niceToHaves: list("nice-") })
+        .where(eq(jobs.id, jobId));
+      const { client, seen } = scripted(answer({}));
+      must(await assessFit(handle.db, client, owner, jobId));
+      expect(seen[0]?.input).toContain("must-11");
+      expect(seen[0]?.input).toContain("nice-3");
+      expect(seen[0]?.input).not.toContain("nice-4");
+    });
+
     it("goes stale after a bank edit, and a new check is fresh", async () => {
       const { owner, jobId, item } = await ready();
       must(await assessFit(handle.db, fake(), owner, jobId));

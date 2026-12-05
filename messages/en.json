@@ -258,7 +258,8 @@
       "reading": "Reading the post",
       "readingNote": "Finding requirements and red flags",
       "quota": "Uses your AI quota."
-    }
+    },
+    "partlyRead": "Only the first 12,000 characters of this post were read. Check the rest yourself for requirements and warning signs."
   },
   "fit": {
     "check": "Check fit",
@@ -293,6 +294,8 @@
       "title": "How well do you fit?",
       "text": "A fit check compares this job with your profile and lists what you have and what is missing.",
       "profile": "Open your profile"
-    }
+    },
+    "skill": "your skill {name}",
+    "unchecked": "{count, plural, one {# requirement was} other {# requirements were}} not checked because the list is long."
   }
 }

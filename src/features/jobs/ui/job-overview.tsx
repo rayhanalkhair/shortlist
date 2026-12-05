@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import type { JobRequirement } from "@/lib/db/schema/jobs";
 import { cn } from "@/lib/utils";
+import { JOB_AI_MAX_CHARS } from "../prompt";
 import type { JobRow } from "../service";
 import { StatusControl } from "./status-control";
 
@@ -41,6 +42,11 @@ export async function JobOverview({ job, appliedOn }: { job: JobRow; appliedOn: 
       <div className="flex min-w-0 flex-col gap-7 break-words">
         <section className="flex flex-col gap-2">
           <h2 className="text-xl font-semibold tracking-tight">{t("flags.title")}</h2>
+          {job.rawText.length > JOB_AI_MAX_CHARS ? (
+            <p className="bg-warning-soft text-warning rounded-lg px-3 py-2.5 text-[13px]">
+              {t("partlyRead")}
+            </p>
+          ) : null}
           {job.redFlags.length === 0 ? (
             <p className="text-muted-foreground">{t("flags.none")}</p>
           ) : (

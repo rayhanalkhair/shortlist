@@ -14,6 +14,8 @@ export interface CompactProfile {
   text: string;
   /** Resolves only the aliases that appear in `text`. */
   aliases: Aliases;
+  /** The skill names that appear in `text`; the model may cite them by name. */
+  skills: string[];
 }
 
 const clip = (value: string, max: number) => value.replace(/\s+/g, " ").trim().slice(0, max);
@@ -70,7 +72,7 @@ export function compactProfile(
     else break;
     text = render();
   }
-  return { text, aliases: buildAliases(items) };
+  return { text, aliases: buildAliases(items), skills };
 }
 
 /** A hash of what a fit check reads. Order on screen does not matter; any change in content does. */

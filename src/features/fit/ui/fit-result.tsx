@@ -9,12 +9,32 @@ import type { FitRow } from "../service";
 
 const STATUS_TONE = { met: "good", partial: "warn", missing: "bad" } as const;
 
-export async function FitResultView({ fit, items }: { fit: FitRow; items: ProfileItemRow[] }) {
+export async function FitResultView({
+  fit,
+  items,
+  unchecked,
+}: {
+  fit: FitRow;
+  items: ProfileItemRow[];
+  /** Requirements of the job that were too many to send. */
+  unchecked: number;
+}) {
   const t = await getTranslations("fit");
   const tj = await getTranslations("jobs");
   const byId = new Map(items.map((i) => [i.id, i]));
 
   const backing = (ref: string) => {
+    if (ref.startsWith("skill:")) {
+      return (
+        <Link
+          key={ref}
+          href="/profile#section-skills"
+          className="text-primary rounded underline underline-offset-4"
+        >
+          {t("skill", { name: ref.slice(6) })}
+        </Link>
+      );
+    }
     const [itemId = "", bulletId] = ref.split("/");
     const item = byId.get(itemId);
     if (!item) return <span key={ref}>{t("removed")}</span>;
@@ -46,6 +66,11 @@ export async function FitResultView({ fit, items }: { fit: FitRow; items: Profil
 
       <section className="flex flex-col gap-1">
         <h2 className="text-xl font-semibold tracking-tight">{t("requirements")}</h2>
+        {unchecked > 0 ? (
+          <p className="bg-warning-soft text-warning rounded-lg px-3 py-2.5 text-[13px]">
+            {t("unchecked", { count: unchecked })}
+          </p>
+        ) : null}
         <ul className="flex flex-col">
           {fit.requirements.map((r, i) => (
             <li key={i} className="flex flex-wrap items-start gap-3 border-t py-3">
