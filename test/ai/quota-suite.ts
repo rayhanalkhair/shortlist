@@ -158,6 +158,59 @@ export function defineQuotaSuite(label: string, setup: () => Promise<TestDbHandl
       });
     });
 
+    describe("background priority (D11)", () => {
+      const background = (ownerId: string, now: Date, est: number) =>
+        reserveWithQuota(
+          handle.db,
+          {
+            ownerId,
+            feature: "lead_extract",
+            targetId: crypto.randomUUID(),
+            provider: "groq",
+            model: SMALL,
+            promptVersion: "v1",
+            estTokens: est,
+          },
+          now,
+        );
+
+      it("lets an interactive call through while background holds its minute share", async () => {
+        const owner = await newOwner();
+        const now = clockFor();
+        expect((await background(owner, now, 3200)).ok).toBe(true);
+        expect(await background(owner, now, 100)).toMatchObject({
+          ok: false,
+          error: { code: "limit" },
+        });
+        expect((await reserve(owner, now, 4800)).ok).toBe(true);
+      });
+
+      it("defers at the daily share while interactive calls go on", async () => {
+        const owner = await newOwner();
+        const now = clockFor();
+        await seed(owner, now, [{ agoSeconds: 3600, tokens: 39_500, feature: "triage" }]);
+        expect(await background(owner, now, 600)).toMatchObject({
+          ok: false,
+          error: { code: "limit" },
+        });
+        expect((await reserve(owner, now, 5000)).ok).toBe(true);
+      });
+
+      it("does not count the day's interactive tokens against the background share", async () => {
+        const owner = await newOwner();
+        const now = clockFor();
+        await seed(owner, now, [{ agoSeconds: 3600, tokens: 39_500, feature: "fit" }]);
+        expect((await background(owner, now, 3000)).ok).toBe(true);
+      });
+
+      it("does not count interactive rows as background", async () => {
+        const owner = await newOwner();
+        const now = clockFor();
+        await seed(owner, now, [{ agoSeconds: 10, tokens: 4000, feature: "fit" }]);
+        expect((await background(owner, now, 3200)).ok).toBe(true);
+      });
+    });
+
     describe("UTC day", () => {
       it("blocks when today's tokens plus the estimate would pass 190,000 and tells the reset time", async () => {
         const owner = await newOwner();
@@ -451,6 +504,7 @@ export function defineQuotaSuite(label: string, setup: () => Promise<TestDbHandl
         expect(small?.limits).toEqual({
           tokensPerDay: L.tokensPerDay,
           tokensPerMinute: L.tokensPerMinute,
+          backgroundTokensPerDay: 40_000,
         });
         const midnight = new Date(
           Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1),

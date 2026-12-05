@@ -1,5 +1,5 @@
-import { and, eq, gte, lt, notInArray, sql } from "drizzle-orm";
-import { AI_PENDING_STALE_MS, GROQ_LIMITS } from "@/config/ai";
+import { and, eq, gte, inArray, lt, notInArray, sql } from "drizzle-orm";
+import { AI_FEATURES, AI_PENDING_STALE_MS, BACKGROUND_LIMITS, GROQ_LIMITS } from "@/config/ai";
 import { aiCalls } from "@/lib/db/schema";
 import { isUniqueViolation } from "@/lib/db/errors";
 import type { Db } from "@/lib/db/types";
@@ -19,6 +19,16 @@ const UNCOUNTED_STATUSES = ["blocked_quota", "rate_limited"] as const;
 /** Namespace for the per-model advisory lock (arbitrary, just distinct from other lock users). */
 const LOCK_NAMESPACE = 7101;
 
+/** Derived from the feature, so a caller cannot choose its own priority. */
+export type Priority = "interactive" | "background";
+
+const BACKGROUND_FEATURES = Object.entries(AI_FEATURES)
+  .filter(([, config]) => config.background)
+  .map(([feature]) => feature);
+
+export const priorityOf = (feature: keyof typeof AI_FEATURES): Priority =>
+  AI_FEATURES[feature].background ? "background" : "interactive";
+
 const DAY_MS = 86_400_000;
 const MINUTE_MS = 60_000;
 
@@ -27,10 +37,19 @@ export interface Usage {
   minuteCalls: number;
   dayTokens: number;
   dayCalls: number;
+  /** The part of the tokens above that background features used. */
+  backgroundDayTokens: number;
+  backgroundMinuteTokens: number;
 }
 
 export type QuotaReason =
-  "input_too_large" | "day_tokens" | "day_requests" | "minute_tokens" | "minute_requests";
+  | "input_too_large"
+  | "day_tokens"
+  | "day_requests"
+  | "minute_tokens"
+  | "minute_requests"
+  | "background_day"
+  | "background_minute";
 
 export type QuotaDecision =
   { ok: true } | { ok: false; reason: QuotaReason; message: string; resetsAt: Date | null };
@@ -45,7 +64,12 @@ export const nextUtcMidnight = (now: Date) => new Date(startOfUtcDay(now).getTim
  * Pure decision. Day limits are checked before minute limits so the message is truthful: if the
  * day is full, "try again in a minute" would be wrong.
  */
-export function evaluateQuota(est: number, usage: Usage, now: Date): QuotaDecision {
+export function evaluateQuota(
+  est: number,
+  usage: Usage,
+  now: Date,
+  priority: Priority = "interactive",
+): QuotaDecision {
   const L = GROQ_LIMITS;
   const dayBlock = (reason: QuotaReason): QuotaDecision => ({
     ok: false,
@@ -60,7 +84,9 @@ export function evaluateQuota(est: number, usage: Usage, now: Date): QuotaDecisi
     resetsAt: null,
   });
 
-  if (est > L.maxRequestTokens) {
+  const background = priority === "background";
+  const maxRequest = background ? BACKGROUND_LIMITS.tokensPerMinute : L.maxRequestTokens;
+  if (est > maxRequest) {
     return {
       ok: false,
       reason: "input_too_large",
@@ -72,6 +98,15 @@ export function evaluateQuota(est: number, usage: Usage, now: Date): QuotaDecisi
   if (usage.dayCalls >= L.requestsPerDay) return dayBlock("day_requests");
   if (usage.minuteTokens + est > L.tokensPerMinute) return minuteBlock("minute_tokens");
   if (usage.minuteCalls >= L.requestsPerMinute) return minuteBlock("minute_requests");
+  // A background caller that hears no defers: its item stays queued for the next run (D11).
+  if (background) {
+    if (usage.backgroundDayTokens + est > BACKGROUND_LIMITS.tokensPerDay) {
+      return dayBlock("background_day");
+    }
+    if (usage.backgroundMinuteTokens + est > BACKGROUND_LIMITS.tokensPerMinute) {
+      return minuteBlock("background_minute");
+    }
+  }
   return { ok: true };
 }
 
@@ -80,12 +115,15 @@ export async function readUsage(db: Pick<Db, "select">, model: string, now: Date
   const minuteStart = new Date(now.getTime() - MINUTE_MS).toISOString();
   const tokens = sql`coalesce(${aiCalls.totalTokens}, ${aiCalls.estTokens})`;
   const inMinute = sql`${aiCalls.createdAt} > ${minuteStart}::timestamptz`;
+  const isBackground = inArray(aiCalls.feature, BACKGROUND_FEATURES);
   const [row] = await db
     .select({
       dayTokens: sql<number>`coalesce(sum(${tokens}), 0)::int`,
       dayCalls: sql<number>`count(*)::int`,
       minuteTokens: sql<number>`coalesce(sum(case when ${inMinute} then ${tokens} else 0 end), 0)::int`,
       minuteCalls: sql<number>`(count(*) filter (where ${inMinute}))::int`,
+      backgroundDayTokens: sql<number>`coalesce(sum(case when ${isBackground} then ${tokens} else 0 end), 0)::int`,
+      backgroundMinuteTokens: sql<number>`coalesce(sum(case when ${isBackground} and ${inMinute} then ${tokens} else 0 end), 0)::int`,
     })
     .from(aiCalls)
     .where(
@@ -95,7 +133,16 @@ export async function readUsage(db: Pick<Db, "select">, model: string, now: Date
         notInArray(aiCalls.status, [...UNCOUNTED_STATUSES]),
       ),
     );
-  return row ?? { dayTokens: 0, dayCalls: 0, minuteTokens: 0, minuteCalls: 0 };
+  return (
+    row ?? {
+      dayTokens: 0,
+      dayCalls: 0,
+      minuteTokens: 0,
+      minuteCalls: 0,
+      backgroundDayTokens: 0,
+      backgroundMinuteTokens: 0,
+    }
+  );
 }
 
 /**
@@ -134,7 +181,12 @@ export async function reserveWithQuota(
               lt(aiCalls.createdAt, new Date(at.getTime() - AI_PENDING_STALE_MS)),
             ),
           );
-        const decision = evaluateQuota(args.estTokens, await readUsage(tx, args.model, at), at);
+        const decision = evaluateQuota(
+          args.estTokens,
+          await readUsage(tx, args.model, at),
+          at,
+          priorityOf(args.feature),
+        );
         if (!decision.ok) {
           await tx.insert(aiCalls).values({
             ...args,
