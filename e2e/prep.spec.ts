@@ -135,6 +135,8 @@ test("draft a story, edit it and approve it from the keyboard", async ({ page })
   await page.keyboard.press("Space");
   await press(page, "Approve Design system in React");
   await expect(story.getByText("Approved", { exact: true })).toBeVisible();
+  await expect(button(page, "Edit Design system in React")).toBeFocused();
+  await expect(story.getByRole("status")).toHaveText("Story approved.");
   await expectNoAxeViolations(page);
   await shot(page, "stories-approved");
 
@@ -144,6 +146,19 @@ test("draft a story, edit it and approve it from the keyboard", async ({ page })
   await expectNoAxeViolations(page);
   await dialog.getByRole("button", { name: "Delete story" }).click();
   await expect(page.getByText("No stories yet.").filter({ visible: true })).toBeVisible();
+});
+
+test("an approved story asks for review when its entry is deleted", async ({ page }) => {
+  await seedProfile();
+  await seedStory();
+  await page.goto("/prep/stories");
+  const story = page.getByRole("article", { name: "Design system" });
+  await expect(story.getByText("Approved", { exact: true })).toBeVisible();
+  await sql("delete from profile_items");
+  await page.reload();
+  await expect(story.getByText("Needs review", { exact: true })).toBeVisible();
+  await expect(button(page, "Approve Design system")).toBeVisible();
+  await expectNoAxeViolations(page);
 });
 
 test("write a story by hand", async ({ page }) => {
@@ -195,9 +210,10 @@ test("the job tabs work from the keyboard and mark where you are", async ({ page
 /** An approved story linked to the seeded entry. */
 const seedStory = () =>
   sql(
-    `insert into star_stories (id, owner_id, title, situation, task, action, result, status)
+    `insert into star_stories (id, owner_id, title, situation, task, action, result, status, approval)
      select '00000000-0000-4000-8000-000000000002', id, 'Design system', '', '',
-       '${BULLET}', '', 'approved'
+       '${BULLET}', '', 'approved',
+       '{"itemIds":[],"confirmed":[]}'::jsonb
      from "user" where email = '${E2E.ownerEmail}'`,
     `insert into star_story_items (story_id, item_id, owner_id)
      select '00000000-0000-4000-8000-000000000002', id, owner_id from profile_items`,
@@ -225,6 +241,8 @@ test("likely questions: empty, blocked, grouped with stories, written again", as
   await emptyQuota();
 
   await press(page, "Write likely questions");
+  await expect(button(page, "Write them again")).toBeFocused();
+  await expect(page.getByRole("status").filter({ hasText: "Questions written." })).toHaveCount(1);
   for (const name of ["Behavioral", "Technical", "Role", "Company"]) {
     await expect(page.getByRole("heading", { level: 2, name, exact: true })).toBeVisible();
   }

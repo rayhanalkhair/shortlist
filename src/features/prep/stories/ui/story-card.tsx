@@ -23,7 +23,7 @@ import { StoryForm, type StoryValues } from "./story-form";
 
 export interface StoryView {
   id: string;
-  status: "draft" | "approved";
+  status: "draft" | "approved" | "review";
   revision: string;
   values: StoryValues;
   errors: string[];
@@ -42,6 +42,7 @@ export function StoryCard({ story, items }: { story: StoryView; items: ItemChoic
   const [ticked, setTicked] = useState({ revision: story.revision, terms: [] as string[] });
   const confirmed = ticked.revision === story.revision ? ticked.terms : [];
   const editButton = useRef<HTMLButtonElement>(null);
+  const [notice, setNotice] = useState("");
   const wasEditing = useRef(false);
 
   useEffect(() => {
@@ -155,6 +156,9 @@ export function StoryCard({ story, items }: { story: StoryView; items: ItemChoic
           </p>
         ) : null}
 
+        <p role="status" className="sr-only">
+          {notice}
+        </p>
         <div className="flex flex-wrap gap-2">
           {approved ? null : (
             <Button
@@ -163,16 +167,24 @@ export function StoryCard({ story, items }: { story: StoryView; items: ItemChoic
               aria-busy={pending}
               onClick={() => {
                 if (!ready || pending) return;
-                run(async () => {
-                  const result = await confirmStory({
-                    id: story.id,
-                    revision: story.revision,
-                    acknowledged: confirmed,
-                  });
-                  // A refusal can mean the profile or the story moved on: show what is true now.
-                  if (!result.ok) router.refresh();
-                  return result;
-                });
+                setNotice("");
+                run(
+                  async () => {
+                    const result = await confirmStory({
+                      id: story.id,
+                      revision: story.revision,
+                      acknowledged: confirmed,
+                    });
+                    // A refusal can mean the profile or the story moved on: show what is true now.
+                    if (!result.ok) router.refresh();
+                    return result;
+                  },
+                  () => {
+                    // The button goes away once approved, so focus moves to one that stays.
+                    editButton.current?.focus();
+                    setNotice(t("approvedNotice"));
+                  },
+                );
               }}
             >
               <Check aria-hidden />
@@ -185,6 +197,7 @@ export function StoryCard({ story, items }: { story: StoryView; items: ItemChoic
             aria-label={t("editNamed", { title })}
             onClick={() => {
               setError(null);
+              setNotice("");
               setEditing(true);
             }}
           >

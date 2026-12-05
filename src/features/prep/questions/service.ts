@@ -187,9 +187,9 @@ export async function generateQuestions(
   let saved = false;
   try {
     const gaps = await fitGaps(db, ownerId, jobId);
-    // A story the bank no longer backs is not offered.
+    // A story whose approval no longer holds is not offered.
     const stories = (await listStories(db, ownerId))
-      .filter((s) => s.row.status === "approved" && s.errors.length === 0)
+      .filter((s) => s.approved)
       .slice(0, STORIES_MAX);
 
     let aiCallId: string | null = null;

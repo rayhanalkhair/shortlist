@@ -95,7 +95,7 @@ const CURRENCIES: Record<string, string> = {
 
 /** A figure: not part of a name such as "S3", with its currency, thousands, decimals, scale and unit. */
 const NUMBER =
-  /(?:(?<![\p{L}])(US\$|S\$|USD|IDR|SGD|EUR|GBP|Rp\.?|US)\s?|([$€£])\s?)?(?<![\p{L}\d]|\d[.,])(\d{1,3}(?:[.,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?)((?:\s?(?:hundred|thousand|million|billion|dozen)(?![\p{L}\d]))+|(?:k|mm|mn|m|bn|b)(?![\p{L}\d]))?(\s?%|\s?percent\b|x(?![\p{L}\d]))?(\s?(?:dollars|rupiah|euros)\b)?/giu;
+  /(?:(?<![\p{L}])(US\$|S\$|USD|IDR|SGD|EUR|GBP|Rp\.?|US)\s?|([$€£])\s?)?(?<![\p{L}\d]|\d[.,])(\d{1,3}(?:[.,]\d{3})+(?!\d)|\d+(?:[.,]\d+)?)((?:\s?(?:hundred|thousand|million|billion|dozen)(?![\p{L}\d]))+|(?:k|mm|mn|m|bn|b)(?![\p{L}\d]))?([\s-]?(?:%|per[\s-]?cent(?:age(?:[\s-]?points?)?)?\b|pct\b)|x(?![\p{L}\d]))?(\s?(?:dollars|rupiah|euros)\b)?/giu;
 
 const prepare = (text: string) =>
   wordsToDigits(text.normalize("NFKC"))

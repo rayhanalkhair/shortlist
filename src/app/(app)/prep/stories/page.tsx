@@ -38,13 +38,13 @@ export default async function StoriesPage() {
             {t("list")}
           </h2>
           <ul className="flex flex-col">
-            {stories.map(({ row, itemIds, revision, errors, warnings }) => (
+            {stories.map(({ row, itemIds, revision, errors, warnings, approved, needsReview }) => (
               <StoryCard
                 key={row.id}
                 items={items}
                 story={{
                   id: row.id,
-                  status: row.status,
+                  status: approved ? "approved" : needsReview ? "review" : "draft",
                   revision,
                   errors,
                   warnings,

@@ -436,7 +436,8 @@
     "uses": "AI drafting uses your quota. Numbers come only from the chosen entries.",
     "status": {
       "draft": "Draft",
-      "approved": "Approved"
+      "approved": "Approved",
+      "review": "Needs review"
     },
     "basedOn": "Draws on: {entries}",
     "noEntries": "Not linked to a profile entry.",
@@ -463,7 +464,8 @@
       "save": "Save story",
       "saving": "Saving",
       "cancel": "Cancel"
-    }
+    },
+    "approvedNotice": "Story approved."
   },
   "questions": {
     "empty": {
@@ -487,6 +489,7 @@
     "why": "Why they may ask",
     "gap": "Gap: {gap}",
     "stories": "Stories to use",
-    "bank": "Open the STAR bank"
+    "bank": "Open the STAR bank",
+    "written": "Questions written."
   }
 }

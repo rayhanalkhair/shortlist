@@ -17,6 +17,10 @@ export interface Story {
   /** Checked against the bank as it is now. */
   errors: string[];
   warnings: string[];
+  /** Approved, and everything that approval covered still holds. Only these are used elsewhere. */
+  approved: boolean;
+  /** Approved once, but the bank has changed under it. */
+  needsReview: boolean;
 }
 
 const GONE = "That story no longer exists.";
@@ -40,12 +44,27 @@ const revisionOf = (row: StoryRow, itemIds: string[]) =>
 const owned = (ownerId: string, id: string) =>
   and(eq(starStories.id, id), eq(starStories.ownerId, ownerId));
 
+function stillCovered(row: StoryRow, itemIds: string[], warnings: string[]): boolean {
+  const confirmed = new Set(row.approval?.confirmed.map((w) => w.toLowerCase()));
+  return (
+    row.approval !== null &&
+    row.approval.itemIds.every((id) => itemIds.includes(id)) &&
+    warnings.every((w) => confirmed.has(w.toLowerCase()))
+  );
+}
+
 function toStory(row: StoryRow, itemIds: string[], bank: Bank): Story {
+  const verdict = verifyStory(row, itemIds, bank);
+  const marked = row.status === "approved";
+  const approved =
+    marked && verdict.errors.length === 0 && stillCovered(row, itemIds, verdict.warnings);
   return {
     row,
     itemIds,
     revision: revisionOf(row, itemIds),
-    ...verifyStory(row, itemIds, bank),
+    ...verdict,
+    approved,
+    needsReview: marked && !approved,
   };
 }
 
@@ -159,7 +178,7 @@ export async function saveStory(
     if (!next.ok) return next;
     await tx
       .update(starStories)
-      .set({ ...next.data.story, status: "draft", updatedAt: new Date() })
+      .set({ ...next.data.story, status: "draft", approval: null, updatedAt: new Date() })
       .where(owned(ownerId, id));
     await tx
       .delete(starStoryItems)
@@ -190,7 +209,11 @@ export async function approveStory(
     }
     await tx
       .update(starStories)
-      .set({ status: "approved", updatedAt: new Date() })
+      .set({
+        status: "approved",
+        approval: { itemIds, confirmed: warnings },
+        updatedAt: new Date(),
+      })
       .where(owned(ownerId, id));
     return ok({ id });
   });

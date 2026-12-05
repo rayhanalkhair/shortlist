@@ -18,6 +18,13 @@ const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" 
 
 export const storyStatus = pgEnum("story_status", ["draft", "approved"]);
 
+/** What an approval covered. When the bank no longer matches it, the story needs a new one. */
+export interface StoryApproval {
+  itemIds: string[];
+  /** The warnings the person confirmed. */
+  confirmed: string[];
+}
+
 export const starStories = pgTable(
   "star_stories",
   {
@@ -32,6 +39,7 @@ export const starStories = pgTable(
     result: text("result").notNull(),
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     status: storyStatus("status").notNull().default("draft"),
+    approval: jsonb("approval").$type<StoryApproval>(),
     createdAt: ts("created_at").notNull().defaultNow(),
     updatedAt: ts("updated_at").notNull().defaultNow(),
   },

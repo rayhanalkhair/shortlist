@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "72784739-31f1-48de-98ef-c4cf10b332fb",
+  "prevIds": [
+    "ebf23bcc-68be-40c7-a42c-3c771dca621b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "star_stories",
+        "approval"
+      ],
+      "writes": [
+        "s|col|public.star_stories.approval",
+        "n|col|public.star_stories.approval",
+        "e|col|public.star_stories.approval"
+      ],
+      "reads": [
+        "n|tbl|public.star_stories",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "star_stories",
+        "name": "approval",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

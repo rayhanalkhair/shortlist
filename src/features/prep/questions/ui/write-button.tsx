@@ -16,10 +16,12 @@ export function WriteQuestionsButton({ jobId, again }: { jobId: string; again: b
   const key = useRef<string | null>(null);
   const [error, setError] = useState<{ message: string; blocked: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
+  const [written, setWritten] = useState(false);
 
   const run = () => {
     if (pending) return;
     setError(null);
+    setWritten(false);
     key.current ??= crypto.randomUUID();
     const sent = key.current;
     startTransition(async () => {
@@ -27,6 +29,7 @@ export function WriteQuestionsButton({ jobId, again }: { jobId: string; again: b
         const result = await writeQuestions({ jobId, key: sent });
         if (result.ok) {
           key.current = null;
+          setWritten(true);
           router.refresh();
           return;
         }
@@ -55,7 +58,7 @@ export function WriteQuestionsButton({ jobId, again }: { jobId: string; again: b
       </Button>
       <p className="text-muted-foreground text-xs">{t("uses")}</p>
       <p role="status" className="sr-only">
-        {pending ? t("writing") : ""}
+        {pending ? t("writing") : written ? t("written") : ""}
       </p>
     </div>
   );

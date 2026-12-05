@@ -2,6 +2,7 @@ import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AI_PENDING_STALE_MS, GROQ_LIMITS } from "../../src/config/ai.ts";
 import { assessFit } from "../../src/features/fit/service.ts";
+import { deleteItem } from "../../src/features/profile/service.ts";
 import { generateQuestions, getQuestions } from "../../src/features/prep/questions/service.ts";
 import { approveStory, createStory, getStory } from "../../src/features/prep/stories/service.ts";
 import { FAKE_FIXTURES } from "../../src/lib/ai/adapters/fixtures.ts";
@@ -116,6 +117,15 @@ export function defineQuestionSuite(
       expect(seen[0]?.input).not.toContain("ana.private@example.test");
       const { set } = await getQuestions(handle.db, s.ownerId, s.jobId);
       expect(set?.questions[0]?.storyIds).toEqual([id]);
+    });
+
+    it("does not offer a story whose entry was deleted after approval", async () => {
+      const s = await world.scene();
+      await approved(s, "Design system");
+      must(await deleteItem(handle.db, s.ownerId, s.itemId));
+      const { client, seen } = world.scripted(answer(11));
+      must(await run(s, client));
+      expect(seen[0]?.input).toContain("Stories: none");
     });
 
     it("saves nothing for an unknown alias or too few questions", async () => {

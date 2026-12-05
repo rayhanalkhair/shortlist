@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { deleteItem } from "../../src/features/profile/service.ts";
+import { deleteItem, updateItem } from "../../src/features/profile/service.ts";
 import {
   approveStory,
   createStory,
@@ -131,6 +131,43 @@ export function defineStorySuite(label: string, setup: () => Promise<TestDbHandl
         "validation",
       );
       expect(before.revision).not.toBe(changed.revision);
+    });
+
+    const approve = async (ownerId: string, id: string) => {
+      const found = await read(ownerId, id);
+      must(await approveStory(handle.db, ownerId, id, found.warnings, found.revision));
+    };
+
+    it("asks for a new approval when a linked entry is deleted", async () => {
+      const s = await world.scene();
+      const id = await create(s);
+      await approve(s.ownerId, id);
+      expect(await read(s.ownerId, id)).toMatchObject({ approved: true, needsReview: false });
+      must(await deleteItem(handle.db, s.ownerId, s.itemId));
+      expect(await read(s.ownerId, id)).toMatchObject({ approved: false, needsReview: true });
+      await approve(s.ownerId, id);
+      expect(await read(s.ownerId, id)).toMatchObject({ approved: true, needsReview: false });
+    });
+
+    it("asks again when the bank stops backing a name, and not for an unrelated edit", async () => {
+      const s = await world.scene();
+      const id = await create(s);
+      await approve(s.ownerId, id);
+      const edit = (title: string, org: string) =>
+        updateItem(handle.db, s.ownerId, s.itemId, {
+          kind: "experience",
+          title,
+          org,
+          startDate: "2021-03",
+          isCurrent: true,
+          bullets: [{ text: BULLET }],
+        });
+      must(await edit("Web Engineer", "Acme"));
+      expect((await read(s.ownerId, id)).approved).toBe(true);
+      must(await edit("Web Engineer", "Globex"));
+      const after = await read(s.ownerId, id);
+      expect(after.warnings).toContain("Acme");
+      expect(after).toMatchObject({ approved: false, needsReview: true });
     });
 
     it("drops the link when the item is deleted", async () => {

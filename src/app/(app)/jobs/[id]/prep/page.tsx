@@ -24,9 +24,7 @@ export default async function JobPrepPage({ params }: { params: Promise<{ id: st
   if (!job) notFound();
 
   const { set, writing } = await getQuestions(db, owner.data.ownerId, job.id);
-  const approved = (await listStories(db, owner.data.ownerId)).filter(
-    (s) => s.row.status === "approved" && s.errors.length === 0,
-  );
+  const approved = (await listStories(db, owner.data.ownerId)).filter((s) => s.approved);
   const stories = new Map(approved.map((s) => [s.row.id, s.row.title]));
   const hasFit = (await getLatestFit(db, owner.data.ownerId, job.id)) !== null;
   const t = await getTranslations("questions");
@@ -55,23 +53,29 @@ export default async function JobPrepPage({ params }: { params: Promise<{ id: st
   return (
     <div className="flex flex-col gap-6">
       {busy}
-      {set ? (
-        <>
-          <WriteQuestionsButton jobId={job.id} again />
+      {/* The button keeps its place in both states, so it keeps focus and its announcement. */}
+      <div
+        className={
+          set ? "flex flex-col gap-3" : "bg-muted flex flex-col items-start gap-3 rounded-2xl p-6"
+        }
+      >
+        {set ? null : (
+          <div className="flex flex-col gap-3">
+            <h2 className="text-xl font-semibold tracking-tight">{t("empty.title")}</h2>
+            <p className="text-muted-foreground">{t("empty.text")}</p>
+            {hasFit ? null : <p className="text-muted-foreground">{t("empty.noFit")}</p>}
+          </div>
+        )}
+        <WriteQuestionsButton jobId={job.id} again={set !== null} />
+        {set ? (
           <p className="text-muted-foreground text-xs">
             {t("made", { date: date.format(set.createdAt) })} {bankLink}
           </p>
-          <QuestionList questions={set.questions} stories={stories} />
-        </>
-      ) : (
-        <div className="bg-muted flex flex-col items-start gap-3 rounded-2xl p-6">
-          <h2 className="text-xl font-semibold tracking-tight">{t("empty.title")}</h2>
-          <p className="text-muted-foreground">{t("empty.text")}</p>
-          {hasFit ? null : <p className="text-muted-foreground">{t("empty.noFit")}</p>}
-          <WriteQuestionsButton jobId={job.id} again={false} />
-          {bankLink}
-        </div>
-      )}
+        ) : (
+          bankLink
+        )}
+      </div>
+      {set ? <QuestionList questions={set.questions} stories={stories} /> : null}
     </div>
   );
 }

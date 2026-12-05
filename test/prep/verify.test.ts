@@ -69,6 +69,16 @@ describe("story check", () => {
     expect(errors(input)).toContain(term);
   });
 
+  it.each(["per cent", "percent", "-percent", " percentage points", " per-cent", " pct"])(
+    "reads a figure followed by '%s' as a percentage",
+    (unit) => {
+      const glued = unit.startsWith("-") || unit.startsWith(" ") ? unit : ` ${unit}`;
+      // 30% is in the linked item; a bare 5M is too, but 5 million percent is not.
+      expect(errors(story(`Cut load time by 30${glued}.`))).toBe("");
+      expect(errors(story(`Cut load time by 2021${glued}.`))).toContain("2021%");
+    },
+  );
+
   it("warns about names and claims the bank does not have", () => {
     const { warnings } = verifyStory(
       story("Google adopted it and I became a senior lead."),
