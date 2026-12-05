@@ -1,6 +1,15 @@
 "use client";
 
-import { Briefcase, Globe, LogOut, MessageSquareText, Sparkles, Upload, User } from "lucide-react";
+import {
+  Briefcase,
+  Globe,
+  LogOut,
+  MessageSquareText,
+  Settings,
+  Sparkles,
+  Upload,
+  User,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -159,6 +168,22 @@ export function AppSidebar({ usage, locale }: { usage: UsageView[] | null; local
                     </SidebarMenuSubButton>
                   </SidebarMenuSubItem>
                 </SidebarMenuSub>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={pathname.startsWith("/settings")}
+                  render={
+                    <Link
+                      href="/settings"
+                      onClick={() => {
+                        setOpenMobile(false);
+                      }}
+                    />
+                  }
+                >
+                  <Settings aria-hidden />
+                  {t("settings")}
+                </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroup>

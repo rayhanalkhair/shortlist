@@ -22,7 +22,8 @@
     "search": "Search",
     "jobs": "Jobs",
     "prep": "Prep",
-    "stories": "STAR bank"
+    "stories": "STAR bank",
+    "settings": "Settings"
   },
   "signIn": {
     "title": "Sign in",
@@ -580,5 +581,36 @@
     "abandonBody": "It ends without a summary, and its feedback is no longer shown.",
     "abandonYes": "Abandon interview",
     "keep": "Keep it"
+  },
+  "settings": {
+    "heading": "Settings",
+    "sections": "Settings sections",
+    "tabs": {
+      "prefs": "Preferences",
+      "quota": "Quota"
+    },
+    "prefs": {
+      "title": "Search preferences",
+      "lead": "What you are looking for. Lead ranking will use these.",
+      "titles": "Target titles",
+      "addTitle": "Add a target title",
+      "add": "Add",
+      "removeTitle": "Remove {name}",
+      "locations": "Locations",
+      "commas": "Separate with commas.",
+      "remoteOk": "Remote is fine",
+      "salary": "Minimum salary",
+      "currency": "Currency",
+      "exclude": "Exclude keywords",
+      "save": "Save preferences",
+      "saving": "Saving",
+      "saved": "Preferences saved."
+    },
+    "quota": {
+      "lead": "The free AI plan has a daily and a per-minute limit. Background work such as email reading is capped so it leaves room for you.",
+      "today": "{percent}% of today",
+      "background": "Background share: {percent}% (cap {cap}%).",
+      "interactiveOnly": "Used only by work you start."
+    }
   }
 }
