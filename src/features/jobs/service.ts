@@ -218,17 +218,31 @@ export async function setJobStatus(
 
 /**
  * "I submitted it" from the apply kit. Only a job not yet further along moves to applied, so a page
- * left open cannot pull an interview back.
+ * left open cannot pull an interview back. The status is checked by the update itself.
  */
 export async function submitApplication(
   db: Db,
   ownerId: string,
   jobId: string,
 ): Promise<Result<{ status: JobStatus; appliedAt: Date | null }>> {
-  const job = await getJob(db, ownerId, jobId);
-  if (!job) return fail("not_found", "That job no longer exists.");
-  if (!["saved", "applying", "applied"].includes(job.status)) {
-    return fail("conflict", "This job has moved on since the page was opened. Reload the page.");
-  }
-  return setJobStatus(db, ownerId, jobId, "applied");
+  const now = new Date();
+  const [row] = await db
+    .update(jobs)
+    .set({
+      status: "applied",
+      updatedAt: now,
+      appliedAt: sql`coalesce(${jobs.appliedAt}, ${now.toISOString()}::timestamptz)`,
+    })
+    .where(
+      and(
+        eq(jobs.id, jobId),
+        eq(jobs.ownerId, ownerId),
+        inArray(jobs.status, ["saved", "applying", "applied"]),
+      ),
+    )
+    .returning({ status: jobs.status, appliedAt: jobs.appliedAt });
+  if (row) return ok(row);
+  return (await getJob(db, ownerId, jobId))
+    ? fail("conflict", "This job has moved on since the page was opened. Reload the page.")
+    : fail("not_found", "That job no longer exists.");
 }

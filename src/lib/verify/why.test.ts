@@ -106,3 +106,40 @@ describe("why-company and why-role check", () => {
     expect(check("I like the work.", ["nope"]).errors).toHaveLength(1);
   });
 });
+
+describe("what the review found", () => {
+  it.each([
+    "This role matches 5 years of React experience.",
+    "The role needs 5 years of React, which Ana Putri has.",
+    "Your team will get 5 years of React from Ana.",
+    "Your next hire has 5 years of Kubernetes.",
+    "Your stack suits someone with 5 years of React; that is the case here.",
+    "The role needs five years of React which is covered.",
+    "Your team gets 2 million shoppers worth of care from Ana.",
+    "They get an applicant with 2 million shoppers served.",
+  ])("refuses a post figure handed to the applicant: %s", (text) => {
+    expect(check(text).errors).toHaveLength(1);
+  });
+
+  it.each(["Acme has 40 offices.", "Acme grew 30%.", "Acme was founded in 2021."])(
+    "never lets the profile back a company figure: %s",
+    (text) => {
+      expect(check(text).errors[0]).toContain("the job post does not have");
+    },
+  );
+
+  it("warns when a profile word is attributed to the company", () => {
+    expect(check("Your team works with Initech.").warnings).toEqual(["Initech"]);
+  });
+
+  it.each([
+    ["PT Maju Jaya Tbk", "PT Maju Jaya serves 2 million shoppers."],
+    ["Acme Inc.", "Acme Inc. serves 2 million shoppers."],
+    ["Acme", "Your product, e.g. the storefront, serves 2 million shoppers."],
+    ["Acme", "The Frontend Engineer role asks for 5+ years of React."],
+    ["Acme", "They ask for 5+ years of React."],
+  ])("accepts an honest company fact (%s): %s", (company, text) => {
+    const post = { ...job, company, rawText: `${job.rawText} ${company} is hiring.` };
+    expect(verifyWhy(text, bank, post, null)).toEqual({ errors: [], warnings: [] });
+  });
+});

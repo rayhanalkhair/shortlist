@@ -848,7 +848,7 @@
       "cancel": "Cancel",
       "saved": "Saved.",
       "fix": "Edit it before you copy it.",
-      "check": "Check before you send: {terms} is not backed by your profile or the post.",
+      "check": "Check before you send. Not found in your profile or the post: {terms}.",
       "confirmTitle": "Replace your edits?",
       "confirmBody": "Drafting again replaces both answers, including the one you edited.",
       "confirmYes": "Replace and draft"

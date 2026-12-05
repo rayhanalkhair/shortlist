@@ -153,7 +153,7 @@ test("tailor, freeze, write a letter, use the apply kit and mark it submitted", 
   await expectNoAxeViolations(page);
   await box.fill("I built the design system for Initech.");
   await press(page, "Save");
-  await expect(main(page, /Check before you send: "Initech"/)).toBeVisible();
+  await expect(main(page, /Not found in your profile or the post: "Initech"/)).toBeVisible();
   await expect(button(page, "Edit Why this role")).toBeFocused();
   await expectNoAxeViolations(page);
 
