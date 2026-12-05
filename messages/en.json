@@ -36,6 +36,9 @@
     "unadded": "Add the comment you are writing, or clear it, before sending.",
     "tooMany": "A review takes at most 50 comments.",
     "failed": "It was not sent. Try again.",
+    "errorHeading": "The page could not be loaded.",
+    "errorBody": "Wait a moment, then try again.",
+    "retry": "Try again",
     "goneHeading": "This page does not exist.",
     "goneBody": "The link may be wrong, or the owner may have stopped sharing it."
   },

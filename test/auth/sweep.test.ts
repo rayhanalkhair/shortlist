@@ -355,7 +355,8 @@ describe("the public reviewer page", () => {
   });
 
   it("reads data only through the share service", () => {
-    const allowed = /^@\/(lib\/db$|config\/app$|features\/share\/|features\/resumes\/format$)/;
+    const allowed =
+      /^@\/(lib\/db$|config\/app$|features\/share\/|features\/resumes\/format$|components\/)/;
     for (const file of reachable) {
       const imports = [...file.source.matchAll(/from "(@\/[^"]+)"/g)].map((m) => m[1] ?? "");
       expect(

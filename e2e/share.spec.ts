@@ -134,7 +134,7 @@ test("share a frozen resume, review it as a guest, then revoke the link", async 
   await expectNoAxeViolations(guest.page);
   await shot(guest.page, "review-added", info.project.name);
   await press(guest.page, "Send my review");
-  await expect(guest.page.getByText("Thank you. Your review was sent.")).toBeVisible();
+  await expect(guest.page.getByText("Thank you. Your review was sent.")).toBeFocused();
   await expectNoAxeViolations(guest.page);
   expect(errors).toEqual([]);
   expect(await guest.context.cookies()).toEqual([]);
@@ -150,7 +150,7 @@ test("share a frozen resume, review it as a guest, then revoke the link", async 
   await expect(reviews.getByRole("heading", { name: "Dewi" })).toBeVisible();
   await expect(reviews.getByText("Lead with the result. <b>not bold</b>")).toBeVisible();
   await expect(page.getByRole("region", { name: "AI critic" })).toBeVisible();
-  await expect(page.getByText(/Reviews: 1, comments: 1/)).toBeVisible();
+  await expect(page.getByText(/Reviews: 1, comments: 1/).filter({ visible: true })).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, "share-reviewed", info.project.name);
 
@@ -161,10 +161,13 @@ test("share a frozen resume, review it as a guest, then revoke the link", async 
   );
   await expectNoAxeViolations(page);
   await press(page, "Revoke the link Review by Dewi");
+  await press(page, "Keep");
+  await expect(button(page, "Revoke the link Review by Dewi")).toBeFocused();
+  await press(page, "Revoke the link Review by Dewi");
   await expect(button(page, "Revoke link")).toBeFocused();
   await expectNoAxeViolations(page);
   await page.keyboard.press("Enter");
-  await expect(page.getByText("Link revoked.")).toBeVisible();
+  await expect(page.getByText("Link revoked.")).toBeFocused();
   await expect(page.locator("#main").getByText("Revoked", { exact: true })).toBeVisible();
   await expectNoAxeViolations(page);
   await shot(page, "share-settings", info.project.name);
@@ -210,6 +213,28 @@ test("a link that stops working while the page is open refuses the review", asyn
     guest.page.getByRole("heading", { name: "This page does not exist." }),
   ).toBeVisible();
   expect(await sql("select 1 from reviews")).toEqual([]);
+  await guest.context.close();
+});
+
+test("a failure on the reviewer page says what to do and recovers", async ({ page, browser }) => {
+  test.setTimeout(120_000);
+  await frozenResume(page);
+  await page.getByLabel("Link label").fill("Mentor");
+  await press(page, "Create link");
+  const address = (await page.getByText(/\/r\/[A-Za-z0-9_-]{43}$/).textContent()) ?? "";
+  const guest = await guestPage(browser);
+  await sql("alter table share_links rename to share_links_away");
+  try {
+    await guest.page.goto(new URL(address).pathname);
+    await expect(
+      guest.page.getByRole("heading", { name: "The page could not be loaded." }),
+    ).toBeVisible();
+    await expectNoAxeViolations(guest.page);
+  } finally {
+    await sql("alter table share_links_away rename to share_links");
+  }
+  await press(guest.page, "Try again");
+  await expect(guest.page.getByRole("heading", { level: 1, name: "Resume review" })).toBeVisible();
   await guest.context.close();
 });
 

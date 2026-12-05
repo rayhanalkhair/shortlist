@@ -724,3 +724,6 @@ Overrides §10.4, §11 and §12 where they differ.
 - A comment is about the whole resume or one of its sections; `comments.target_ref` is not used.
 - Per link: 3 reviews, 50 comments, and 5 submit attempts in 10 minutes. Only well-formed attempts on a working link are counted. Name up to 80 characters, comment up to 2,000.
 - A human review has no score and an empty summary.
+- Comments keep the order the reviewer added them. Control and text-direction characters are dropped.
+- The owner cannot delete a review, and revoking a link does not hide what came through it. A submit whose answer is lost can be sent again and is then stored twice.
+- If the page fails it shows an error state with "Try again" and says nothing about the cause.

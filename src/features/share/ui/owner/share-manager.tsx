@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { CopyField } from "@/components/copy-field";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
@@ -42,8 +42,16 @@ export function ShareManager({
   const [made, setMade] = useState<{ id: string; label: string; url: string } | null>(null);
   const [asking, setAsking] = useState<string | null>(null);
   const [note, setNote] = useState("");
+  /** The link whose question was just dismissed: its button takes the keyboard back. */
+  const [back, setBack] = useState<string | null>(null);
+  const done = useRef<HTMLParagraphElement>(null);
   // Opening the question moves the keyboard to its answer; stable, so it happens once.
   const focus = useCallback((element: HTMLButtonElement | null) => element?.focus(), []);
+
+  // The revoke button is gone once it worked; the confirmation takes the keyboard.
+  useEffect(() => {
+    if (note) done.current?.focus();
+  }, [note]);
 
   const create = () => {
     setNote("");
@@ -140,16 +148,22 @@ export function ShareManager({
         </p>
       ) : null}
 
+      {/* Always in the page, so that filling it is announced. */}
+      <p role="status" className="text-success text-[13px] font-medium empty:sr-only">
+        {made ? t("made") : ""}
+      </p>
       {made ? (
         <div className="bg-success-soft flex flex-col gap-2 rounded-lg p-3">
-          <p role="status" className="text-success text-[13px] font-medium">
-            {t("made")}
-          </p>
           <CopyField label={t("linkFor", { label: made.label })} text={made.url} />
         </div>
       ) : null}
 
-      <p role="status" className="text-muted-foreground text-xs empty:hidden">
+      <p
+        ref={done}
+        tabIndex={-1}
+        role="status"
+        className="text-muted-foreground text-xs empty:sr-only"
+      >
         {note}
       </p>
 
@@ -186,6 +200,7 @@ export function ShareManager({
                       size="sm"
                       onClick={() => {
                         setAsking(null);
+                        setBack(link.id);
                       }}
                     >
                       {t("keep")}
@@ -198,6 +213,7 @@ export function ShareManager({
                   size="sm"
                   className="self-start"
                   aria-label={t("revokeNamed", { label: link.label })}
+                  ref={back === link.id ? focus : undefined}
                   onClick={() => {
                     setAsking(link.id);
                   }}

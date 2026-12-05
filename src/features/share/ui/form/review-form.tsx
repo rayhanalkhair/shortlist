@@ -3,7 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +33,9 @@ export function ReviewForm({ token, sections }: { token: string; sections: Share
   const [pending, startTransition] = useTransition();
   const next = useRef(0);
   const box = useRef<HTMLTextAreaElement>(null);
+
+  // The form goes away once sent, so the keyboard moves to what replaced it.
+  const thanked = useCallback((element: HTMLParagraphElement | null) => element?.focus(), []);
 
   const add = () => {
     setNote("");
@@ -89,7 +92,12 @@ export function ReviewForm({ token, sections }: { token: string; sections: Share
 
   if (sent) {
     return (
-      <p role="status" className="bg-success-soft text-success rounded-lg p-3 font-medium">
+      <p
+        ref={thanked}
+        tabIndex={-1}
+        role="status"
+        className="bg-success-soft text-success rounded-lg p-3 font-medium"
+      >
         {t("sent")}
       </p>
     );

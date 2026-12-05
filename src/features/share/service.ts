@@ -214,6 +214,9 @@ export async function submitReview(
   now = new Date(),
 ): Promise<Result<{ comments: number }>> {
   if (!TOKEN.test(token)) return fail("not_found", GONE);
+  // Looked up without a lock first, so a guessed token never costs a transaction.
+  const [found] = await db.select({ id: shareLinks.id }).from(shareLinks).where(live(token, now));
+  if (!found) return fail("not_found", GONE);
   // A refusal returns rather than throws, so the attempt it counted stays counted.
   return db.transaction(async (tx) => {
     const [link] = await tx.select().from(shareLinks).where(live(token, now)).for("update");
@@ -243,7 +246,7 @@ export async function submitReview(
     if (input.comments.length > room) {
       return fail(
         "limit",
-        room > 0 ? `This link can take ${String(room)} more comments. Remove some.` : FULL,
+        room > 0 ? `Room left on this link, in comments: ${String(room)}. Remove some.` : FULL,
       );
     }
 
@@ -262,12 +265,13 @@ export async function submitReview(
       .returning({ id: reviews.id });
     if (!review) throw new Error("review insert returned no row");
     await tx.insert(comments).values(
-      input.comments.map((c) => ({
+      // A millisecond apart, so they are read back in the order they were written.
+      input.comments.map((c, i) => ({
         ownerId: link.ownerId,
         reviewId: review.id,
         section: c.section,
         text: c.text,
-        createdAt: now,
+        createdAt: new Date(now.getTime() + i),
       })),
     );
     return ok({ comments: input.comments.length });

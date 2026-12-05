@@ -1,7 +1,11 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GuestReview } from "../../src/features/share/schema.ts";
-import { createShareLink, submitReview } from "../../src/features/share/service.ts";
+import {
+  createShareLink,
+  listHumanReviews,
+  submitReview,
+} from "../../src/features/share/service.ts";
 import { comments, reviews, shareLinks } from "../../src/lib/db/schema/index.ts";
 import type { TestDbHandle } from "../db/harness.ts";
 import { code, createWorld, must, type World } from "../support/world.ts";
@@ -73,6 +77,23 @@ export function defineShareSubmitSuite(
         },
       ]);
       expect(now.comments.map((c) => c.text).sort()).toEqual(["Point 1", "Point 2"]);
+    });
+
+    it("gives the owner comments back in the order the reviewer wrote them", async () => {
+      const s = await shared();
+      must(await submitReview(handle.db, s.token, review(12)));
+      const [first] = await listHumanReviews(handle.db, s.ownerId, s.versionId);
+      expect(first?.comments.map((c) => c.text)).toEqual(
+        Array.from({ length: 12 }, (_, i) => `Point ${String(i + 1)}`),
+      );
+    });
+
+    it("drops text direction overrides, which could disguise a name", () => {
+      const parsed = GuestReview.parse({
+        name: "De\u202Ewi\u2066",
+        comments: [{ section: "general", text: "a\u202Bb\u2069" }],
+      });
+      expect(parsed).toEqual({ name: "Dewi", comments: [{ section: "general", text: "ab" }] });
     });
 
     it("takes at most 3 reviews a link", async () => {

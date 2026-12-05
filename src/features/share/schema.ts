@@ -20,9 +20,15 @@ export const SHARE_SECTIONS = [
 ] as const;
 export type ShareSection = (typeof SHARE_SECTIONS)[number];
 
-/** Control characters other than a line break or tab are dropped; Postgres refuses NUL outright. */
+/**
+ * Control characters other than a line break or tab are dropped (Postgres refuses NUL outright), and
+ * so are text direction overrides, which could disguise what a visitor typed.
+ */
 const clean = (value: string) =>
-  value.replace(/\p{Cc}/gu, (c) => (c === "\n" || c === "\t" ? c : "")).trim();
+  value
+    .replace(/\p{Cc}/gu, (c) => (c === "\n" || c === "\t" ? c : ""))
+    .replace(/[\u202A-\u202E\u2066-\u2069]/g, "")
+    .trim();
 
 const typed = (max: number, empty: string, long: string) =>
   z
