@@ -17,9 +17,9 @@ if (!process.env.TEST_PG_URL) {
   process.exit(process.env.CI ? 1 : 0);
 }
 
-const run = spawnSync(
-  "pnpm",
-  ["exec", "vitest", "run", "test/db/pg.test.ts", "test/ai/quota-pg.test.ts"],
-  { stdio: "inherit", shell: true },
-);
+// The filter matches every real-Postgres file (`pg.test.ts`, `*-pg.test.ts`), never the PGlite ones.
+const run = spawnSync("pnpm", ["exec", "vitest", "run", "pg.test"], {
+  stdio: "inherit",
+  shell: true,
+});
 process.exit(run.status ?? 1);
