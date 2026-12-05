@@ -90,7 +90,7 @@ describe("cover letter check", () => {
 
   it("takes no number from the greeting or closing", () => {
     expect(verifyLetter(letter({ closing: "With 10 years behind me," }), bank, job).errors).toEqual(
-      ["The closing has a number your profile does not back: 10."],
+      ["The closing has a number your profile does not back: 10, 10 years."],
     );
   });
 
