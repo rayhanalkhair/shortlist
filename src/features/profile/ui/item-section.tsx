@@ -68,7 +68,7 @@ function ItemRow({
 
   if (editing) {
     return (
-      <li className="border-t py-5">
+      <li id={`item-${item.id}`} className="border-t py-5">
         <ItemForm
           kind={item.kind}
           item={item}
@@ -98,7 +98,7 @@ function ItemRow({
   };
 
   return (
-    <li className="border-t py-5">
+    <li id={`item-${item.id}`} className="border-t py-5">
       <article className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="text-base font-semibold tracking-tight">{item.title}</h3>
