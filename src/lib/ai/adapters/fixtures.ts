@@ -1,4 +1,5 @@
 import type { CoverLetterResult } from "@/features/cover-letters/schema";
+import type { LeadExtractResult } from "@/features/intake/email/schema";
 import type { FitResult } from "@/features/fit/schema";
 import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
@@ -40,6 +41,9 @@ export const FAKE_FIXTURES = {
       { name: "React", category: "Frameworks" },
     ],
   } satisfies ImportParse,
+  lead_extract: {
+    leads: [{ link: "l1", title: "Frontend Engineer", company: "Acme", location: "Jakarta" }],
+  } satisfies LeadExtractResult,
   parse_job: {
     title: "Frontend Engineer",
     company: "Acme",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { z } from "zod";
+import { LeadExtractResult } from "../../src/features/intake/email/schema.ts";
 import { FitResult } from "../../src/features/fit/schema.ts";
 import { ImportParse } from "../../src/features/imports/schema.ts";
 import { JobParse } from "../../src/features/jobs/schema.ts";
@@ -19,6 +20,7 @@ const FEATURES: Record<string, z.ZodType> = {
   questions: QuestionsResult,
   mock_turn: MockTurnResult,
   mock_summary: MockSummaryResult,
+  lead_extract: LeadExtractResult,
 };
 
 export function requestFor(
