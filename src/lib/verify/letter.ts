@@ -23,14 +23,14 @@ export interface LetterJob {
 }
 
 const set = (list: string) => new Set(list.split(" "));
-const OPENERS = set(
+export const OPENERS = set(
   "your thank thanks having when with over most both here there to please if it one in dear " +
     "moreover additionally furthermore throughout today beyond finally alongside because overall " +
     "outside would look also however indeed therefore then so since given lastly first second " +
     "recently together",
 );
 /** Words any letter may use: dates and the local time zone. */
-const CALENDAR = set(
+export const CALENDAR = set(
   "january february march april may june july august september october november december " +
     "monday tuesday wednesday thursday friday saturday sunday wib",
 );
@@ -44,7 +44,7 @@ const START = "(?<![\\p{L}\\d])";
 const END = "(?![\\p{L}\\d])";
 
 /** The company as it is written in full and as people shorten it. */
-function companyName(company: string): string | null {
+export function companyName(company: string): string | null {
   if (!company) return null;
   const short = company
     .split(/\s+/)
@@ -66,7 +66,7 @@ function titleForms(title: string): string | null {
  * The ways of naming the job and company that say nothing about the writer's past. They are taken
  * out before the checks; any other mention is read as a claim.
  */
-function applicationPhrases(title: string, company: string): RegExp[] {
+export function applicationPhrases(title: string, company: string): RegExp[] {
   const t = titleForms(title);
   const n = companyName(company);
   const job = "(?:role|position|opening|job|vacancy|internship|opportunity)";

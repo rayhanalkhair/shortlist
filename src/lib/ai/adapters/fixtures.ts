@@ -4,6 +4,7 @@ import type { FitResult } from "@/features/fit/schema";
 import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
 import type { MockSummaryResult, MockTurnResult } from "@/features/prep/mock/schema";
+import type { WhyAnswersResult } from "@/features/apply/why/schema";
 import type { QuestionsResult } from "@/features/prep/questions/schema";
 import type { TriageResult } from "@/features/intake/triage/schema";
 import type { StarDraftResult } from "@/features/prep/stories/schema";
@@ -118,6 +119,10 @@ export const FAKE_FIXTURES = {
     ],
     closing: "Thank you for your time. Sincerely,",
   } satisfies CoverLetterResult,
+  why_answers: {
+    whyCompany: { text: "Your post asks for React. I want to work on that web app.", sources: [] },
+    whyRole: { text: "I built a design system in React and TypeScript.", sources: ["i1.b1"] },
+  } satisfies WhyAnswersResult,
   star_draft: {
     title: "Design system in React",
     situation: "The web app needed a design system.",
