@@ -45,6 +45,12 @@ describe("himalayas adapter", () => {
     expect(seen).toEqual([`${URL_}?limit=20`, "job-search-client/1.0"]);
   });
 
+  it("keeps the whole list of countries, so the location filter sees every one", async () => {
+    const countries = [...Array.from({ length: 150 }, (_, i) => `Country ${String(i)}`), "Zambia"];
+    server.use(answer(URL_, { jobs: [job({ locationRestrictions: countries })] }));
+    expect((await fetchHimalayas())[0]?.location).toContain("Zambia");
+  });
+
   it("skips a malformed item and an item whose link is not https on the source's host", async () => {
     server.use(
       answer(URL_, {

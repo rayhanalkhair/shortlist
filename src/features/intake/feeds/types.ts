@@ -110,6 +110,8 @@ export function mapItems<S extends z.ZodType>(
 
 const FIELD_CHARS = 200;
 const SNIPPET_CHARS = 200;
+/** Some feeds list every country a job is open to, and the location filter must see them all. */
+const LOCATION_CHARS = 3000;
 /** More than the job parser reads, and enough to bound what a lead costs to store. */
 export const DESCRIPTION_CHARS = 12_000;
 const ID_CHARS = 300;
@@ -117,11 +119,11 @@ const ID_CHARS = 300;
 /** Postgres text cannot hold NUL. */
 const clean = (value: string) => value.replaceAll("\u0000", "");
 
-export const field = (value: string | null | undefined): string | null =>
+export const field = (value: string | null | undefined, max = FIELD_CHARS): string | null =>
   clean(value ?? "")
     .replace(/\s+/g, " ")
     .trim()
-    .slice(0, FIELD_CHARS) || null;
+    .slice(0, max) || null;
 
 interface Raw {
   externalId: string | number;
@@ -157,7 +159,7 @@ export function toLeadInput(raw: Raw, hosts: readonly string[] | null): LeadInpu
     url: url.href,
     title,
     company: field(raw.company),
-    location: field(raw.location),
+    location: field(raw.location, LOCATION_CHARS),
     snippet: description ? description.replace(/\s+/g, " ").slice(0, SNIPPET_CHARS) : null,
     description,
     postedAt: validDate(raw.postedAt),

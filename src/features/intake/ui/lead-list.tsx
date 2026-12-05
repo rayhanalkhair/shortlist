@@ -16,12 +16,15 @@ const href = (status: LeadStatus, page = 1) => {
   return text ? `/leads?${text}` : "/leads";
 };
 
+/** A feed can name a hundred countries; the row shows the start. */
+const brief = (text: string) => (text.length > 120 ? `${text.slice(0, 120).trimEnd()}…` : text);
+
 async function Lead({ lead }: { lead: LeadItem }) {
   const t = await getTranslations("leads");
   const why = lead.excluded
     ? "keyword" in lead.excluded
       ? t("skippedKeyword", { keyword: lead.excluded.keyword })
-      : t("skippedLocation", { location: lead.excluded.location })
+      : t("skippedLocation", { location: brief(lead.excluded.location) })
     : (lead.reason ?? (lead.score === null ? t("notRanked") : null));
   const small = cn(buttonVariants({ variant: "outline", size: "sm" }), "max-sm:h-11");
   const source = SOURCE_NAMES[lead.source];
@@ -32,7 +35,7 @@ async function Lead({ lead }: { lead: LeadItem }) {
       <div className="min-w-48 flex-1">
         <h2 className="text-base font-semibold break-words">{lead.title}</h2>
         <p className="text-muted-foreground text-[13px] break-words">
-          {[lead.company, lead.location].filter(Boolean).join(" · ")}
+          {[lead.company, lead.location && brief(lead.location)].filter(Boolean).join(" · ")}
         </p>
         {why ? <p className="text-[13px] break-words">{why}</p> : null}
         <p className="text-muted-foreground text-xs">
