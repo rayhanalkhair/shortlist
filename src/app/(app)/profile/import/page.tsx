@@ -15,7 +15,7 @@ export const maxDuration = 60;
 export default async function ImportPage({
   searchParams,
 }: {
-  searchParams: Promise<{ discarded?: string }>;
+  searchParams: Promise<{ discarded?: string; gone?: string }>;
 }) {
   const owner = await requireOwner();
   if (!owner.ok) redirect("/sign-in");
@@ -24,7 +24,7 @@ export default async function ImportPage({
   const db = getDb();
   const waiting = await getActiveImport(db, owner.data.ownerId);
   const parsed = waiting ? ImportParse.safeParse(waiting.parsed) : null;
-  const { discarded } = await searchParams;
+  const { discarded, gone } = await searchParams;
 
   const knownSkills =
     parsed?.success === true
@@ -49,6 +49,15 @@ export default async function ImportPage({
           className="bg-success-soft text-success rounded-lg px-3 py-2.5 text-[13px]"
         >
           {t("discarded")}
+        </p>
+      ) : null}
+
+      {!waiting && gone === "1" ? (
+        <p
+          role="status"
+          className="bg-warning-soft text-warning rounded-lg px-3 py-2.5 text-[13px]"
+        >
+          {t("gone")}
         </p>
       ) : null}
 

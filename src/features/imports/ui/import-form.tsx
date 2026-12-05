@@ -14,7 +14,6 @@ import { useTranslations } from "next-intl";
 import { useId, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { formatResetWib } from "@/features/quota/format";
 import { PDF_MAX_BYTES } from "@/lib/pdf/limits";
 import { parseImport } from "../actions";
 import { cn } from "@/lib/utils";
@@ -67,15 +66,13 @@ export function ImportForm() {
           router.refresh();
           return;
         }
-        const { code, message, resetsAt } = result.error;
+        const { code, message } = result.error;
         if (code === "unauthorized") {
           router.replace("/sign-in");
           return;
         }
-        setError({
-          message: resetsAt ? t("blocked", { message, time: formatResetWib(resetsAt) }) : message,
-          blocked: code === "limit",
-        });
+        // The quota message already names the reset time.
+        setError({ message, blocked: code === "limit" });
       } catch {
         setError({ message: tErr("generic"), blocked: false });
       }

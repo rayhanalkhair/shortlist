@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -39,16 +39,32 @@ function ItemRow({
   position,
   total,
   onMoved,
+  onDeleted,
 }: {
   item: ItemView;
   position: number;
   total: number;
   onMoved: (message: string) => void;
+  onDeleted: () => void;
 }) {
   const t = useTranslations("profile.item");
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const { run, pending, error } = useRunner();
+  const { run, pending, error, setError } = useRunner();
+  const editButton = useRef<HTMLButtonElement>(null);
+  const moved = useRef<HTMLElement | null>(null);
+  const wasEditing = useRef(false);
+
+  // The edit form replaces the row, so give focus back to the button that opened it.
+  useEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus();
+    wasEditing.current = editing;
+  }, [editing]);
+
+  // Reordering moves this row in the DOM, which can drop focus.
+  useEffect(() => {
+    if (moved.current && document.activeElement === document.body) moved.current.focus();
+  }, [position]);
 
   if (editing) {
     return (
@@ -71,6 +87,7 @@ function ItemRow({
   const subtitle = [item.org, item.location].filter(Boolean).join(" · ");
 
   const move = (direction: "up" | "down") => {
+    moved.current = document.activeElement as HTMLElement | null;
     run(
       () => reorderItem({ id: item.id, direction }),
       () => {
@@ -111,7 +128,7 @@ function ItemRow({
               ))}
             </ul>
           ) : null}
-          {error ? (
+          {error && !confirming ? (
             <p role="alert" className="text-destructive mt-2 text-[13px] font-medium">
               {error}
             </p>
@@ -120,6 +137,7 @@ function ItemRow({
 
         <div className="flex shrink-0 gap-0.5">
           <Button
+            ref={editButton}
             variant="ghost"
             size="sm"
             aria-label={t("edit", { title: item.title })}
@@ -135,6 +153,7 @@ function ItemRow({
             size="icon"
             aria-label={t("moveUp", { title: item.title })}
             disabled={pending || position === 1}
+            focusableWhenDisabled
             onClick={() => {
               move("up");
             }}
@@ -146,6 +165,7 @@ function ItemRow({
             size="icon"
             aria-label={t("moveDown", { title: item.title })}
             disabled={pending || position === total}
+            focusableWhenDisabled
             onClick={() => {
               move("down");
             }}
@@ -159,6 +179,7 @@ function ItemRow({
             aria-label={t("delete", { title: item.title })}
             disabled={pending}
             onClick={() => {
+              setError(null);
               setConfirming(true);
             }}
           >
@@ -173,6 +194,11 @@ function ItemRow({
             <AlertDialogTitle>{t("confirmTitle", { title: item.title })}</AlertDialogTitle>
             <AlertDialogDescription>{t("confirmBody")}</AlertDialogDescription>
           </AlertDialogHeader>
+          {error ? (
+            <p role="alert" className="text-destructive text-[13px] font-medium">
+              {error}
+            </p>
+          ) : null}
           <AlertDialogFooter>
             <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
             <AlertDialogAction
@@ -183,6 +209,7 @@ function ItemRow({
                   () => removeItem({ id: item.id }),
                   () => {
                     setConfirming(false);
+                    onDeleted();
                   },
                 );
               }}
@@ -205,6 +232,23 @@ export function ItemSection({ kind, items }: { kind: ItemView["kind"]; items: It
   const [adding, setAdding] = useState(false);
   const [announcement, setAnnouncement] = useState("");
   const headingId = `section-${kind}`;
+  const addButton = useRef<HTMLButtonElement>(null);
+  const [refocusAdd, setRefocusAdd] = useState(0);
+  const wasAdding = useRef(false);
+
+  useEffect(() => {
+    if (wasAdding.current && !adding) addButton.current?.focus();
+    wasAdding.current = adding;
+  }, [adding]);
+
+  // After a delete the row and its dialog are gone; wait out the dialog's own focus return.
+  useEffect(() => {
+    if (refocusAdd === 0) return;
+    const timer = setTimeout(() => addButton.current?.focus(), 50);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [refocusAdd, items.length]);
 
   return (
     <section aria-labelledby={`${headingId}-title`} id={headingId} className="flex flex-col gap-2">
@@ -218,6 +262,7 @@ export function ItemSection({ kind, items }: { kind: ItemView["kind"]; items: It
         </h2>
         {adding ? null : (
           <Button
+            ref={addButton}
             variant="outline"
             size="sm"
             onClick={() => {
@@ -243,6 +288,9 @@ export function ItemSection({ kind, items }: { kind: ItemView["kind"]; items: It
             position={index + 1}
             total={items.length}
             onMoved={setAnnouncement}
+            onDeleted={() => {
+              setRefocusAdd((n) => n + 1);
+            }}
           />
         ))}
       </ul>

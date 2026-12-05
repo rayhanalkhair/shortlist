@@ -180,6 +180,18 @@ export function defineImportApplySuite(
       expect((await getBank(handle.db, owner)).items).toHaveLength(2);
     });
 
+    // Only real Postgres runs these two transactions side by side; PGlite serialises them.
+    it("applies once when two applies race", async () => {
+      const owner = await newOwner();
+      const id = await newImport(owner);
+      const results = await Promise.all([
+        applyImport(handle.db, owner, id),
+        applyImport(handle.db, owner, id),
+      ]);
+      expect(results.filter((r) => r.ok)).toHaveLength(1);
+      expect((await getBank(handle.db, owner)).items).toHaveLength(2);
+    });
+
     it("refuses another owner's import, for apply and discard", async () => {
       const a = await newOwner();
       const b = await newOwner();

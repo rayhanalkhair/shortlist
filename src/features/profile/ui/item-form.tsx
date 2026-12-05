@@ -2,7 +2,7 @@
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useId } from "react";
+import { useEffect, useId } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/form-field";
@@ -69,10 +69,15 @@ export function ItemForm({
     control,
     handleSubmit,
     setError: setFieldError,
+    setFocus,
     formState: { errors },
   } = useForm<FormValues>({ defaultValues: item ? valuesOf(item) : emptyValues() });
   const bullets = useFieldArray({ control, name: "bullets", keyName: "key" });
   const isCurrent = useWatch({ control, name: "isCurrent" });
+
+  useEffect(() => {
+    setFocus("title");
+  }, [setFocus]);
 
   const submit = handleSubmit((values) => {
     setError(null);
@@ -142,7 +147,6 @@ export function ItemForm({
           <Input
             id={id("startDate")}
             placeholder="2021-03"
-            inputMode="numeric"
             {...describe("startDate")}
             {...register("startDate")}
           />
@@ -151,7 +155,6 @@ export function ItemForm({
           <Input
             id={id("endDate")}
             placeholder="2023-06"
-            inputMode="numeric"
             disabled={isCurrent}
             {...describe("endDate")}
             {...register("endDate")}
@@ -193,6 +196,7 @@ export function ItemForm({
                     size="sm"
                     aria-label={t("moveBulletUp", { n })}
                     disabled={index === 0}
+                    focusableWhenDisabled
                     onClick={() => {
                       bullets.move(index, index - 1);
                     }}
@@ -203,6 +207,7 @@ export function ItemForm({
                     size="sm"
                     aria-label={t("moveBulletDown", { n })}
                     disabled={index === bullets.fields.length - 1}
+                    focusableWhenDisabled
                     onClick={() => {
                       bullets.move(index, index + 1);
                     }}

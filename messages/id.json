@@ -2,7 +2,10 @@
   "common": {
     "skipToContent": "Langsung ke konten",
     "retry": "Coba lagi",
-    "close": "Tutup"
+    "close": "Tutup",
+    "loading": "Memuat",
+    "failedTitle": "Halaman ini gagal dimuat.",
+    "failedBody": "Periksa koneksi Anda lalu coba lagi. Tidak ada yang diubah."
   },
   "nav": {
     "label": "Navigasi utama",
@@ -14,7 +17,8 @@
     "importResume": "Impor resume",
     "aiReady": "AI siap",
     "aiHigh": "Pemakaian AI tinggi",
-    "aiFull": "Batas AI tercapai"
+    "aiFull": "Batas AI tercapai",
+    "signOutFailed": "Gagal keluar. Anda masih masuk."
   },
   "signIn": {
     "title": "Masuk",
@@ -141,7 +145,6 @@
     "readingNote": "Mencari entri Anda",
     "nothing": "Pilih PDF atau tempel teks resume.",
     "tooBig": "Berkas itu lebih dari 4 MB. Ekspor PDF yang lebih kecil atau tempel teksnya.",
-    "blocked": "{message} Direset pukul {time}.",
     "quota": "Memakai kuota AI.",
     "discarded": "Impor dibuang.",
     "reviewTitle": "Tinjau hasil bacaan.",
@@ -163,6 +166,7 @@
     "keep": "Lanjut tinjau",
     "empty": "Tidak ada yang ditemukan di resume ini.",
     "broken": "Impor ini tidak bisa dibaca. Buang lalu impor lagi.",
-    "present": "Sekarang"
+    "present": "Sekarang",
+    "gone": "Impor itu sudah tidak menunggu ditinjau."
   }
 }

@@ -4,7 +4,7 @@ import { Globe, LogOut, Sparkles, Upload, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Sidebar,
@@ -50,6 +50,7 @@ export function AppSidebar({ usage, locale }: { usage: UsageView[] | null; local
   const router = useRouter();
   const { setOpenMobile } = useSidebar();
   const [pending, startTransition] = useTransition();
+  const [signOutFailed, setSignOutFailed] = useState(false);
 
   const onProfile = pathname === "/profile";
   const onImport = pathname.startsWith("/profile/import");
@@ -79,45 +80,47 @@ export function AppSidebar({ usage, locale }: { usage: UsageView[] | null; local
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>{t("library")}</SidebarGroupLabel>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton
-                isActive={onProfile}
-                render={
-                  <Link
-                    href="/profile"
-                    onClick={() => {
-                      setOpenMobile(false);
-                    }}
-                  />
-                }
-              >
-                <User aria-hidden />
-                {t("profile")}
-              </SidebarMenuButton>
-              <SidebarMenuSub>
-                <SidebarMenuSubItem>
-                  <SidebarMenuSubButton
-                    isActive={onImport}
-                    render={
-                      <Link
-                        href="/profile/import"
-                        onClick={() => {
-                          setOpenMobile(false);
-                        }}
-                      />
-                    }
-                  >
-                    <Upload aria-hidden />
-                    <span>{t("importResume")}</span>
-                  </SidebarMenuSubButton>
-                </SidebarMenuSubItem>
-              </SidebarMenuSub>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
+        <nav aria-label={t("label")}>
+          <SidebarGroup>
+            <SidebarGroupLabel>{t("library")}</SidebarGroupLabel>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton
+                  isActive={onProfile}
+                  render={
+                    <Link
+                      href="/profile"
+                      onClick={() => {
+                        setOpenMobile(false);
+                      }}
+                    />
+                  }
+                >
+                  <User aria-hidden />
+                  {t("profile")}
+                </SidebarMenuButton>
+                <SidebarMenuSub>
+                  <SidebarMenuSubItem>
+                    <SidebarMenuSubButton
+                      isActive={onImport}
+                      render={
+                        <Link
+                          href="/profile/import"
+                          onClick={() => {
+                            setOpenMobile(false);
+                          }}
+                        />
+                      }
+                    >
+                      <Upload aria-hidden />
+                      <span>{t("importResume")}</span>
+                    </SidebarMenuSubButton>
+                  </SidebarMenuSubItem>
+                </SidebarMenuSub>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroup>
+        </nav>
       </SidebarContent>
 
       <SidebarFooter className="gap-1 px-3 pb-4">
@@ -195,8 +198,13 @@ export function AppSidebar({ usage, locale }: { usage: UsageView[] | null; local
             <SidebarMenuButton
               disabled={pending}
               onClick={() => {
+                setSignOutFailed(false);
                 startTransition(async () => {
-                  await authClient.signOut();
+                  const result = await authClient.signOut().catch(() => null);
+                  if (!result || result.error) {
+                    setSignOutFailed(true);
+                    return;
+                  }
                   router.replace("/sign-in");
                   router.refresh();
                 });
@@ -207,6 +215,11 @@ export function AppSidebar({ usage, locale }: { usage: UsageView[] | null; local
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
+        {signOutFailed ? (
+          <p role="alert" className="px-2 text-xs font-medium text-red-300">
+            {t("signOutFailed")}
+          </p>
+        ) : null}
       </SidebarFooter>
     </Sidebar>
   );

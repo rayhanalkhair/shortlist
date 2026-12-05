@@ -2,7 +2,10 @@
   "common": {
     "skipToContent": "Skip to content",
     "retry": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "loading": "Loading",
+    "failedTitle": "This page did not load.",
+    "failedBody": "Check your connection and try again. Nothing was changed."
   },
   "nav": {
     "label": "Main navigation",
@@ -14,7 +17,8 @@
     "importResume": "Import resume",
     "aiReady": "AI ready",
     "aiHigh": "AI usage high",
-    "aiFull": "AI limit reached"
+    "aiFull": "AI limit reached",
+    "signOutFailed": "Sign out did not work. You are still signed in."
   },
   "signIn": {
     "title": "Sign in",
@@ -141,7 +145,6 @@
     "readingNote": "Finding your entries",
     "nothing": "Choose a PDF or paste your resume text.",
     "tooBig": "That file is over 4 MB. Export a smaller PDF or paste the text instead.",
-    "blocked": "{message} It resets at {time}.",
     "quota": "Uses your AI quota.",
     "discarded": "Import discarded.",
     "reviewTitle": "Review what we found.",
@@ -163,6 +166,7 @@
     "keep": "Keep reviewing",
     "empty": "Nothing could be found in this resume.",
     "broken": "This import cannot be read. Discard it and import again.",
-    "present": "Present"
+    "present": "Present",
+    "gone": "That import is no longer waiting for review."
   }
 }

@@ -40,6 +40,12 @@ export function ReviewActions({ importId, canApply }: { importId: string; canApp
           router.replace("/sign-in");
           return;
         }
+        // Applied, discarded or replaced elsewhere: this screen is stale, so leave it.
+        if (result.error.code === "not_found") {
+          router.replace("/profile/import?gone=1");
+          router.refresh();
+          return;
+        }
         setError(result.error.message);
       } catch {
         setError(tErr("generic"));
