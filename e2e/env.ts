@@ -1,5 +1,6 @@
 /** Test-only configuration shared by the E2E database script and the Playwright config. */
-const dbPort = 54329;
+// Below 49152: Windows reserves blocks of the dynamic range, which once covered the old port.
+const dbPort = 15432;
 const appPort = 3100;
 const ownerEmail = "owner@example.test";
 
