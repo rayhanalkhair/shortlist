@@ -1,4 +1,6 @@
+import { defineShareServiceSuite } from "./service-suite.ts";
 import { createPgliteDb } from "../db/harness.ts";
 import { defineShareSchemaSuite } from "./schema-suite.ts";
 
 defineShareSchemaSuite("PGlite", createPgliteDb);
+defineShareServiceSuite("PGlite", createPgliteDb);
