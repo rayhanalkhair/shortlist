@@ -1,115 +1,173 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* Dark follows the system setting (no .dark class), so shadcn's `dark:` variants use the media query. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 /*
- * Design tokens (spec §11). Components use only these names; raw palette values live here.
- * Neutral = zinc, one accent = teal. Contrast was checked for both themes:
- *   text on page/surface >= 7:1, muted text >= 4.5:1, control borders and focus ring >= 3:1,
- *   button text on accent >= 4.5:1, status text on its tint >= 4.5:1.
+ * Design tokens (docs: design canvas, design system v4). shadcn's variable names, our values.
+ * Teal does the main action, ink is text, indigo marks AI, red is for destructive actions only.
+ * Contrast measured for light: ink 18.9:1, muted 6.7:1, control edge 3.8:1, white on teal 5.5:1,
+ * status text on its tint 5.4:1 to 7.2:1. Dark values below are not measured yet.
  */
 :root {
   color-scheme: light;
-  --bg: #fafafa; /* zinc-50 */
-  --surface: #ffffff;
-  --surface-hover: #f4f4f5; /* zinc-100 */
-  --line: #e4e4e7; /* zinc-200: decorative dividers and card borders */
-  --line-strong: #71717a; /* zinc-500: control borders (3:1 on surface) */
-  --fg: #18181b; /* zinc-900 */
-  --fg-muted: #52525b; /* zinc-600 */
-  --accent: #0f766e; /* teal-700 */
-  --accent-hover: #115e59; /* teal-800 */
-  --accent-fg: #ffffff;
-  --accent-soft: #f0fdfa; /* teal-50 */
-  --ring: #0d9488; /* teal-600 */
-  --success: #166534;
-  --success-soft: #f0fdf4;
+  --background: #ffffff;
+  --foreground: #111113;
+  --card: #ffffff;
+  --card-foreground: #111113;
+  --popover: #ffffff;
+  --popover-foreground: #111113;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0f2;
+  --secondary-foreground: #111113;
+  --muted: #f6f6f7;
+  --muted-foreground: #5b5b66;
+  --accent: #f0f0f2;
+  --accent-foreground: #111113;
+  --destructive: #b42318;
+  --border: rgb(0 0 0 / 0.08);
+  --input: #82828e;
+  --ring: #0d9488;
+  --radius: 0.5rem;
+
+  --sidebar: #0b2a27;
+  --sidebar-foreground: #e6f4f1;
+  --sidebar-primary: #5eead4;
+  --sidebar-primary-foreground: #0b2a27;
+  --sidebar-accent: #14403b;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #14403b;
+  --sidebar-ring: #5eead4;
+
+  --teal-soft: #e6f7f3;
+  --teal-soft-foreground: #0f766e;
+  --ai: #4338ca;
+  --ai-soft: #eef0ff;
+  --success: #067647;
+  --success-soft: #ecfdf3;
   --warning: #92400e;
   --warning-soft: #fffbeb;
-  --danger: #b91c1c;
-  --danger-soft: #fef2f2;
+  --danger-soft: #fef3f2;
+  --rose: #be123c;
+  --rose-soft: #fff1f3;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --bg: #09090b; /* zinc-950 */
-    --surface: #18181b; /* zinc-900 */
-    --surface-hover: #27272a; /* zinc-800 */
-    --line: #3f3f46; /* zinc-700 */
-    --line-strong: #8b8b94; /* 3:1 on surface */
-    --fg: #fafafa;
-    --fg-muted: #a1a1aa; /* zinc-400 */
-    --accent: #2dd4bf; /* teal-400 */
-    --accent-hover: #5eead4; /* teal-300 */
-    --accent-fg: #042f2e; /* teal-950 */
-    --accent-soft: #042f2e;
+    --background: #0e0f12;
+    --foreground: #f4f4f5;
+    --card: #17181c;
+    --card-foreground: #f4f4f5;
+    --popover: #17181c;
+    --popover-foreground: #f4f4f5;
+    --primary: #2dd4bf;
+    --primary-foreground: #042f2e;
+    --secondary: #26272c;
+    --secondary-foreground: #f4f4f5;
+    --muted: #1b1c20;
+    --muted-foreground: #a1a1aa;
+    --accent: #26272c;
+    --accent-foreground: #f4f4f5;
+    --destructive: #fca5a5;
+    --border: rgb(255 255 255 / 0.1);
+    --input: #8b8b94;
     --ring: #2dd4bf;
+
+    --sidebar: #071f1d;
+    --sidebar-border: #14403b;
+
+    --teal-soft: #0f2f2b;
+    --teal-soft-foreground: #5eead4;
+    --ai: #a5b4fc;
+    --ai-soft: #1e1b4b;
     --success: #86efac;
     --success-soft: #052e16;
     --warning: #fcd34d;
     --warning-soft: #451a03;
-    --danger: #fca5a5;
     --danger-soft: #450a0a;
+    --rose: #fda4af;
+    --rose-soft: #4c0519;
   }
 }
 
 @theme inline {
-  --color-bg: var(--bg);
-  --color-surface: var(--surface);
-  --color-hover: var(--surface-hover);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-fg: var(--fg);
-  --color-muted: var(--fg-muted);
+  --font-sans:
+    Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans", sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
-  --color-accent-hover: var(--accent-hover);
-  --color-accent-fg: var(--accent-fg);
-  --color-accent-soft: var(--accent-soft);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
   --color-ring: var(--ring);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-teal-soft: var(--teal-soft);
+  --color-teal-soft-foreground: var(--teal-soft-foreground);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
-  --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-rose: var(--rose);
+  --color-rose-soft: var(--rose-soft);
 
-  --font-sans:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
-    "Noto Sans", sans-serif;
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 2.4);
 
-  /* Type scale: 12 / 14 / 16 / 20 / 24 / 30 */
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-base: 1rem;
-  --text-xl: 1.25rem;
-  --text-2xl: 1.5rem;
-  --text-3xl: 1.875rem;
-
-  /* One radius family: 6 for controls, 10 for cards and panels. */
-  --radius-control: 6px;
-  --radius-card: 10px;
-
-  /* One shadow level, for popovers and dialogs only. */
-  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.14);
-
-  --container-page: 68.75rem; /* 1100px */
-  --container-reading: 45rem; /* 720px */
+  --container-reading: 45rem;
 }
 
-html {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-sans);
-}
-
-body {
-  min-height: 100dvh;
-  font-size: var(--text-base);
-  line-height: 1.5;
-}
-
-:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 2px;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    min-height: 100dvh;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    letter-spacing: -0.011em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
 }
 
 .tabular {

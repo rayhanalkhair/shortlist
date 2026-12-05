@@ -1,8 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { E2E } from "./env";
 
-async function expectNoAxeViolations(page: import("@playwright/test").Page) {
+async function expectNoAxeViolations(page: Page) {
   // Next streams the title in; check the finished page, not a page mid-navigation.
   await expect(page).toHaveTitle(/.+/);
   const results = await new AxeBuilder({ page })
@@ -13,13 +13,18 @@ async function expectNoAxeViolations(page: import("@playwright/test").Page) {
   ).toEqual([]);
 }
 
+/** On a phone the sidebar is a drawer behind the "Toggle Sidebar" button. */
+async function openSidebarOnPhone(page: Page, isMobile: boolean) {
+  if (isMobile) await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+}
+
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test("a protected page redirects to the sign-in page", async ({ page }) => {
     await page.goto("/profile");
     await expect(page).toHaveURL(/\/sign-in$/);
-    await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     await expectNoAxeViolations(page);
   });
 
@@ -47,15 +52,14 @@ test.describe("signed out", () => {
 });
 
 test.describe("signed in", () => {
-  test("the shell shows AI usage for each model", async ({ page }) => {
+  test("the AI usage popover shows each model", async ({ page, isMobile }) => {
     await page.goto("/profile");
-    const usage = page.getByRole("list", { name: "AI usage today" });
-    await expect(usage.getByRole("meter", { name: "gpt-oss-20b" })).toBeVisible();
-    await expect(usage.getByRole("meter", { name: "gpt-oss-120b" })).toBeVisible();
-    await expect(usage.getByRole("meter", { name: "gpt-oss-20b" })).toHaveAttribute(
-      "aria-valuenow",
-      "0",
-    );
+    await openSidebarOnPhone(page, isMobile);
+    await page.getByRole("button", { name: "AI ready" }).click();
+    const small = page.getByRole("meter", { name: "gpt-oss-20b" });
+    await expect(small).toBeVisible();
+    await expect(page.getByRole("meter", { name: "gpt-oss-120b" })).toBeVisible();
+    await expect(small).toHaveAttribute("aria-valuenow", "0");
     await expectNoAxeViolations(page);
   });
 
@@ -64,23 +68,21 @@ test.describe("signed in", () => {
     isMobile,
   }) => {
     await page.goto("/profile");
-    if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-    await page.getByRole("combobox", { name: "Language" }).selectOption("id");
-    await expect(page.getByRole("heading", { name: "Profil", exact: true })).toBeVisible();
+    await openSidebarOnPhone(page, isMobile);
+    await page.getByRole("button", { name: /^Language: English/ }).click();
+    await expect(page.getByRole("link", { name: "Profil", exact: true })).toBeVisible();
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Profil", exact: true })).toBeVisible();
-    if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
-    await page.getByRole("combobox", { name: "Bahasa" }).selectOption("en");
-    await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
+    await openSidebarOnPhone(page, isMobile);
+    await expect(page.getByRole("link", { name: "Profil", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /^Bahasa: Bahasa Indonesia/ }).click();
+    await expect(page.getByRole("link", { name: "Profile", exact: true })).toBeVisible();
   });
 
-  test("on a phone the navigation collapses into a menu", async ({ page, isMobile }) => {
+  test("on a phone the navigation is a drawer", async ({ page, isMobile }) => {
     test.skip(!isMobile, "phone only");
     await page.goto("/profile");
-    const menu = page.getByRole("button", { name: "Menu" });
     await expect(page.getByRole("link", { name: "Profile", exact: true })).toBeHidden();
-    await menu.click();
-    await expect(menu).toHaveAttribute("aria-expanded", "true");
+    await openSidebarOnPhone(page, isMobile);
     await expect(page.getByRole("link", { name: "Profile", exact: true })).toBeVisible();
     await expectNoAxeViolations(page);
   });
@@ -95,8 +97,13 @@ test.describe("signed in", () => {
     await page.getByLabel("Email").fill(E2E.ownerEmail);
     await page.getByLabel("Password").fill(E2E.ownerPassword);
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByRole("heading", { name: "Profile", exact: true })).toBeVisible();
-    if (isMobile) await page.getByRole("button", { name: "Menu" }).click();
+    await expect(
+      page
+        .getByRole("link", { name: "Profile", exact: true })
+        .or(page.getByRole("button", { name: "Toggle Sidebar" }))
+        .first(),
+    ).toBeVisible();
+    await openSidebarOnPhone(page, isMobile);
     await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/sign-in$/);
     await page.goto("/profile");

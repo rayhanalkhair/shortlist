@@ -3,13 +3,38 @@
 import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { removeItem, reorderItem } from "../actions";
 import { ItemForm } from "./item-form";
 import { useRunner } from "./use-runner";
 import type { ItemView } from "./view";
 
-function ItemCard({
+/** Each kind of entry keeps its colour everywhere: section dot, bullets, filters. */
+const KIND_DOT: Record<ItemView["kind"], string> = {
+  experience: "bg-primary",
+  education: "bg-warning",
+  project: "bg-ai",
+  certification: "bg-rose",
+};
+const KIND_TEXT: Record<ItemView["kind"], string> = {
+  experience: "text-primary",
+  education: "text-warning",
+  project: "text-ai",
+  certification: "text-rose",
+};
+
+function ItemRow({
   item,
   position,
   total,
@@ -27,13 +52,15 @@ function ItemCard({
 
   if (editing) {
     return (
-      <ItemForm
-        kind={item.kind}
-        item={item}
-        onDone={() => {
-          setEditing(false);
-        }}
-      />
+      <li className="border-t py-5">
+        <ItemForm
+          kind={item.kind}
+          item={item}
+          onDone={() => {
+            setEditing(false);
+          }}
+        />
+      </li>
     );
   }
 
@@ -54,117 +81,123 @@ function ItemCard({
   };
 
   return (
-    <article className="rounded-card border-line bg-surface flex flex-col gap-3 border p-4">
-      <header className="flex flex-col gap-0.5">
-        <h3 className="text-base font-semibold">{item.title}</h3>
-        {subtitle ? <p className="text-muted text-sm">{subtitle}</p> : null}
-        {dates ? <p className="tabular text-muted text-sm">{dates}</p> : null}
-      </header>
-
-      {item.bullets.length > 0 ? (
-        <ul className="list-disc space-y-1 pl-5 text-sm">
-          {item.bullets.map((b) => (
-            <li key={b.id}>{b.text}</li>
-          ))}
-        </ul>
-      ) : null}
-
-      {item.tags.length > 0 ? (
-        <ul className="flex flex-wrap gap-1.5">
-          {item.tags.map((tag) => (
-            <li
-              key={tag}
-              className="rounded-control border-line text-muted border px-2 py-0.5 text-xs"
-            >
-              {tag}
-            </li>
-          ))}
-        </ul>
-      ) : null}
-
-      {error ? (
-        <p role="alert" className="text-danger text-sm">
-          {error}
-        </p>
-      ) : null}
-
-      {confirming ? (
-        <div
-          role="group"
-          aria-label={t("delete", { title: item.title })}
-          className="flex flex-col gap-2"
-        >
-          <p className="text-sm">{t("confirmDelete", { title: item.title })}</p>
-          <div className="flex gap-2">
-            <Button
-              variant="danger"
-              disabled={pending}
-              onClick={() => {
-                run(() => removeItem({ id: item.id }));
-              }}
-            >
-              {t("confirmYes")}
-            </Button>
-            <Button
-              disabled={pending}
-              onClick={() => {
-                setConfirming(false);
-              }}
-            >
-              {t("cancel")}
-            </Button>
-          </div>
+    <li className="border-t py-5">
+      <article className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="text-base font-semibold tracking-tight">{item.title}</h3>
+          {subtitle ? <p className="text-muted-foreground">{subtitle}</p> : null}
+          {dates ? <p className="tabular text-muted-foreground">{dates}</p> : null}
+          {item.bullets.length > 0 ? (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {item.bullets.map((b) => (
+                <li key={b.id} className="flex gap-2">
+                  <span aria-hidden className={KIND_TEXT[item.kind]}>
+                    •
+                  </span>
+                  <span>{b.text}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {item.tags.length > 0 ? (
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {item.tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="bg-muted text-muted-foreground rounded-full px-2.5 py-0.5 text-xs"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {error ? (
+            <p role="alert" className="text-destructive mt-2 text-[13px] font-medium">
+              {error}
+            </p>
+          ) : null}
         </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
+
+        <div className="flex shrink-0 gap-0.5">
           <Button
+            variant="ghost"
             size="sm"
             aria-label={t("edit", { title: item.title })}
             onClick={() => {
               setEditing(true);
             }}
           >
-            <Pencil aria-hidden className="size-4" />
+            <Pencil aria-hidden />
             {t("editShort")}
           </Button>
           <Button
-            size="sm"
+            variant="ghost"
+            size="icon"
             aria-label={t("moveUp", { title: item.title })}
             disabled={pending || position === 1}
             onClick={() => {
               move("up");
             }}
           >
-            <ArrowUp aria-hidden className="size-4" />
+            <ArrowUp aria-hidden />
           </Button>
           <Button
-            size="sm"
+            variant="ghost"
+            size="icon"
             aria-label={t("moveDown", { title: item.title })}
             disabled={pending || position === total}
             onClick={() => {
               move("down");
             }}
           >
-            <ArrowDown aria-hidden className="size-4" />
+            <ArrowDown aria-hidden />
           </Button>
           <Button
-            size="sm"
-            variant="danger"
+            variant="ghost"
+            size="icon"
+            className="text-destructive hover:bg-danger-soft"
             aria-label={t("delete", { title: item.title })}
             disabled={pending}
             onClick={() => {
               setConfirming(true);
             }}
           >
-            <Trash2 aria-hidden className="size-4" />
+            <Trash2 aria-hidden />
           </Button>
         </div>
-      )}
-    </article>
+      </article>
+
+      <AlertDialog open={confirming} onOpenChange={setConfirming}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("confirmTitle", { title: item.title })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("confirmBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive-solid"
+              disabled={pending}
+              onClick={() => {
+                run(
+                  () => removeItem({ id: item.id }),
+                  () => {
+                    setConfirming(false);
+                  },
+                );
+              }}
+            >
+              <Trash2 aria-hidden />
+              {t("confirmYes")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </li>
   );
 }
 
-/** One kind of entry (experience, projects, ...): its cards in order and an add form. */
+/** One kind of entry (experience, projects, ...): its rows in order and an add form. */
 export function ItemSection({ kind, items }: { kind: ItemView["kind"]; items: ItemView[] }) {
   const tKinds = useTranslations("profile.kinds");
   const tAdd = useTranslations("profile.add");
@@ -174,17 +207,37 @@ export function ItemSection({ kind, items }: { kind: ItemView["kind"]; items: It
   const headingId = `section-${kind}`;
 
   return (
-    <section aria-labelledby={`${headingId}-title`} id={headingId} className="flex flex-col gap-3">
-      <h2 id={`${headingId}-title`} className="text-xl font-semibold">
-        {tKinds(kind)}
-      </h2>
+    <section aria-labelledby={`${headingId}-title`} id={headingId} className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3 pb-1">
+        <h2
+          id={`${headingId}-title`}
+          className="flex items-center gap-2.5 text-xl font-semibold tracking-tight"
+        >
+          <span aria-hidden className={cn("size-2.5 rounded-full", KIND_DOT[kind])} />
+          {tKinds(kind)}
+        </h2>
+        {adding ? null : (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setAdding(true);
+            }}
+          >
+            <Plus aria-hidden />
+            {tAdd(kind)}
+          </Button>
+        )}
+      </div>
       <p role="status" className="sr-only">
         {announcement}
       </p>
-      {items.length === 0 && !adding ? <p className="text-muted text-sm">{t("none")}</p> : null}
-      <div className="flex flex-col gap-3">
+      {items.length === 0 && !adding ? (
+        <p className="text-muted-foreground border-t py-4">{t("none")}</p>
+      ) : null}
+      <ul>
         {items.map((item, index) => (
-          <ItemCard
+          <ItemRow
             key={item.id}
             item={item}
             position={index + 1}
@@ -192,26 +245,17 @@ export function ItemSection({ kind, items }: { kind: ItemView["kind"]; items: It
             onMoved={setAnnouncement}
           />
         ))}
-      </div>
+      </ul>
       {adding ? (
-        <ItemForm
-          kind={kind}
-          onDone={() => {
-            setAdding(false);
-          }}
-        />
-      ) : (
-        <div>
-          <Button
-            onClick={() => {
-              setAdding(true);
+        <div className="border-t pt-5">
+          <ItemForm
+            kind={kind}
+            onDone={() => {
+              setAdding(false);
             }}
-          >
-            <Plus aria-hidden className="size-4" />
-            {tAdd(kind)}
-          </Button>
+          />
         </div>
-      )}
+      ) : null}
     </section>
   );
 }

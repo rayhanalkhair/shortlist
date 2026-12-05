@@ -9,11 +9,16 @@
     "profile": "Profil",
     "menu": "Menu",
     "signOut": "Keluar",
-    "language": "Bahasa"
+    "language": "Bahasa",
+    "library": "Pustaka",
+    "importResume": "Impor resume",
+    "aiReady": "AI siap",
+    "aiHigh": "Pemakaian AI tinggi",
+    "aiFull": "Batas AI tercapai"
   },
   "signIn": {
     "title": "Masuk",
-    "description": "Ini ruang kerja pribadi. Masuk dengan akun pemilik.",
+    "description": "Masuk dengan akun pemilik.",
     "email": "Email",
     "password": "Kata sandi",
     "submit": "Masuk",
@@ -23,7 +28,8 @@
     "passwordRequired": "Isi kata sandi Anda.",
     "invalid": "Email atau kata sandi salah.",
     "throttled": "Terlalu banyak percobaan. Tunggu semenit, lalu coba lagi.",
-    "generic": "Gagal masuk. Periksa koneksi Anda dan coba lagi."
+    "generic": "Gagal masuk. Periksa koneksi Anda dan coba lagi.",
+    "welcome": "Selamat datang kembali."
   },
   "quota": {
     "label": "Pemakaian AI hari ini",
@@ -33,12 +39,13 @@
       "high": "tinggi",
       "full": "penuh"
     },
-    "unavailable": "Pemakaian AI belum bisa ditampilkan."
+    "unavailable": "Pemakaian AI belum bisa ditampilkan.",
+    "resets": "Direset pukul {reset}."
   },
   "profile": {
     "title": "Profil",
     "empty": {
-      "text": "Profil Anda masih kosong. Tambahkan entri pertama secara manual.",
+      "text": "Impor resume Anda saat ini, atau tambahkan entri pertama secara manual.",
       "action": "Tambah entri"
     },
     "details": {
@@ -56,7 +63,8 @@
       "removeLink": "Hapus tautan {n}",
       "save": "Simpan detail",
       "saving": "Menyimpan",
-      "saved": "Detail tersimpan."
+      "saved": "Detail tersimpan.",
+      "close": "Tutup"
     },
     "kinds": {
       "experience": "Pengalaman",
@@ -93,12 +101,13 @@
       "delete": "Hapus {title}",
       "moveUp": "Naikkan {title}",
       "moveDown": "Turunkan {title}",
-      "confirmDelete": "Hapus {title}? Tindakan ini tidak bisa dibatalkan.",
       "confirmYes": "Hapus entri",
       "saved": "Entri tersimpan.",
       "none": "Belum ada isinya.",
       "moved": "{title} dipindah ke posisi {position} dari {total}.",
-      "editShort": "Ubah"
+      "editShort": "Ubah",
+      "confirmTitle": "Hapus {title}?",
+      "confirmBody": "Tindakan ini tidak bisa dibatalkan."
     },
     "skills": {
       "title": "Keahlian",
@@ -109,6 +118,9 @@
     },
     "error": {
       "generic": "Terjadi masalah. Coba lagi."
-    }
+    },
+    "editDetails": "Ubah detail",
+    "importResume": "Impor resume",
+    "contact": "Kontak"
   }
 }

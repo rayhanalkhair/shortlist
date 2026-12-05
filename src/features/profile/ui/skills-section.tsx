@@ -1,10 +1,11 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { addProfileSkills, deleteSkill } from "../actions";
 import { useRunner } from "./use-runner";
 
@@ -36,30 +37,34 @@ export function SkillsSection({ skills }: { skills: SkillView[] }) {
 
   return (
     <section aria-labelledby={`${uid}-title`} id="section-skills" className="flex flex-col gap-3">
-      <h2 id={`${uid}-title`} className="text-xl font-semibold">
+      <h2
+        id={`${uid}-title`}
+        className="flex items-center gap-2.5 text-xl font-semibold tracking-tight"
+      >
+        <span aria-hidden className="bg-ai size-2.5 rounded-full" />
         {t("title")}
       </h2>
       {skills.length === 0 ? (
-        <p className="text-muted text-sm">{t("empty")}</p>
+        <p className="text-muted-foreground">{t("empty")}</p>
       ) : (
         <ul className="flex flex-wrap gap-2">
           {skills.map((skill) => (
             <li
               key={skill.id}
-              className="rounded-control border-line bg-surface flex items-center gap-1 border py-0.5 pr-0.5 pl-3 text-sm"
+              className="bg-background ring-border flex items-center gap-1 rounded-full py-0.5 pr-1 pl-3.5 text-sm shadow-[inset_0_0_0_1px_var(--border)] ring-1"
             >
               {skill.name}
               <Button
-                size="sm"
+                size="icon-sm"
                 variant="ghost"
-                className="min-h-9"
+                className="rounded-full"
                 aria-label={t("remove", { name: skill.name })}
                 disabled={pending}
                 onClick={() => {
                   run(() => deleteSkill({ id: skill.id }));
                 }}
               >
-                <X aria-hidden className="size-4" />
+                <X aria-hidden className="size-3.5" />
               </Button>
             </li>
           ))}
@@ -71,10 +76,10 @@ export function SkillsSection({ skills }: { skills: SkillView[] }) {
           event.preventDefault();
           add();
         }}
-        className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        className="flex max-w-md items-end gap-2"
       >
         <div className="flex-1">
-          <Field id={`${uid}-add`} label={t("add")}>
+          <FormField id={`${uid}-add`} label={t("add")}>
             <Input
               id={`${uid}-add`}
               value={text}
@@ -82,14 +87,15 @@ export function SkillsSection({ skills }: { skills: SkillView[] }) {
                 setText(event.target.value);
               }}
             />
-          </Field>
+          </FormField>
         </div>
-        <Button type="submit" disabled={pending || text.trim() === ""}>
+        <Button type="submit" variant="outline" disabled={pending || text.trim() === ""}>
+          <Plus aria-hidden />
           {t("addButton")}
         </Button>
       </form>
       {error ? (
-        <p role="alert" className="text-danger text-sm">
+        <p role="alert" className="text-destructive text-[13px] font-medium">
           {error}
         </p>
       ) : null}

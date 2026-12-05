@@ -38,7 +38,7 @@ test.beforeEach(async ({ page }) => {
 test("an empty bank shows one sentence and one action", async ({ page }, info) => {
   test.skip(info.project.name !== "desktop", "needs the bank to be empty");
   await expect(
-    page.getByText("Your profile is empty. Add your first entry by hand."),
+    page.getByText("Import your current resume, or add your first entry by hand."),
   ).toBeVisible();
   await expect(page.getByRole("link", { name: "Add an entry" })).toBeVisible();
   await expectNoAxeViolations(page);
@@ -76,9 +76,10 @@ test("editing one bullet keeps the other and survives a reload", async ({ page }
   const entry = card(page, title);
   await expect(entry).toContainText("First bullet edited");
   await expect(entry).toContainText("Second bullet");
+  // Each list item starts with a decorative bullet mark, so match the end of its text.
   await expect(entry.locator("ul").first().getByRole("listitem")).toHaveText([
-    "First bullet edited",
-    "Second bullet",
+    /First bullet edited$/,
+    /Second bullet$/,
   ]);
 });
 
@@ -115,12 +116,14 @@ test("delete asks first and removes the entry", async ({ page }, info) => {
   const title = `Temporary ${info.project.name}`;
   await addExperience(page, title);
   await page.getByRole("button", { name: `Delete ${title}`, exact: true }).click();
-  await expect(page.getByText(`Delete ${title}? This cannot be undone.`)).toBeVisible();
-  await page.getByRole("button", { name: "Cancel" }).click();
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog.getByText(`Delete ${title}?`)).toBeVisible();
+  await expect(dialog.getByText("This cannot be undone.")).toBeVisible();
+  await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(card(page, title)).toBeVisible();
 
   await page.getByRole("button", { name: `Delete ${title}`, exact: true }).click();
-  await page.getByRole("button", { name: "Delete entry" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete entry" }).click();
   await expect(card(page, title)).toHaveCount(0);
 });
 
@@ -157,16 +160,20 @@ test("skills merge case-insensitively", async ({ page }) => {
 
 test("details save and persist", async ({ page }, info) => {
   const name = `Ana ${info.project.name}`;
+  await page.getByRole("button", { name: "Edit details" }).click();
   await page.getByLabel("Full name").fill(name);
   await page.getByLabel("Headline").fill("Frontend Engineer");
   await page.getByRole("button", { name: "Save details" }).click();
   await expect(page.getByText("Details saved.")).toBeVisible();
   await page.reload();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await page.getByRole("button", { name: "Edit details" }).click();
   await expect(page.getByLabel("Full name")).toHaveValue(name);
   await expectNoAxeViolations(page);
 });
 
 test("a bad link address is rejected next to its field", async ({ page }) => {
+  await page.getByRole("button", { name: "Edit details" }).click();
   await page.getByRole("button", { name: "Add link" }).click();
   await page.getByLabel("Link label 1").fill("Site");
   await page.getByLabel("Link address 1").fill("javascript:alert(1)");

@@ -1,13 +1,15 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRight, CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
+import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import { Field, Input } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { authClient } from "@/lib/auth/client";
 
 export function SignInForm() {
@@ -65,9 +67,9 @@ export function SignInForm() {
         void onSubmit(event);
       }}
       noValidate
-      className="flex flex-col gap-4"
+      className="flex w-full flex-col gap-4"
     >
-      <Field id={emailId} label={t("email")} error={errors.email?.message}>
+      <FormField id={emailId} label={t("email")} error={errors.email?.message}>
         <Input
           id={emailId}
           type="email"
@@ -76,8 +78,8 @@ export function SignInForm() {
           aria-describedby={errors.email ? `${emailId}-message` : undefined}
           {...register("email")}
         />
-      </Field>
-      <Field id={passwordId} label={t("password")} error={errors.password?.message}>
+      </FormField>
+      <FormField id={passwordId} label={t("password")} error={errors.password?.message}>
         <Input
           id={passwordId}
           type="password"
@@ -86,17 +88,19 @@ export function SignInForm() {
           aria-describedby={errors.password ? `${passwordId}-message` : undefined}
           {...register("password")}
         />
-      </Field>
+      </FormField>
       {formError ? (
         <p
           role="alert"
-          className="rounded-control border-danger bg-danger-soft text-danger border px-3 py-2 text-sm"
+          className="bg-danger-soft text-destructive flex gap-2 rounded-lg px-3 py-2.5 text-[13px]"
         >
-          {formError}
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>{formError}</span>
         </p>
       ) : null}
-      <Button type="submit" variant="primary" disabled={isSubmitting} aria-busy={isSubmitting}>
+      <Button type="submit" size="lg" disabled={isSubmitting} aria-busy={isSubmitting}>
         {isSubmitting ? t("submitting") : t("submit")}
+        {isSubmitting ? null : <ArrowRight aria-hidden />}
       </Button>
     </form>
   );

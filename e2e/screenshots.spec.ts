@@ -14,7 +14,7 @@ const ROUTES: { name: string; path: string }[] = [
 for (const { name, path } of ROUTES) {
   test(`screenshots: ${name}`, async ({ page }, info) => {
     await page.goto(path);
-    await page.waitForLoadState("networkidle");
+    await page.getByRole("heading", { level: 1 }).waitFor();
     await page.screenshot({
       path: `test-results/screens/${name}-${info.project.name}.png`,
       fullPage: true,
@@ -26,7 +26,7 @@ test.describe("screenshots: signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   test("sign-in", async ({ page }, info) => {
     await page.goto("/sign-in");
-    await page.waitForLoadState("networkidle");
+    await page.getByRole("heading", { level: 1 }).waitFor();
     await page.screenshot({
       path: `test-results/screens/sign-in-${info.project.name}.png`,
       fullPage: true,

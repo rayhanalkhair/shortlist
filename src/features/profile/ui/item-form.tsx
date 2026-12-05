@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { FormField } from "@/components/form-field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { addItem, editItem } from "../actions";
 import { ItemInputSchema } from "../schema";
 import { useRunner } from "./use-runner";
@@ -124,19 +126,19 @@ export function ItemForm({
       }}
       noValidate
       aria-label={item ? t("edit", { title: item.title }) : undefined}
-      className="rounded-card border-line bg-surface flex flex-col gap-4 border p-4"
+      className="bg-muted flex flex-col gap-4 rounded-xl p-4"
     >
-      <Field id={id("title")} label={t("title")} error={errors.title?.message}>
+      <FormField id={id("title")} label={t("title")} error={errors.title?.message}>
         <Input id={id("title")} {...describe("title")} {...register("title")} />
-      </Field>
+      </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id={id("org")} label={t("org")} error={errors.org?.message}>
+        <FormField id={id("org")} label={t("org")} error={errors.org?.message}>
           <Input id={id("org")} {...describe("org")} {...register("org")} />
-        </Field>
-        <Field id={id("location")} label={t("location")} error={errors.location?.message}>
+        </FormField>
+        <FormField id={id("location")} label={t("location")} error={errors.location?.message}>
           <Input id={id("location")} {...describe("location")} {...register("location")} />
-        </Field>
-        <Field id={id("startDate")} label={t("start")} error={errors.startDate?.message}>
+        </FormField>
+        <FormField id={id("startDate")} label={t("start")} error={errors.startDate?.message}>
           <Input
             id={id("startDate")}
             placeholder="2021-03"
@@ -144,8 +146,8 @@ export function ItemForm({
             {...describe("startDate")}
             {...register("startDate")}
           />
-        </Field>
-        <Field id={id("endDate")} label={t("end")} error={errors.endDate?.message}>
+        </FormField>
+        <FormField id={id("endDate")} label={t("end")} error={errors.endDate?.message}>
           <Input
             id={id("endDate")}
             placeholder="2023-06"
@@ -154,7 +156,7 @@ export function ItemForm({
             {...describe("endDate")}
             {...register("endDate")}
           />
-        </Field>
+        </FormField>
       </div>
       <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-0">
         <input type="checkbox" className="size-4" {...register("isCurrent")} />
@@ -164,7 +166,7 @@ export function ItemForm({
       <fieldset className="flex flex-col gap-3">
         <legend className="text-sm font-medium">{t("bullets")}</legend>
         {bullets.fields.length === 0 ? (
-          <p className="text-muted text-sm">{t("noBullets")}</p>
+          <p className="text-muted-foreground text-sm">{t("noBullets")}</p>
         ) : null}
         <ul className="flex flex-col gap-3">
           {bullets.fields.map((field, index) => {
@@ -172,7 +174,7 @@ export function ItemForm({
             const bulletError = errors.bullets?.[index]?.text?.message;
             return (
               <li key={field.key} className="flex flex-col gap-2">
-                <Field
+                <FormField
                   id={id(`bullet-${String(index)}`)}
                   label={t("bullet", { n })}
                   error={bulletError}
@@ -185,7 +187,7 @@ export function ItemForm({
                     }
                     {...register(`bullets.${String(index)}.text` as `bullets.${number}.text`)}
                   />
-                </Field>
+                </FormField>
                 <div className="flex gap-2">
                   <Button
                     size="sm"
@@ -209,7 +211,7 @@ export function ItemForm({
                   </Button>
                   <Button
                     size="sm"
-                    variant="danger"
+                    variant="destructive"
                     aria-label={t("removeBullet", { n })}
                     onClick={() => {
                       bullets.remove(index);
@@ -235,21 +237,21 @@ export function ItemForm({
         </div>
       </fieldset>
 
-      <Field id={id("tags")} label={t("tags")}>
+      <FormField id={id("tags")} label={t("tags")}>
         <Input id={id("tags")} {...register("tagsText")} />
-      </Field>
+      </FormField>
 
       {error ? (
         <p
           role="alert"
-          className="rounded-control border-danger bg-danger-soft text-danger border px-3 py-2 text-sm"
+          className="bg-danger-soft text-destructive rounded-lg px-3 py-2.5 text-[13px]"
         >
           {error}
         </p>
       ) : null}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" variant="primary" disabled={pending} aria-busy={pending}>
+        <Button type="submit" disabled={pending} aria-busy={pending}>
           {pending ? t("saving") : t("save")}
         </Button>
         <Button onClick={onDone} disabled={pending}>

@@ -5,7 +5,9 @@ import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { Field, Input, Textarea } from "@/components/ui/field";
+import { FormField } from "@/components/form-field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { saveProfile } from "../actions";
 import { ProfileInputSchema } from "../schema";
 import { useRunner } from "./use-runner";
@@ -23,7 +25,7 @@ interface FormValues {
 
 const FIELDS = ["fullName", "headline", "email", "phone", "location", "summary"] as const;
 
-export function HeaderForm({ profile }: { profile: ProfileView }) {
+export function HeaderForm({ profile, onDone }: { profile: ProfileView; onDone: () => void }) {
   const t = useTranslations("profile.details");
   const uid = useId();
   const { run, pending, error, setError } = useRunner();
@@ -88,21 +90,21 @@ export function HeaderForm({ profile }: { profile: ProfileView }) {
       }}
       noValidate
       aria-label={t("title")}
-      className="rounded-card border-line bg-surface flex flex-col gap-4 border p-4"
+      className="bg-muted flex flex-col gap-4 rounded-xl p-4"
     >
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field id={id("fullName")} label={t("fullName")} error={errors.fullName?.message}>
+        <FormField id={id("fullName")} label={t("fullName")} error={errors.fullName?.message}>
           <Input
             id={id("fullName")}
             autoComplete="name"
             {...describe("fullName")}
             {...register("fullName")}
           />
-        </Field>
-        <Field id={id("headline")} label={t("headline")} error={errors.headline?.message}>
+        </FormField>
+        <FormField id={id("headline")} label={t("headline")} error={errors.headline?.message}>
           <Input id={id("headline")} {...describe("headline")} {...register("headline")} />
-        </Field>
-        <Field id={id("email")} label={t("email")} error={errors.email?.message}>
+        </FormField>
+        <FormField id={id("email")} label={t("email")} error={errors.email?.message}>
           <Input
             id={id("email")}
             type="email"
@@ -110,8 +112,8 @@ export function HeaderForm({ profile }: { profile: ProfileView }) {
             {...describe("email")}
             {...register("email")}
           />
-        </Field>
-        <Field id={id("phone")} label={t("phone")} error={errors.phone?.message}>
+        </FormField>
+        <FormField id={id("phone")} label={t("phone")} error={errors.phone?.message}>
           <Input
             id={id("phone")}
             type="tel"
@@ -119,14 +121,14 @@ export function HeaderForm({ profile }: { profile: ProfileView }) {
             {...describe("phone")}
             {...register("phone")}
           />
-        </Field>
-        <Field id={id("location")} label={t("location")} error={errors.location?.message}>
+        </FormField>
+        <FormField id={id("location")} label={t("location")} error={errors.location?.message}>
           <Input id={id("location")} {...describe("location")} {...register("location")} />
-        </Field>
+        </FormField>
       </div>
-      <Field id={id("summary")} label={t("summary")} error={errors.summary?.message}>
+      <FormField id={id("summary")} label={t("summary")} error={errors.summary?.message}>
         <Textarea id={id("summary")} {...describe("summary")} {...register("summary")} />
-      </Field>
+      </FormField>
 
       <fieldset className="flex flex-col gap-3">
         <legend className="text-sm font-medium">{t("links")}</legend>
@@ -137,7 +139,7 @@ export function HeaderForm({ profile }: { profile: ProfileView }) {
             const urlError = errors.links?.[index]?.url?.message;
             return (
               <li key={field.key} className="grid gap-2 sm:grid-cols-[1fr_2fr_auto] sm:items-end">
-                <Field
+                <FormField
                   id={id(`link-label-${String(index)}`)}
                   label={`${t("linkLabel")} ${String(n)}`}
                   error={labelError}
@@ -150,8 +152,8 @@ export function HeaderForm({ profile }: { profile: ProfileView }) {
                     }
                     {...register(`links.${String(index)}.label` as `links.${number}.label`)}
                   />
-                </Field>
-                <Field
+                </FormField>
+                <FormField
                   id={id(`link-url-${String(index)}`)}
                   label={`${t("linkUrl")} ${String(n)}`}
                   error={urlError}
@@ -165,9 +167,9 @@ export function HeaderForm({ profile }: { profile: ProfileView }) {
                     }
                     {...register(`links.${String(index)}.url` as `links.${number}.url`)}
                   />
-                </Field>
+                </FormField>
                 <Button
-                  variant="danger"
+                  variant="destructive"
                   aria-label={t("removeLink", { n })}
                   onClick={() => {
                     links.remove(index);
@@ -195,17 +197,20 @@ export function HeaderForm({ profile }: { profile: ProfileView }) {
       {error ? (
         <p
           role="alert"
-          className="rounded-control border-danger bg-danger-soft text-danger border px-3 py-2 text-sm"
+          className="bg-danger-soft text-destructive rounded-lg px-3 py-2.5 text-[13px]"
         >
           {error}
         </p>
       ) : null}
-      <p role="status" className="text-success text-sm">
+      <p role="status" className="text-success text-[13px] font-medium">
         {saved ? t("saved") : ""}
       </p>
-      <div>
-        <Button type="submit" variant="primary" disabled={pending} aria-busy={pending}>
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending} aria-busy={pending}>
           {pending ? t("saving") : t("save")}
+        </Button>
+        <Button variant="outline" onClick={onDone}>
+          {t("close")}
         </Button>
       </div>
     </form>

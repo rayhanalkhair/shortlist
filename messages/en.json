@@ -9,11 +9,16 @@
     "profile": "Profile",
     "menu": "Menu",
     "signOut": "Sign out",
-    "language": "Language"
+    "language": "Language",
+    "library": "Library",
+    "importResume": "Import resume",
+    "aiReady": "AI ready",
+    "aiHigh": "AI usage high",
+    "aiFull": "AI limit reached"
   },
   "signIn": {
     "title": "Sign in",
-    "description": "This is a private workspace. Sign in with the owner account.",
+    "description": "Sign in with the owner account.",
     "email": "Email",
     "password": "Password",
     "submit": "Sign in",
@@ -23,7 +28,8 @@
     "passwordRequired": "Enter your password.",
     "invalid": "The email or password is not right.",
     "throttled": "Too many attempts. Wait a minute, then try again.",
-    "generic": "Sign-in did not work. Check your connection and try again."
+    "generic": "Sign-in did not work. Check your connection and try again.",
+    "welcome": "Welcome back."
   },
   "quota": {
     "label": "AI usage today",
@@ -33,12 +39,13 @@
       "high": "high",
       "full": "full"
     },
-    "unavailable": "AI usage is not available right now."
+    "unavailable": "AI usage is not available right now.",
+    "resets": "Resets at {reset}."
   },
   "profile": {
     "title": "Profile",
     "empty": {
-      "text": "Your profile is empty. Add your first entry by hand.",
+      "text": "Import your current resume, or add your first entry by hand.",
       "action": "Add an entry"
     },
     "details": {
@@ -56,7 +63,8 @@
       "removeLink": "Remove link {n}",
       "save": "Save details",
       "saving": "Saving",
-      "saved": "Details saved."
+      "saved": "Details saved.",
+      "close": "Close"
     },
     "kinds": {
       "experience": "Experience",
@@ -93,12 +101,13 @@
       "delete": "Delete {title}",
       "moveUp": "Move {title} up",
       "moveDown": "Move {title} down",
-      "confirmDelete": "Delete {title}? This cannot be undone.",
       "confirmYes": "Delete entry",
       "saved": "Entry saved.",
       "none": "Nothing here yet.",
       "moved": "{title} moved to position {position} of {total}.",
-      "editShort": "Edit"
+      "editShort": "Edit",
+      "confirmTitle": "Delete {title}?",
+      "confirmBody": "This cannot be undone."
     },
     "skills": {
       "title": "Skills",
@@ -109,6 +118,9 @@
     },
     "error": {
       "generic": "Something went wrong. Try again."
-    }
+    },
+    "editDetails": "Edit details",
+    "importResume": "Import resume",
+    "contact": "Contact"
   }
 }

@@ -32,6 +32,17 @@ export default tseslint.config(
     },
   },
   {
+    // Vendored shadcn/ui source: kept as generated, so the strictest type-aware and a11y-pattern rules are relaxed here.
+    files: ["src/components/ui/**", "src/hooks/**"],
+    rules: {
+      "@typescript-eslint/restrict-template-expressions": "off",
+      "@typescript-eslint/no-confusing-void-expression": "off",
+      "@typescript-eslint/no-unnecessary-condition": "off",
+      "jsx-a11y/label-has-associated-control": "off",
+      "react-hooks/set-state-in-effect": "off",
+    },
+  },
+  {
     files: ["**/*.mjs", "**/*.config.ts"],
     ...tseslint.configs.disableTypeChecked,
   },
