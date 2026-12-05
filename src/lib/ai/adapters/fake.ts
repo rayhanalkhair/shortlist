@@ -11,13 +11,18 @@ export const FAKE_FAILURE_MARKER = "[[fake:error]]";
 
 /**
  * A fixture may only name what it was shown. A mock turn suggests the first listed story, if any.
- * The questions fixture names no gap without one, and links a listed story to its first question.
+ * Triage answers for every opening it was shown. The questions fixture names no gap without one, and links a listed story to its first question.
  */
 function matched(request: ProviderRequest, fixture: unknown): unknown {
   if (request.schemaName === "mock_turn" && fixture === FAKE_FIXTURES.mock_turn) {
     const { feedback, followUp } = FAKE_FIXTURES.mock_turn;
     const suggestedStory = request.input.includes("\ns1: ") ? "s1" : null;
     return { feedback: { ...feedback, suggestedStory }, followUp };
+  }
+  if (request.schemaName === "triage" && fixture === FAKE_FIXTURES.triage) {
+    const [first] = FAKE_FIXTURES.triage.results;
+    const shown = [...request.input.matchAll(/^(j\d+): /gm)].map((m) => m[1]);
+    return { results: shown.map((lead) => ({ ...first, lead })) };
   }
   if (request.schemaName !== "questions" || fixture !== FAKE_FIXTURES.questions) return fixture;
   const gapShown = request.input.includes("\ng1: ");

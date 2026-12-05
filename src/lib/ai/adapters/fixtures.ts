@@ -5,6 +5,7 @@ import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
 import type { MockSummaryResult, MockTurnResult } from "@/features/prep/mock/schema";
 import type { QuestionsResult } from "@/features/prep/questions/schema";
+import type { TriageResult } from "@/features/intake/triage/schema";
 import type { StarDraftResult } from "@/features/prep/stories/schema";
 import type { TailorResult } from "@/features/resumes/schema";
 import type { CriticResult } from "@/features/reviews/schema";
@@ -44,6 +45,9 @@ export const FAKE_FIXTURES = {
   lead_extract: {
     leads: [{ link: "l1", title: "Frontend Engineer", company: "Acme", location: "Jakarta" }],
   } satisfies LeadExtractResult,
+  triage: {
+    results: [{ lead: "j1", score: 82, reason: "The title matches what you are looking for." }],
+  } satisfies TriageResult,
   parse_job: {
     title: "Frontend Engineer",
     company: "Acme",
