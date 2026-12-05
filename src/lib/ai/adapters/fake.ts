@@ -7,6 +7,8 @@ import {
 } from "../types";
 import { FAKE_FIXTURES } from "./fixtures";
 
+export const FAKE_FAILURE_MARKER = "[[fake:error]]";
+
 /**
  * Deterministic stand-in for a real provider: returns a fixed, schema-valid answer per feature.
  * Default whenever no API key is set. Only `createAiClient` may import this module.
@@ -17,6 +19,10 @@ export function createFakeAdapter(
   return {
     name: "fake",
     complete(request: ProviderRequest): Promise<ProviderResponse> {
+      // Lets a test or a local run see the failure path: put this marker in the pasted text.
+      if (request.input.includes(FAKE_FAILURE_MARKER)) {
+        return Promise.reject(new ProviderError("upstream", "forced", "Forced by the marker."));
+      }
       const fixture = fixtures[request.schemaName];
       if (fixture === undefined) {
         return Promise.reject(

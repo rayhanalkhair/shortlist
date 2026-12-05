@@ -48,7 +48,8 @@ export const FAKE_FIXTURES = {
     mustHaves: [{ text: "React", skill: "React" }],
     niceToHaves: [{ text: "GraphQL", skill: "GraphQL" }],
     responsibilities: ["Build and maintain the web app."],
-    redFlags: [],
+    // Dropped by the evidence check unless the pasted post really says this.
+    redFlags: [{ code: "off_platform_contact", severity: "medium", evidence: "WhatsApp" }],
   } satisfies JobParse,
   fit: {
     score: 78,
