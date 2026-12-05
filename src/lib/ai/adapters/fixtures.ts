@@ -2,6 +2,7 @@ import type { CoverLetterResult } from "@/features/cover-letters/schema";
 import type { FitResult } from "@/features/fit/schema";
 import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
+import type { QuestionsResult } from "@/features/prep/questions/schema";
 import type { StarDraftResult } from "@/features/prep/stories/schema";
 import type { TailorResult } from "@/features/resumes/schema";
 import type { CriticResult } from "@/features/reviews/schema";
@@ -116,4 +117,78 @@ export const FAKE_FIXTURES = {
     result: "The design system was built.",
     sources: ["i1.b1"],
   } satisfies StarDraftResult,
+  questions: {
+    questions: [
+      {
+        text: "How would you get started with GraphQL?",
+        kind: "technical",
+        why: "The post lists it and your fit check marked it missing.",
+        stories: [],
+        gap: "g1",
+      },
+      {
+        text: "Tell me about a design system you worked on.",
+        kind: "technical",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+      {
+        text: "How do you decide when a component is ready to share?",
+        kind: "technical",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+      {
+        text: "How would you find the cause of a slow page?",
+        kind: "technical",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+      {
+        text: "How do you keep a web app accessible?",
+        kind: "technical",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+      {
+        text: "Tell me about a disagreement with a teammate.",
+        kind: "behavioral",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+      {
+        text: "Describe a time a plan changed late.",
+        kind: "behavioral",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+      {
+        text: "How do you ask for help when you are stuck?",
+        kind: "behavioral",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+      {
+        text: "What does a good first month in this role look like?",
+        kind: "role",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+      {
+        text: "Why this company?",
+        kind: "company",
+        why: "The post points to it.",
+        stories: [],
+        gap: null,
+      },
+    ],
+  } satisfies QuestionsResult,
 } as const;

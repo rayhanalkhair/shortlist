@@ -10,6 +10,23 @@ import { FAKE_FIXTURES } from "./fixtures";
 export const FAKE_FAILURE_MARKER = "[[fake:error]]";
 
 /**
+ * The questions fixture may only name what it was shown: without a gap it names none, and a listed
+ * story is linked to its first question.
+ */
+function matched(request: ProviderRequest, fixture: unknown): unknown {
+  if (request.schemaName !== "questions" || fixture !== FAKE_FIXTURES.questions) return fixture;
+  const gapShown = request.input.includes("\ng1: ");
+  const storyShown = request.input.includes("\ns1: ");
+  return {
+    questions: FAKE_FIXTURES.questions.questions.map((q, i) => ({
+      ...q,
+      gap: gapShown ? q.gap : null,
+      stories: storyShown && i === 0 ? ["s1"] : [],
+    })),
+  };
+}
+
+/**
  * Deterministic stand-in for a real provider: returns a fixed, schema-valid answer per feature.
  * Default whenever no API key is set. Only `createAiClient` may import this module.
  */
@@ -33,7 +50,7 @@ export function createFakeAdapter(
           ),
         );
       }
-      const content = JSON.stringify(fixture);
+      const content = JSON.stringify(matched(request, fixture));
       const inputTokens = Math.ceil(
         (request.system.length + request.input.length) / CHARS_PER_TOKEN,
       );
