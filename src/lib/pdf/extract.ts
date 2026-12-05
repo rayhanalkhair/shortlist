@@ -1,8 +1,8 @@
 import { extractText, getDocumentProxy } from "unpdf";
 import { fail, ok, type Result } from "@/lib/result";
+import { PDF_MAX_BYTES } from "./limits";
 
-/** Under Vercel's 4.5 MB request cap (spec §6.1; verify on a preview). */
-export const PDF_MAX_BYTES = 4 * 1024 * 1024;
+export { PDF_MAX_BYTES };
 export const PDF_MAX_PAGES = 10;
 export const PDF_TIMEOUT_MS = 10_000;
 /** Less text than this means a scan or an image-only export (spec §6.1). */

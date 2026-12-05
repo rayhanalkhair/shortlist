@@ -8,6 +8,7 @@ test.skip(!process.env.SHOTS, "set SHOTS=1 to capture screenshots");
 
 const ROUTES: { name: string; path: string }[] = [
   { name: "profile", path: "/profile" },
+  { name: "import", path: "/profile/import" },
   // Later phases append their routes here.
 ];
 

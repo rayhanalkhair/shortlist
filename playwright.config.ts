@@ -13,7 +13,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   reporter: [["list"]],
-  use: { baseURL: url, trace: "retain-on-failure" },
+  // Reduced motion turns the dialog fades off, so axe checks finished colours, not mid-animation ones.
+  use: { baseURL: url, trace: "retain-on-failure", contextOptions: { reducedMotion: "reduce" } },
   webServer: [
     {
       command: "pnpm e2e:db",
