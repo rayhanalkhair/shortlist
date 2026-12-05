@@ -21,6 +21,7 @@ export async function retryEmails(
   ai: AiClient,
   ownerId: string,
   max = RUN_MAX,
+  stop: () => boolean = () => false,
 ): Promise<RetryStats> {
   const waiting = await db
     .select({ id: inboundEmails.id })
@@ -42,6 +43,7 @@ export async function retryEmails(
     .limit(max);
   const stats: RetryStats = { extracted: 0, failed: 0, deferred: 0 };
   for (const { id } of waiting) {
+    if (stop()) break;
     const outcome = await extractEmail(db, ai, ownerId, id);
     if (outcome.status === "skipped") continue;
     stats[outcome.status] += 1;

@@ -39,6 +39,9 @@ export interface LeadPage {
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).host : url);
 
+/** The most the count of unranked leads reaches; triage looks at as many. */
+const UNRANKED_COUNTED = 500;
+
 /** The inbox: best score first, unranked after them, newest first within a score. */
 export async function listLeads(
   db: Db,
@@ -69,8 +72,16 @@ export async function listLeads(
     .limit(LEAD_PAGE_SIZE)
     .offset((page - 1) * LEAD_PAGE_SIZE);
 
+  // What the next ranking runs can reach, no more. The posting text is loaded only when a keyword
+  // could be in it: feeds fill this table.
   const fresh = await db
-    .select()
+    .select({
+      title: jobLeads.title,
+      company: jobLeads.company,
+      location: jobLeads.location,
+      snippet: jobLeads.snippet,
+      description: prefs.excludeKeywords.length > 0 ? jobLeads.description : sql<null>`null`,
+    })
     .from(jobLeads)
     .where(
       and(
@@ -78,7 +89,9 @@ export async function listLeads(
         eq(jobLeads.status, "new"),
         sql`${jobLeads.triageScore} is null`,
       ),
-    );
+    )
+    .orderBy(desc(jobLeads.createdAt), desc(jobLeads.id))
+    .limit(UNRANKED_COUNTED);
 
   return {
     rows: rows.map((r) => ({

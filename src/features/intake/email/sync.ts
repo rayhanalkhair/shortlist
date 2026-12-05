@@ -28,6 +28,8 @@ export async function syncMailbox(
   db: Db,
   ownerId: string,
   source: MailSource,
+  /** True once the caller has no time left; the rest waits for the next run. */
+  stop: () => boolean = () => false,
 ): Promise<Result<SyncStats>> {
   const stats: SyncStats = { received: 0, ignored: 0, failed: 0 };
   let ids: string[];
@@ -41,6 +43,7 @@ export async function syncMailbox(
   // Oldest first, so a backlog drains in order.
   const fresh = ids.filter((id) => !known.has(id)).reverse();
   for (const id of fresh.slice(0, SYNC_MAX)) {
+    if (stop()) break;
     try {
       const outcome = await ingestEmail(db, ownerId, await source.get(id));
       if (outcome !== "duplicate") stats[outcome] += 1;
