@@ -1,0 +1,831 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "12cb7094-3922-4611-a3a0-fd625b4ab129",
+  "prevIds": [
+    "72784739-31f1-48de-98ef-c4cf10b332fb"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mock_mode"
+      ],
+      "writes": [
+        "s|enum|public.mock_mode",
+        "n|enum|public.mock_mode",
+        "e|enum|public.mock_mode",
+        "n|type|public.mock_mode"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mock_status"
+      ],
+      "writes": [
+        "s|enum|public.mock_status",
+        "n|enum|public.mock_status",
+        "e|enum|public.mock_status",
+        "n|type|public.mock_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "mock_turn_status"
+      ],
+      "writes": [
+        "s|enum|public.mock_turn_status",
+        "n|enum|public.mock_turn_status",
+        "e|enum|public.mock_turn_status",
+        "n|type|public.mock_turn_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mock_sessions"
+      ],
+      "writes": [
+        "s|tbl|public.mock_sessions",
+        "n|tbl|public.mock_sessions",
+        "e|tbl|public.mock_sessions",
+        "n|rel|public.mock_sessions",
+        "n|type|public.mock_sessions",
+        "n|rel|public.mock_sessions_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.mock_mode",
+        "n|enum|public.mock_status"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "mock_turns"
+      ],
+      "writes": [
+        "s|tbl|public.mock_turns",
+        "n|tbl|public.mock_turns",
+        "e|tbl|public.mock_turns",
+        "n|rel|public.mock_turns",
+        "n|type|public.mock_turns",
+        "n|rel|public.mock_turns_pkey",
+        "n|rel|public.mock_turns_session_seq_unique"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.mock_turn_status"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mock_sessions",
+        "mock_sessions_one_active"
+      ],
+      "writes": [
+        "s|idx|public.mock_sessions_one_active",
+        "n|idx|public.mock_sessions_one_active",
+        "e|idx|public.mock_sessions_one_active",
+        "n|rel|public.mock_sessions_one_active"
+      ],
+      "reads": [
+        "n|tbl|public.mock_sessions",
+        "n|sch|public",
+        "n|col|public.mock_sessions.owner_id",
+        "n|col|public.mock_sessions.job_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mock_sessions",
+        "mock_sessions_job_created_idx"
+      ],
+      "writes": [
+        "s|idx|public.mock_sessions_job_created_idx",
+        "n|idx|public.mock_sessions_job_created_idx",
+        "e|idx|public.mock_sessions_job_created_idx",
+        "n|rel|public.mock_sessions_job_created_idx"
+      ],
+      "reads": [
+        "n|tbl|public.mock_sessions",
+        "n|sch|public",
+        "n|col|public.mock_sessions.owner_id",
+        "n|col|public.mock_sessions.job_id",
+        "n|col|public.mock_sessions.created_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mock_sessions"
+      ],
+      "writes": [
+        "s|fk|public.mock_sessions.mock_sessions_owner_id_user_id_fkey",
+        "n|fk|public.mock_sessions.mock_sessions_owner_id_user_id_fkey",
+        "e|fk|public.mock_sessions.mock_sessions_owner_id_user_id_fkey",
+        "n|con|public.mock_sessions.mock_sessions_owner_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mock_sessions",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.mock_sessions.owner_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mock_sessions"
+      ],
+      "writes": [
+        "s|fk|public.mock_sessions.mock_sessions_job_id_jobs_id_fkey",
+        "n|fk|public.mock_sessions.mock_sessions_job_id_jobs_id_fkey",
+        "e|fk|public.mock_sessions.mock_sessions_job_id_jobs_id_fkey",
+        "n|con|public.mock_sessions.mock_sessions_job_id_jobs_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mock_sessions",
+        "n|sch|public",
+        "n|tbl|public.jobs",
+        "n|sch|public",
+        "n|col|public.mock_sessions.job_id",
+        "n|col|public.jobs.id",
+        "e|uniqueness|public.jobs.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mock_sessions"
+      ],
+      "writes": [
+        "s|fk|public.mock_sessions.mock_sessions_question_set_id_interview_question_sets_id_fkey",
+        "n|fk|public.mock_sessions.mock_sessions_question_set_id_interview_question_sets_id_fkey",
+        "e|fk|public.mock_sessions.mock_sessions_question_set_id_interview_question_sets_id_fkey",
+        "n|con|public.mock_sessions.mock_sessions_question_set_id_interview_question_sets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mock_sessions",
+        "n|sch|public",
+        "n|tbl|public.interview_question_sets",
+        "n|sch|public",
+        "n|col|public.mock_sessions.question_set_id",
+        "n|col|public.interview_question_sets.id",
+        "e|uniqueness|public.interview_question_sets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mock_turns"
+      ],
+      "writes": [
+        "s|fk|public.mock_turns.mock_turns_owner_id_user_id_fkey",
+        "n|fk|public.mock_turns.mock_turns_owner_id_user_id_fkey",
+        "e|fk|public.mock_turns.mock_turns_owner_id_user_id_fkey",
+        "n|con|public.mock_turns.mock_turns_owner_id_user_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mock_turns",
+        "n|sch|public",
+        "n|tbl|public.user",
+        "n|sch|public",
+        "n|col|public.mock_turns.owner_id",
+        "n|col|public.user.id",
+        "e|uniqueness|public.user.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mock_turns"
+      ],
+      "writes": [
+        "s|fk|public.mock_turns.mock_turns_session_id_mock_sessions_id_fkey",
+        "n|fk|public.mock_turns.mock_turns_session_id_mock_sessions_id_fkey",
+        "e|fk|public.mock_turns.mock_turns_session_id_mock_sessions_id_fkey",
+        "n|con|public.mock_turns.mock_turns_session_id_mock_sessions_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mock_turns",
+        "n|sch|public",
+        "n|tbl|public.mock_sessions",
+        "n|sch|public",
+        "n|col|public.mock_turns.session_id",
+        "n|col|public.mock_sessions.id",
+        "e|uniqueness|public.mock_sessions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mock_sessions",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mock_turns",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mock_mode",
+        "values": [
+          "text",
+          "voice"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mock_status",
+        "values": [
+          "active",
+          "finished",
+          "abandoned"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "mock_turn_status",
+        "values": [
+          "pending",
+          "answered"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "job_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "question_set_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "mode",
+        "type": "mock_mode",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'text'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "status",
+        "type": "mock_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'active'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "summary",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "finished_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "owner_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "session_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "seq",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "question",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "is_follow_up",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "status",
+        "type": "mock_turn_status",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'pending'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "answer",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "feedback",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "created_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "mock_sessions_one_active",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"status\" = 'active'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "mock_sessions_job_created_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "owner_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "job_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "mock_sessions_owner_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "mock_sessions_job_id_jobs_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "job_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "jobs",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "mock_sessions_question_set_id_interview_question_sets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "question_set_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "interview_question_sets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "RESTRICT",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "mock_turns_owner_id_user_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "owner_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "user",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "mock_turns_session_id_mock_sessions_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "session_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "mock_sessions",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "mock_sessions_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "mock_turns_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_turns",
+        "name": "mock_turns_session_seq_unique",
+        "nameExplicit": true,
+        "columns": [
+          "session_id",
+          "seq"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

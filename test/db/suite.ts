@@ -4,6 +4,8 @@ import {
   aiCalls,
   fitAssessments,
   interviewQuestionSets,
+  mockSessions,
+  mockTurns,
   jobs,
   profileItems,
   resumeVersions,
@@ -106,7 +108,7 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
           sql`select count(*)::int as n from information_schema.tables where table_schema = 'public'`,
         ),
       );
-      expect(tables[0]?.n).toBe(18);
+      expect(tables[0]?.n).toBe(20);
       const triggers = rowsOf(
         await handle.db.execute(
           sql`select tgname from pg_trigger where tgname like 'resume_versions_%_guard' and not tgisinternal order by tgname`,
@@ -340,6 +342,63 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
       });
     });
 
+    describe("mock tables", () => {
+      const script = async () => {
+        const owner = await newOwner();
+        const job = await newJob(owner);
+        const set = firstId(
+          await handle.db
+            .insert(interviewQuestionSets)
+            .values({
+              ownerId: owner,
+              jobId: job,
+              questions: [],
+              idempotencyKey: crypto.randomUUID(),
+            })
+            .returning({ id: interviewQuestionSets.id }),
+        );
+        return { ownerId: owner, jobId: job, questionSetId: set };
+      };
+      const start = async (values: Awaited<ReturnType<typeof script>>) =>
+        firstId(
+          await handle.db.insert(mockSessions).values(values).returning({ id: mockSessions.id }),
+        );
+
+      it("allows one active session per job, and an abandoned or finished one frees it", async () => {
+        const values = await script();
+        for (const status of ["abandoned", "finished"] as const) {
+          const id = await start(values);
+          await expectDbError(
+            handle.db.insert(mockSessions).values(values),
+            /unique|duplicate/i,
+          );
+          await handle.db.update(mockSessions).set({ status }).where(eq(mockSessions.id, id));
+        }
+        await start(values);
+      });
+
+      it("allows one turn per number, and keeps a question set a session uses", async () => {
+        const values = await script();
+        const sessionId = await start(values);
+        const turn = {
+          ownerId: values.ownerId,
+          sessionId,
+          seq: 1,
+          question: "Why?",
+          isFollowUp: false,
+          answer: "Because.",
+        };
+        await handle.db.insert(mockTurns).values(turn);
+        await expectDbError(handle.db.insert(mockTurns).values(turn), /unique|duplicate/i);
+        await expectDbError(
+          handle.db
+            .delete(interviewQuestionSets)
+            .where(eq(interviewQuestionSets.id, values.questionSetId)),
+          /foreign key/i,
+        );
+      });
+    });
+
     describe("ai_calls", () => {
       const call = (
         ownerId: string,
@@ -367,7 +426,7 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
 
       it("accepts the prep features", async () => {
         const owner = await newOwner();
-        for (const feature of ["star_draft", "questions"]) {
+        for (const feature of ["star_draft", "questions", "mock_turn", "mock_summary"]) {
           await handle.db.insert(aiCalls).values(call(owner, feature, null));
         }
       });

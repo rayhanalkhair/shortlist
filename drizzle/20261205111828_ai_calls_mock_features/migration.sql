@@ -1,0 +1,1 @@
+ALTER TABLE "ai_calls" DROP CONSTRAINT "ai_calls_feature_check", ADD CONSTRAINT "ai_calls_feature_check" CHECK ("feature" in ('import', 'parse_job', 'fit', 'tailor', 'critic', 'cover_letter', 'star_draft', 'questions', 'mock_turn', 'mock_summary'));

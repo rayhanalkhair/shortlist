@@ -27,6 +27,8 @@ export const AI_FEATURES: Record<AiFeature, FeatureConfig> = {
   cover_letter: { model: AI_MODELS.large, maxOutputTokens: 1200, reasoningEffort: "low" },
   star_draft: { model: AI_MODELS.large, maxOutputTokens: 1500, reasoningEffort: "low" },
   questions: { model: AI_MODELS.large, maxOutputTokens: 2500, reasoningEffort: "low" },
+  mock_turn: { model: AI_MODELS.large, maxOutputTokens: 1500, reasoningEffort: "low" },
+  mock_summary: { model: AI_MODELS.large, maxOutputTokens: 1000, reasoningEffort: "low" },
 };
 
 /**

@@ -35,6 +35,8 @@ export const AI_FEATURE_NAMES = [
   "cover_letter",
   "star_draft",
   "questions",
+  "mock_turn",
+  "mock_summary",
 ] as const;
 
 export type AiFeature = (typeof AI_FEATURE_NAMES)[number];

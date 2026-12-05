@@ -6,3 +6,4 @@ export * from "./resumes";
 export * from "./reviews";
 export * from "./cover-letters";
 export * from "./prep";
+export * from "./mock";
