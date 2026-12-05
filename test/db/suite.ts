@@ -368,10 +368,7 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
         const values = await script();
         for (const status of ["abandoned", "finished"] as const) {
           const id = await start(values);
-          await expectDbError(
-            handle.db.insert(mockSessions).values(values),
-            /unique|duplicate/i,
-          );
+          await expectDbError(handle.db.insert(mockSessions).values(values), /unique|duplicate/i);
           await handle.db.update(mockSessions).set({ status }).where(eq(mockSessions.id, id));
         }
         await start(values);
