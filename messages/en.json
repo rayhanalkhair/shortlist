@@ -602,7 +602,8 @@
       "prefs": "Preferences",
       "quota": "Quota",
       "capture": "Capture",
-      "watchlist": "Watchlist"
+      "watchlist": "Watchlist",
+      "answers": "Answers"
     },
     "watchlist": {
       "fetchTitle": "Remote feeds and company boards",
@@ -679,6 +680,38 @@
       "step2": "Choose the bookmark. To send only part of the page, select it first.",
       "step3": "Check what arrived, then choose Save job.",
       "fallback": "Some sites stop the two windows from talking. A button then appears on the job page; it sends your selection, or the start of the page, another way."
+    },
+    "answers": {
+      "title": "Saved answers",
+      "lead": "Answers that application forms keep asking for. You copy them from a job's Apply tab.",
+      "none": "No saved answers yet.",
+      "addTitle": "Add an answer",
+      "kind": "Kind",
+      "label": "Name",
+      "text": "Answer",
+      "add": "Add answer",
+      "keys": {
+        "salary_expectation": "Salary expectation",
+        "notice_period": "Notice period",
+        "work_authorization": "Work authorization",
+        "availability": "Availability",
+        "links": "Links",
+        "custom": "Custom"
+      },
+      "edit": "Edit",
+      "editNamed": "Edit {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
+      "deleteNamed": "Delete {name}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "added": "Added {name}.",
+      "saved": "Saved {name}.",
+      "deleted": "Deleted {name}.",
+      "moved": "Moved {name}, now {position} of {total}.",
+      "confirmTitle": "Delete {name}?",
+      "confirmBody": "This cannot be undone.",
+      "confirmYes": "Delete answer"
     }
   },
   "leads": {
