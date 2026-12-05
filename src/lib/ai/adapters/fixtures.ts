@@ -2,11 +2,11 @@ import type { FitResult } from "@/features/fit/schema";
 import type { ImportParse } from "@/features/imports/schema";
 import type { JobParse } from "@/features/jobs/schema";
 import type { TailorResult } from "@/features/resumes/schema";
+import type { CriticResult } from "@/features/reviews/schema";
 
 /**
  * Schema-valid answers per feature for the fake adapter (tests, E2E, runs without a key).
  * Typed against the real schemas, so a schema change breaks the build here first.
- * `critic` and `cover_letter` have no schema yet (phase 5), so the fake cannot serve them.
  */
 export const FAKE_FIXTURES = {
   import: {
@@ -78,4 +78,24 @@ export const FAKE_FIXTURES = {
     skills: ["TypeScript", "React"],
     omittedGaps: ["GraphQL"],
   } satisfies TailorResult,
+  critic: {
+    score: 72,
+    summary: "Clear and relevant; the results are thin.",
+    items: [
+      {
+        section: "experience",
+        targetRef: "i1.b1",
+        severity: "medium",
+        issue: "This bullet gives no result.",
+        suggestion: "Say what changed because of the work, if you can back it.",
+      },
+      {
+        section: "summary",
+        targetRef: null,
+        severity: "low",
+        issue: "The summary does not name the role you want.",
+        suggestion: "Open with the kind of role you are applying for.",
+      },
+    ],
+  } satisfies CriticResult,
 } as const;
