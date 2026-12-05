@@ -101,13 +101,11 @@ export function defineAnswerSuite(label: string, setup: () => Promise<TestDbHand
     it("refuses an empty or too long answer and a question that is not next", async () => {
       const s = await started();
       expect(code(await submit(s, 1, world.fake(), "  "))).toBe("validation");
-      expect(code(await submit(s, 1, world.fake(), "a".repeat(ANSWER_MAX_CHARS + 1)))).toBe(
-        "validation",
-      );
+      expect(code(await submit(s, 1, world.fake(), "a".repeat(3001)))).toBe("validation");
       expect(code(await submit(s, 3))).toBe("conflict");
       expect(await calls(s.ownerId)).toHaveLength(0);
       expect(await rows(s.sessionId)).toHaveLength(0);
-      must(await submit(s, 1, world.fake(), "a".repeat(ANSWER_MAX_CHARS)));
+      must(await submit(s, 1, world.fake(), "a".repeat(3000)));
     });
 
     it("keeps nothing when the call fails or names a story it was not shown", async () => {
@@ -167,7 +165,10 @@ export function defineAnswerSuite(label: string, setup: () => Promise<TestDbHand
       );
       expect(code(await submit(s, 1, client))).toBe("conflict");
       expect(await rows(s.sessionId)).toHaveLength(0);
+      const before = (await calls(s.ownerId)).length;
+      await world.rest();
       expect(code(await submit(s, 1))).toBe("conflict");
+      expect(await calls(s.ownerId)).toHaveLength(before);
     });
 
     it("says an answer is being read, and takes over a claim that died", async () => {
