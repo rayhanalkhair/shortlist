@@ -680,3 +680,25 @@ Overrides §10.2 and §12 where they differ.
 **Cron**
 - `GET /api/cron/intake` with `Authorization: Bearer <CRON_SECRET>` (at least 32 characters), daily at 01:17 UTC.
 - `FEEDS_PROVIDER=fake` serves invented postings (E2E and previews).
+
+## 16. Phase 11 as built (2026-12-05)
+
+Overrides §10.3 and §12 where they differ.
+
+**Apply kit**
+- Job tab `/jobs/[id]/apply`. Opening it only reads. It offers the newest frozen resume and cover letter as PDFs.
+- "Start applying" moves a job to `applying` from `saved` only. "I submitted it" moves `saved` or `applying` to `applied`. The app never submits an application.
+- The status control on Overview offers `applying` only while a job is `saved` or `applying`.
+- Copy buttons use the Clipboard API; if it fails the text is selected.
+- Saved answers are managed at `/settings/answers`: one per fixed kind, any number of custom ones, 50 in total.
+
+**Drafted answers**
+- `why_answers` writes both answers in one call. The AI sees the entries the last fit check found relevant (else all), the profile headline and summary, and the first 4,000 characters of the post. No contact details.
+- No idempotency key: the pending-call claim on the job stops a double run. Drafting again replaces both rows; an edited answer is replaced only after a confirm.
+- Only `why_company` and `why_role` are written or shown; the `custom` kind of `application_answers` has no screen yet.
+- Warnings are not stored; each read checks the answer against the profile and post as they are then. An answer with an error cannot be copied.
+
+**Check for the answers** (`src/lib/verify/why.ts`)
+- A sentence is about the company when it opens with the company, "You", "Your", "They", "Their" or "the ... role/team/company/post", and names no writer (first person, the profile's name, "applicant", "candidate"). A sentence naming a length of experience also has to say it is asked for, with no second clause.
+- Company sentences are backed by the post and job title only. Every other sentence is backed by the profile only: the cited sources when the AI wrote it, the whole profile for the person's edit.
+- Limits: it is pattern based. A later sentence can point back at a company figure ("That is what Ana brings"); a company claim with no figure or capitalised term is not flagged; "5 years React" without "of" in a company sentence is read as a company fact; "Acme has operated for 5 years of growth" is refused.
