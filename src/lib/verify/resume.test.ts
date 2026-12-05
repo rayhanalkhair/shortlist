@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ResumeDoc } from "./schema";
-import { numbersIn, verifyResume, type VerifyBank } from "./verify";
+import type { ResumeDoc } from "@/features/resumes/schema";
+import type { VerifyBank } from "./bank";
+import { verifyResume } from "./resume";
+import { numbersIn } from "./text";
 
 const ITEM_A = "11111111-1111-4111-8111-111111111111";
 const ITEM_B = "22222222-2222-4222-8222-222222222222";

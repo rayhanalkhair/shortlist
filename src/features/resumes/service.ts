@@ -14,7 +14,7 @@ import { fail, ok, type Result } from "@/lib/result";
 import { buildDoc, resnapshot, tailorProfile } from "./build";
 import { buildJobBlock, buildTailorInput, PROMPT_VERSION, SYSTEM_PROMPT } from "./prompt";
 import { ResumeDoc, TailorResult, type ResumeEdit } from "./schema";
-import { verifyResume } from "./verify";
+import { verifyResume } from "@/lib/verify/resume";
 
 export type VersionRow = typeof resumeVersions.$inferSelect;
 

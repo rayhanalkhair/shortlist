@@ -10,7 +10,7 @@ import { getVersion, revisionOf } from "@/features/resumes/service";
 import { CloneButton } from "@/features/resumes/ui/clone-button";
 import { DraftView } from "@/features/resumes/ui/draft-view";
 import { ResumePreview } from "@/features/resumes/ui/preview";
-import { verifyResume } from "@/features/resumes/verify";
+import { verifyResume } from "@/lib/verify/resume";
 import { getLatestReview } from "@/features/reviews/service";
 import { CriticPanel } from "@/features/reviews/ui/panel";
 import { requireOwner } from "@/lib/auth/guard";

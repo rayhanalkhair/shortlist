@@ -1,35 +1,7 @@
-import type { ResumeDoc } from "./schema";
-
 /**
- * The fabrication check (D5, spec §6.4). Deterministic, and run on creation, edit, clone and freeze.
- * `errors` mean the resume claims something the bank cannot back: it is not saved. `warnings` are
- * terms the bank never mentions: freezing needs each one acknowledged.
+ * The deterministic reading behind the fabrication check (D5, spec §6.4): figures, durations and
+ * the words that read as names or claims. Shared by resumes and cover letters.
  */
-export interface VerifyBank {
-  profile: {
-    fullName: string;
-    headline: string | null;
-    summary: string | null;
-    location: string | null;
-    email: string | null;
-    phone: string | null;
-    links: { label: string; url: string }[];
-  } | null;
-  items: {
-    id: string;
-    kind: ResumeDoc["sections"][number]["kind"];
-    isCurrent: boolean;
-    title: string;
-    org: string | null;
-    location: string | null;
-    startDate: string | null;
-    endDate: string | null;
-    tags: string[];
-    bullets: { id: string; text: string }[];
-  }[];
-  skills: { name: string }[];
-}
-
 export interface Verdict {
   errors: string[];
   warnings: string[];
@@ -165,7 +137,7 @@ function durationsIn(text: string): string[] {
 }
 
 /** Words, keeping what makes tech names: "C++", "C#", "Node.js", ".NET". */
-function words(text: string): string[] {
+export function words(text: string): string[] {
   return text
     .normalize("NFKC")
     .replace(/['’]s\b/g, "")
@@ -174,7 +146,7 @@ function words(text: string): string[] {
     .filter((w) => w !== "");
 }
 
-const KNOWN_TECH = new Set(
+export const KNOWN_TECH = new Set(
   (
     "kubernetes docker aws azure gcp terraform ansible jenkins graphql grpc kafka rabbitmq redis " +
     "postgres postgresql mysql mongodb elasticsearch snowflake spark hadoop airflow python java " +
@@ -236,17 +208,17 @@ function isVerb(word: string): boolean {
 }
 
 /** Words that claim a rank or role, and magnitudes without a figure: checked in any case. */
-const CLAIMS = new Set(
+export const CLAIMS = new Set(
   (
     "senior principal staff manager director head chief vp cto ceo founder cofounder president " +
     "supervisor hundreds thousands millions billions dozens doubled doubling tripled tripling " +
     "quadrupled halved halving tenfold"
   ).split(" "),
 );
-const LEAD_ROLE = /\blead\s+(?:engineer|developer|designer|analyst|architect)\b/i;
+export const LEAD_ROLE = /\blead\s+(?:engineer|developer|designer|analyst|architect)\b/i;
 
 /** Terms in `text` that read as names, technologies or claims. */
-function termsIn(text: string): string[] {
+function termsIn(text: string, openers: ReadonlySet<string>): string[] {
   const out: string[] = [];
   for (const sentence of text.split(/(?<=[.!?;:])\s+|\n+/)) {
     words(sentence).forEach((word, i) => {
@@ -256,7 +228,7 @@ function termsIn(text: string): string[] {
         word,
       );
       const capital = /^\p{Lu}/u.test(word);
-      const opener = i === 0 && (OPENERS.has(lower) || isVerb(lower));
+      const opener = i === 0 && (OPENERS.has(lower) || openers.has(lower) || isVerb(lower));
       const named = KNOWN_TECH.has(lower) || CLAIMS.has(lower) || marked;
       if (named || (capital && !opener && lower !== "i")) out.push(word);
     });
@@ -266,34 +238,6 @@ function termsIn(text: string): string[] {
   return out;
 }
 
-function bankVocabulary(bank: VerifyBank): Set<string> {
-  const p = bank.profile;
-  const texts = [
-    p?.fullName,
-    p?.headline,
-    p?.summary,
-    p?.location,
-    ...(p?.links ?? []).flatMap((l) => [l.label, l.url]),
-    ...bank.items.flatMap((i) => [
-      i.title,
-      i.org,
-      i.location,
-      ...i.tags,
-      ...i.bullets.map((b) => b.text),
-    ]),
-    ...bank.skills.map((s) => s.name),
-  ];
-  const vocabulary = new Set<string>();
-  for (const word of words(texts.filter(Boolean).join("\n"))) {
-    vocabulary.add(word.toLowerCase());
-  }
-  const lead = new RegExp(LEAD_ROLE, "gi");
-  for (const [phrase] of texts.filter(Boolean).join("\n").matchAll(lead)) {
-    vocabulary.add(phrase.toLowerCase().replace(/\s+/g, " "));
-  }
-  return vocabulary;
-}
-
 const known = (vocabulary: Set<string>, term: string): boolean => {
   const t = term.toLowerCase();
   // A phrase is backed only if the bank has it, word for word.
@@ -301,107 +245,51 @@ const known = (vocabulary: Set<string>, term: string): boolean => {
   return vocabulary.has(t) || vocabulary.has(`${t}s`) || vocabulary.has(t.replace(/s$/, ""));
 };
 
-/** The bank's own prose, which is what may back a claim in the summary. */
-function bankProse(bank: VerifyBank): string[] {
-  const p = bank.profile;
-  return [
-    p?.headline,
-    p?.summary,
-    ...bank.items.flatMap((i) => [i.title, i.org, ...i.bullets.map((b) => b.text)]),
-    ...bank.skills.map((s) => s.name),
-  ].filter((t): t is string => Boolean(t));
+/** Lower-cased words of the texts, plus any "lead <role>" phrase they contain. */
+export function vocabularyOf(texts: string[]): Set<string> {
+  const all = texts.join("\n");
+  const vocabulary = new Set(words(all).map((w) => w.toLowerCase()));
+  for (const [phrase] of all.matchAll(new RegExp(LEAD_ROLE, "gi"))) {
+    vocabulary.add(phrase.toLowerCase().replace(/\s+/g, " "));
+  }
+  return vocabulary;
 }
 
-const years = (bank: VerifyBank) =>
-  bank.items.flatMap((i) => [i.startDate?.slice(0, 4), i.endDate?.slice(0, 4)]).filter(Boolean);
-
-const linkList = (links: { label: string; url: string }[]) =>
-  JSON.stringify(links.map((l) => [l.label, l.url]));
-
-const HEADER_FIELDS = ["fullName", "headline", "email", "phone", "location"] as const;
-const ITEM_FIELDS = ["title", "org", "location", "startDate", "endDate", "isCurrent"] as const;
-
-/** Names, titles, employers and dates are copies of the bank: any difference is refused. */
-function checkSnapshot(doc: ResumeDoc, bank: VerifyBank, errors: string[]): void {
-  const p = bank.profile;
-  if (
-    !p ||
-    HEADER_FIELDS.some((f) => doc.header[f] !== p[f]) ||
-    linkList(doc.header.links) !== linkList(p.links)
-  ) {
-    errors.push("Your profile details changed since this was written.");
-  }
-  const items = new Map(bank.items.map((i) => [i.id, i]));
-  for (const section of doc.sections) {
-    for (const item of section.items) {
-      const source = items.get(item.sourceItemId);
-      if (!source) continue; // reported by the caller
-      if (source.kind !== section.kind || ITEM_FIELDS.some((f) => item[f] !== source[f])) {
-        errors.push(`"${item.title}" changed in your profile since this was written.`);
-      }
-    }
-  }
-}
-
-export function verifyResume(doc: ResumeDoc, bank: VerifyBank): Verdict {
+/**
+ * One check over any number of texts. A figure or duration must be in that text's own sources; a
+ * name or claim the vocabulary lacks is a warning.
+ */
+export function createCheck(vocabulary: Set<string>) {
   const errors: string[] = [];
-  const vocabulary = bankVocabulary(bank);
   const warnings = new Map<string, string>(); // lower case → first spelling
 
-  const warn = (text: string) => {
-    for (const term of termsIn(text)) {
-      if (!known(vocabulary, term)) {
-        const key = term.toLowerCase();
-        if (!warnings.has(key)) warnings.set(key, term);
-      }
-    }
-  };
-  const checkNumbers = (text: string, sources: string[], extra: string[], where: string) => {
-    const allowed = backed([...sources, ...extra]);
-    const times = new Set(sources.flatMap(durationsIn));
-    const invented = [
-      ...numbersIn(text).filter((n) => !allowed.has(n)),
-      ...durationsIn(text).filter((d) => !times.has(d)),
-    ];
-    if (invented.length > 0) {
-      errors.push(
-        `${where} has a number your profile does not back: ${[...new Set(invented)].join(", ")}.`,
-      );
-    }
+  const flag = (term: string) => {
+    const key = term.toLowerCase();
+    if (!warnings.has(key)) warnings.set(key, term);
   };
 
-  checkSnapshot(doc, bank, errors);
-  checkNumbers(doc.summary, bankProse(bank), years(bank) as string[], "The summary");
-  warn(doc.summary);
-
-  const items = new Map(bank.items.map((i) => [i.id, i]));
-  for (const section of doc.sections) {
-    for (const item of section.items) {
-      const source = items.get(item.sourceItemId);
-      if (!source) {
-        errors.push(`"${item.title}" is no longer in your profile.`);
-        continue;
+  return {
+    error: (message: string) => errors.push(message),
+    flag,
+    warn(text: string, openers: ReadonlySet<string> = new Set()) {
+      for (const term of termsIn(text, openers)) {
+        if (!known(vocabulary, term)) flag(term);
       }
-      const bullets = new Map(source.bullets.map((b) => [b.id, b.text]));
-      item.bullets.forEach((bullet, i) => {
-        const where = `Bullet ${String(i + 1)} of "${item.title}"`;
-        const texts = bullet.sourceBulletIds.map((id) => bullets.get(id));
-        if (texts.length === 0 || texts.includes(undefined)) {
-          errors.push(`${where} has no source in that entry of your profile.`);
-          return;
-        }
-        checkNumbers(bullet.text, texts as string[], [], where);
-        warn(bullet.text);
-      });
-    }
-  }
-
-  const skills = new Set(bank.skills.map((s) => s.name.trim().toLowerCase()));
-  for (const skill of doc.skills) {
-    if (!skills.has(skill.trim().toLowerCase())) {
-      errors.push(`The skill "${skill}" is not in your profile.`);
-    }
-  }
-
-  return { errors, warnings: [...warnings.values()] };
+    },
+    /** `sources` back figures and durations; `extra` backs figures only. */
+    numbers(text: string, sources: string[], extra: string[], where: string) {
+      const allowed = backed([...sources, ...extra]);
+      const times = new Set(sources.flatMap(durationsIn));
+      const invented = [
+        ...numbersIn(text).filter((n) => !allowed.has(n)),
+        ...durationsIn(text).filter((d) => !times.has(d)),
+      ];
+      if (invented.length > 0) {
+        errors.push(
+          `${where} has a number your profile does not back: ${[...new Set(invented)].join(", ")}.`,
+        );
+      }
+    },
+    verdict: (): Verdict => ({ errors, warnings: [...warnings.values()] }),
+  };
 }
