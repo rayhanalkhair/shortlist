@@ -141,7 +141,8 @@ test("a form error names the problem next to the field and stays accessible", as
 });
 
 test("skills merge case-insensitively", async ({ page }) => {
-  const input = page.getByLabel("Add skills (comma separated)");
+  // By role: while the page streams in, a hidden server copy of the field can still be in the DOM.
+  const input = page.getByRole("textbox", { name: "Add skills (comma separated)" });
   await input.fill("TypeScript, React");
   await page.getByRole("button", { name: "Add skills" }).click();
   await expect(page.getByRole("button", { name: "Remove TypeScript" })).toBeVisible();
