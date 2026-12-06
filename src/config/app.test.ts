@@ -19,6 +19,8 @@ const ALLOWED = new Set([
   join("src", "config", "app.test.ts"),
   "package.json",
   "pnpm-lock.yaml",
+  // The README is for people reading the repository, so it names the project.
+  "README.md",
 ]);
 
 function walk(dir: string, out: string[] = []): string[] {
