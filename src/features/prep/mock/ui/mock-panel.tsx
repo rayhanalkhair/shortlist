@@ -381,7 +381,11 @@ export function MockPanel({
   const over = answer.length > ANSWER_MAX_CHARS;
   /** Spoken words join what is already typed, in the box where they can be corrected. */
   const addTranscript = (text: string) => {
-    setDraft({ key, text: answer.trim() ? `${answer.trimEnd()} ${text}` : text });
+    // Read what is in the box now, not when recording began: the person may have typed since.
+    setDraft((prev) => {
+      const current = prev.key === key ? prev.text : "";
+      return { key, text: current.trim() ? `${current.trimEnd()} ${text}` : text };
+    });
     requestAnimationFrame(() => field.current?.focus());
   };
 
@@ -393,6 +397,7 @@ export function MockPanel({
         key={next.seq}
         sessionId={sessionId}
         seq={next.seq}
+        question={next.question}
         disabled={pending}
         onTranscript={addTranscript}
       />

@@ -133,6 +133,7 @@ const speak = (id: string, body: unknown) =>
   ttsRoute.POST(
     new Request(`http://localhost/api/mock/${id}/tts`, {
       method: "POST",
+      headers: { "content-type": "application/json" },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
     { params: Promise.resolve({ sessionId: id }) },
@@ -223,11 +224,19 @@ describe("audio route", () => {
     expect(calls.transcribe).toBe(0);
   });
 
-  it("accepts exactly 4 MB and refuses one byte more", async () => {
+  it("accepts what two minutes can hold, refuses a file bigger than its length allows, and one byte over 4 MB", async () => {
     asOwner();
-    const exact = new Uint8Array(AUDIO_LIMITS.maxUploadBytes);
-    exact.set(WEBM);
-    expect((await upload(sessionId, exact)).status).toBe(200);
+    const longest = AUDIO_LIMITS.maxAnswerSeconds * AUDIO_LIMITS.maxBytesPerSecond;
+    const fits = new Uint8Array(longest);
+    fits.set(WEBM);
+    expect(
+      (await upload(sessionId, fits, { "x-audio-seconds": String(AUDIO_LIMITS.maxAnswerSeconds) }))
+        .status,
+    ).toBe(200);
+    // 4 MB that claims 5 seconds is refused by the length check, not accepted.
+    const lying = new Uint8Array(AUDIO_LIMITS.maxUploadBytes);
+    lying.set(WEBM);
+    expect((await upload(sessionId, lying)).status).toBe(422);
     const over = new Uint8Array(AUDIO_LIMITS.maxUploadBytes + 1);
     over.set(WEBM);
     expect((await upload(sessionId, over)).status).toBe(413);
@@ -317,6 +326,24 @@ describe("tts route", () => {
     expect(new Uint8Array(await response.arrayBuffer()).length).toBe(silentWav().length);
     const [row] = await ttsRows();
     expect(row).toMatchObject({ status: "ok", ownerId });
+  });
+
+  it("refuses a post that is not JSON, so another site's form cannot spend the quota", async () => {
+    asOwner();
+    await clearCalls();
+    for (const type of [null, "text/plain", "application/x-www-form-urlencoded"]) {
+      const response = await ttsRoute.POST(
+        new Request(`http://localhost/api/mock/${sessionId}/tts`, {
+          method: "POST",
+          headers: type ? { "content-type": type } : {},
+          body: JSON.stringify({ seq: 1 }),
+        }),
+        { params: Promise.resolve({ sessionId }) },
+      );
+      expect(response.status, String(type)).toBe(415);
+    }
+    expect(calls.speak).toEqual([]);
+    expect(await ttsRows()).toHaveLength(0);
   });
 
   it("answers 404 for another owner's session, a question not reached yet and a non-id", async () => {

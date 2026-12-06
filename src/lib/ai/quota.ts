@@ -207,19 +207,24 @@ export async function readAudioUsage(
 ): Promise<AudioUsage> {
   const minuteStart = new Date(now.getTime() - MINUTE_MS).toISOString();
   const hourStart = new Date(now.getTime() - HOUR_MS).toISOString();
+  const dayStart = startOfUtcDay(now);
+  // Just after midnight the hour and the minute reach into yesterday, so read from the earlier of
+  // the two starts and count the day's totals only from today.
+  const from = new Date(Math.min(dayStart.getTime(), now.getTime() - HOUR_MS));
   const seconds = sql`coalesce(${aiCalls.audioSeconds}, 0)`;
+  const today = sql`${aiCalls.createdAt} >= ${dayStart.toISOString()}::timestamptz`;
   const [row] = await db
     .select({
-      daySeconds: sql<number>`coalesce(sum(${seconds}), 0)::int`,
+      daySeconds: sql<number>`coalesce(sum(case when ${today} then ${seconds} else 0 end), 0)::int`,
       hourSeconds: sql<number>`coalesce(sum(case when ${aiCalls.createdAt} > ${hourStart}::timestamptz then ${seconds} else 0 end), 0)::int`,
-      dayCalls: sql<number>`count(*)::int`,
+      dayCalls: sql<number>`(count(*) filter (where ${today}))::int`,
       minuteCalls: sql<number>`(count(*) filter (where ${aiCalls.createdAt} > ${minuteStart}::timestamptz))::int`,
     })
     .from(aiCalls)
     .where(
       and(
         eq(aiCalls.model, model),
-        gte(aiCalls.createdAt, startOfUtcDay(now)),
+        gte(aiCalls.createdAt, from),
         notInArray(aiCalls.status, [...UNCOUNTED_STATUSES]),
       ),
     );

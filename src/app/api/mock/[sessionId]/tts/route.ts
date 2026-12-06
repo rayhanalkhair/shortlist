@@ -32,6 +32,10 @@ const refuse = (status: number, code: ErrorCode, message: string) =>
 export const POST = withOwner<{ params: Promise<{ sessionId: string }> }>(
   async (req, owner, context) => {
     const { sessionId } = await context.params;
+    // Only a script of this app sends JSON: a form or text post from another site is refused.
+    if (!req.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+      return refuse(415, "validation", "Send the question number as JSON.");
+    }
     const raw = await readCapped(req.body, BODY_MAX_BYTES);
     let parsed: z.ZodSafeParseResult<z.infer<typeof Body>>;
     try {

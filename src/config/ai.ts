@@ -114,6 +114,14 @@ export const AUDIO_LIMITS = {
   maxUploadBytes: 4 * 1024 * 1024,
   /** What a person may record, and what Whisper must also report (spec �10.4). */
   maxAnswerSeconds: 120,
+  /**
+   * A recording may hold at most this many bytes per claimed second, plus a little overhead (256
+   * kbit/s: far above the 32 kbit/s the app records at). It stops a recording that claims 1 s from
+   * carrying minutes of audio. It cannot stop a low-bitrate file that claims too many seconds: only
+   * Whisper's measured length shows that, and it is recorded after the call.
+   */
+  maxBytesPerSecond: 32_000,
+  overheadBytes: 32_768,
   stt: {
     requestsPerMinute: 18,
     requestsPerDay: 1_900,

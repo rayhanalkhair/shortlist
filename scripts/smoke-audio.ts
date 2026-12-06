@@ -18,6 +18,16 @@ if (!maybeKey) {
 }
 const key: string = maybeKey;
 
+/** Only the provider's short error code is printed, never its message or body. */
+function errorCode(body: string): string {
+  try {
+    const code = (JSON.parse(body) as { error?: { code?: unknown } }).error?.code;
+    return typeof code === "string" ? code : "(no error code)";
+  } catch {
+    return "(unreadable body)";
+  }
+}
+
 function limitHeaders(res: Response): string {
   const out: string[] = [];
   res.headers.forEach((value, name) => {
@@ -40,7 +50,7 @@ async function speech(format: string): Promise<Uint8Array | null> {
   const bytes = new Uint8Array(await res.arrayBuffer());
   if (!res.ok) {
     console.log(
-      `FAIL tts ${format}: HTTP ${String(res.status)} ${new TextDecoder().decode(bytes).slice(0, 500)}`,
+      `FAIL tts ${format}: HTTP ${String(res.status)} ${errorCode(new TextDecoder().decode(bytes))}`,
     );
     console.log(`  ${limitHeaders(res)}`);
     return null;
@@ -70,7 +80,7 @@ async function transcribe(
   });
   const text = await res.text();
   if (!res.ok) {
-    console.log(`FAIL stt ${model} (${name}): HTTP ${String(res.status)} ${text.slice(0, 500)}`);
+    console.log(`FAIL stt ${model} (${name}): HTTP ${String(res.status)} ${errorCode(text)}`);
     console.log(`  ${limitHeaders(res)}`);
     return false;
   }

@@ -234,3 +234,50 @@ test("when the spoken question fails the screen says so and the question stays a
   await expectNoAxeViolations(page);
   await shot(page, "voice-tts-failed", info.project.name);
 });
+
+test("typing while recording is kept, and a second press while sending does nothing", async ({
+  page,
+}) => {
+  await startInterview(page);
+  let sent = 0;
+  await page.route("**/api/mock/*/audio", async (route) => {
+    sent += 1;
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    await route.continue();
+  });
+  await button(page, "Record answer").click();
+  await expect(button(page, "Stop recording")).toBeFocused();
+  // Notes typed in the box while the microphone is open.
+  await answerBox(page).click();
+  await page.keyboard.type("My notes.");
+  // Long enough to be a recording and not a slip of the finger.
+  await page.waitForTimeout(1000);
+  await button(page, "Stop recording").click();
+  // While the recording is on its way, pressing Record again starts nothing.
+  const again = button(page, "Record answer");
+  await again.click({ force: true });
+  await again.click({ force: true });
+  // No second recording opens while the first is still being turned into text.
+  await page.waitForTimeout(500);
+  expect(await button(page, "Stop recording").count()).toBe(0);
+  await expect(answerBox(page)).toHaveValue(new RegExp(`^My notes[.] ${HEARD}`), {
+    timeout: 15_000,
+  });
+  expect(sent).toBe(1);
+  expect(((await answerBox(page).inputValue()).match(/At my last job/g) ?? []).length).toBe(1);
+  await expect(button(page, "Stop recording")).toHaveCount(0);
+});
+
+test("hearing the question twice asks the server once", async ({ page }) => {
+  await startInterview(page);
+  await page.waitForTimeout(0);
+  const hear = button(page, "Hear the question");
+  await hear.click();
+  await expect(hear).toBeVisible({ timeout: 10_000 });
+  await hear.click();
+  await expect(hear).toBeVisible({ timeout: 10_000 });
+  const rows = await sql<{ n: string }>(
+    "select count(*)::text as n from ai_calls where feature = 'tts'",
+  );
+  expect(rows[0]?.n).toBe("1");
+});

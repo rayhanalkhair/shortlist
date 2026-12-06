@@ -4,6 +4,7 @@ import { Mic, Square, Volume2, VolumeX } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AUDIO_LIMITS } from "@/config/ai";
 import {
   AUDIO_BITS_PER_SECOND,
   canRecord,
@@ -29,6 +30,8 @@ interface Props {
   sessionId: string;
   /** The question's number in the session: the server finds its words, the browser never sends them. */
   seq: number;
+  /** Only its length is used: a question too long to speak has no Hear button. */
+  question: string;
   /** Blocks recording while the answer is being sent. */
   disabled: boolean;
   /** Gets the transcript to put in the answer box, where it can be edited. */
@@ -36,7 +39,7 @@ interface Props {
 }
 
 /** Hear the question and answer by voice. The typed answer box stays the way to send it. */
-export function VoiceAnswer({ sessionId, seq, disabled, onTranscript }: Props) {
+export function VoiceAnswer({ sessionId, seq, question, disabled, onTranscript }: Props) {
   const t = useTranslations("mock.voice");
   const [mic, setMic] = useState<Mic>("idle");
   const [listen, setListen] = useState<Listen>("idle");
@@ -54,7 +57,10 @@ export function VoiceAnswer({ sessionId, seq, disabled, onTranscript }: Props) {
   const audio = useRef<HTMLAudioElement | null>(null);
   const audioUrl = useRef<string | null>(null);
   const speaking = useRef<AbortController | null>(null);
+  /** The spoken question, kept so hearing it again costs no second call. */
+  const spoken = useRef<Blob | null>(null);
   const stopButton = useRef<HTMLButtonElement>(null);
+  const recordButton = useRef<HTMLButtonElement>(null);
   const mounted = useRef(true);
 
   const releaseMic = useCallback(() => {
@@ -89,6 +95,8 @@ export function VoiceAnswer({ sessionId, seq, disabled, onTranscript }: Props) {
   // The Stop button takes focus when recording starts, so a keyboard user can end it at once.
   useEffect(() => {
     if (mic === "recording") stopButton.current?.focus();
+    // After a refusal the keyboard user is back on the button that starts it again.
+    if (mic === "error" || mic === "denied" || mic === "unsupported") recordButton.current?.focus();
   }, [mic]);
 
   const fail = (state: Mic, message: string) => {
@@ -134,6 +142,11 @@ export function VoiceAnswer({ sessionId, seq, disabled, onTranscript }: Props) {
 
   const record = async () => {
     if (disabled || mic === "requesting" || mic === "recording") return;
+    // A recording still on its way must finish first: a second one would race it.
+    if (mic === "uploading" || mic === "transcribing") return;
+    // The question must not be heard through the microphone.
+    releaseAudio();
+    setListen("idle");
     setProblem("");
     setDone(false);
     if (!canRecord()) {
@@ -207,14 +220,17 @@ export function VoiceAnswer({ sessionId, seq, disabled, onTranscript }: Props) {
     const control = new AbortController();
     speaking.current = control;
     try {
-      const response = await fetch(`/api/mock/${sessionId}/tts`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ seq }),
-        signal: control.signal,
-      });
-      if (!response.ok) throw new Error("tts");
-      const url = URL.createObjectURL(await response.blob());
+      if (!spoken.current) {
+        const response = await fetch(`/api/mock/${sessionId}/tts`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ seq }),
+          signal: control.signal,
+        });
+        if (!response.ok) throw new Error("tts");
+        spoken.current = await response.blob();
+      }
+      const url = URL.createObjectURL(spoken.current);
       if (control.signal.aborted) {
         URL.revokeObjectURL(url);
         return;
@@ -259,19 +275,16 @@ export function VoiceAnswer({ sessionId, seq, disabled, onTranscript }: Props) {
         {t("heading")}
       </h3>
       <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="outline"
-          aria-pressed={listen === "playing"}
-          aria-busy={listen === "loading"}
-          onClick={() => void hear()}
-        >
-          {listen === "playing" ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
-          {listen === "playing"
-            ? t("stopHearing")
-            : listen === "loading"
-              ? t("loadingAudio")
-              : t("hear")}
-        </Button>
+        {question.length <= AUDIO_LIMITS.tts.maxInputChars ? (
+          <Button variant="outline" aria-busy={listen === "loading"} onClick={() => void hear()}>
+            {listen === "playing" ? <VolumeX aria-hidden /> : <Volume2 aria-hidden />}
+            {listen === "playing"
+              ? t("stopHearing")
+              : listen === "loading"
+                ? t("loadingAudio")
+                : t("hear")}
+          </Button>
+        ) : null}
         {mic === "recording" ? (
           <Button ref={stopButton} onClick={stop}>
             <Square aria-hidden />
@@ -279,6 +292,7 @@ export function VoiceAnswer({ sessionId, seq, disabled, onTranscript }: Props) {
           </Button>
         ) : (
           <Button
+            ref={recordButton}
             variant="outline"
             aria-disabled={disabled || busy}
             aria-busy={busy}

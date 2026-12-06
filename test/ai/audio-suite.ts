@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { AUDIO_LIMITS, AUDIO_MODELS } from "../../src/config/ai.ts";
 import { silentWav } from "../../src/lib/ai/adapters/fake.ts";
 import { buildClient } from "../../src/lib/ai/client.ts";
-import { reserveAudioWithQuota } from "../../src/lib/ai/quota.ts";
+import { readAudioUsage, reserveAudioWithQuota } from "../../src/lib/ai/quota.ts";
 import {
   ProviderError,
   type ProviderAdapter,
@@ -112,6 +112,62 @@ export function defineAudioSuite(label: string, setup: () => Promise<TestDbHandl
         at,
       );
       expect(stt.ok).toBe(true);
+    });
+
+    it("counts the last hour across midnight, and the day only from today", async () => {
+      await clear();
+      const now = new Date(Date.UTC(2031, 1, 2, 0, 10, 0));
+      const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000);
+      const row = (minutesAgo: number, seconds: number) => ({
+        ownerId: owner,
+        feature: "stt",
+        provider: "groq",
+        model: AUDIO_MODELS.stt,
+        promptVersion: "stt-v1",
+        estTokens: 0,
+        audioSeconds: seconds,
+        status: "ok" as const,
+        createdAt: at(minutesAgo),
+      });
+      // 20 minutes ago is 23:50 yesterday; 90 minutes ago is outside the hour; 5 minutes ago is today.
+      await handle.db.insert(aiCalls).values([row(20, 100), row(90, 1000), row(5, 10)]);
+      const usage = await readAudioUsage(handle.db, AUDIO_MODELS.stt, now);
+      expect(usage).toEqual({ daySeconds: 10, hourSeconds: 110, dayCalls: 1, minuteCalls: 0 });
+      // The minute reaches back over midnight too.
+      await handle.db.insert(aiCalls).values(row(0.5, 3));
+      expect((await readAudioUsage(handle.db, AUDIO_MODELS.stt, now)).minuteCalls).toBe(1);
+      await clear();
+    });
+
+    it("refuses a recording far larger than its claimed length, before reserving or calling", async () => {
+      await clear();
+      let called = false;
+      const client = buildClient(
+        adapterWith({
+          transcribe: () => {
+            called = true;
+            return Promise.resolve({ text: "x", seconds: 1 });
+          },
+        }),
+        handle.db,
+      );
+      const big = new Uint8Array(AUDIO_LIMITS.maxUploadBytes);
+      big.set(WEBM);
+      const result = await client.transcribe({ ...request(1), audio: big });
+      expect(result).toMatchObject({ ok: false, error: { code: "validation" } });
+      expect(called).toBe(false);
+      expect(await rows("stt")).toHaveLength(0);
+    });
+
+    it("counts the most an answer may be when Whisper reports no length", async () => {
+      await clear();
+      const client = buildClient(
+        adapterWith({ transcribe: () => Promise.resolve({ text: "I led it", seconds: null }) }),
+        handle.db,
+      );
+      expect((await client.transcribe(request(3))).ok).toBe(true);
+      const [row] = await rows("stt");
+      expect(row?.audioSeconds).toBe(AUDIO_LIMITS.maxAnswerSeconds);
     });
 
     it("transcribes: reserves the claimed seconds, then records Whisper's measure", async () => {

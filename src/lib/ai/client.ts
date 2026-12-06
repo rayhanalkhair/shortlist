@@ -55,8 +55,7 @@ export function createAiClient({
   return buildClient(createFakeAdapter(), db);
 }
 
-const unconfigured = () =>
-  Promise.resolve(fail("upstream", "AI is not set up on this server. The Groq key is missing."));
+const unconfigured = () => Promise.resolve(fail("upstream", "AI is not set up on this server."));
 
 const unconfiguredClient: FullAiClient = {
   generate: unconfigured,
@@ -203,6 +202,15 @@ export function buildClient(adapter: ProviderAdapter, db: Db): FullAiClient {
       if (!sniffed || sniffed.container !== request.container) {
         return fail("validation", "That is not a recording the app can read.");
       }
+      if (
+        request.audio.length >
+        request.clientSeconds * AUDIO_LIMITS.maxBytesPerSecond + AUDIO_LIMITS.overheadBytes
+      ) {
+        return fail(
+          "validation",
+          "That recording is larger than its length allows. Record it again.",
+        );
+      }
       if (!adapter.transcribe) return fail("upstream", VOICE_DOWN);
       const reserved = await reserveAudioWithQuota(db, {
         ownerId: request.ownerId,
@@ -236,7 +244,8 @@ export function buildClient(adapter: ProviderAdapter, db: Db): FullAiClient {
       await finishCall(db, callId, {
         status: "ok",
         latencyMs: elapsed(),
-        audioSeconds: audioSeconds(measured),
+        // With no length from Whisper the claim cannot be trusted: count the most an answer may be.
+        audioSeconds: audioSeconds(heard.seconds ?? AUDIO_LIMITS.maxAnswerSeconds),
       });
       if (measured > AUDIO_LIMITS.maxAnswerSeconds) {
         return fail("validation", "That recording is too long. Keep an answer under two minutes.");

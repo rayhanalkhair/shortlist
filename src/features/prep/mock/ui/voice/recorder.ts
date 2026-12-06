@@ -1,7 +1,7 @@
 /** What the browser's recorder needs from this app, kept apart from React so it can be tested. */
 
-/** Under the server's two-minute cap, so the length Whisper measures never passes it. */
-export const MAX_RECORD_MS = 118_000;
+/** Well under the server's two-minute cap, so the length Whisper measures never passes it. */
+export const MAX_RECORD_MS = 110_000;
 /** Opus at this rate is about 1 MB for the longest answer, far under the 4 MB upload cap. */
 export const AUDIO_BITS_PER_SECOND = 32_000;
 export const MIN_RECORD_SECONDS = 0.5;
