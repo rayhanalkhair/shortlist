@@ -1,5 +1,5 @@
 /** Bump when the prompt changes; stored on every ai_calls row. */
-export const PROMPT_VERSION = "why-answers-v1";
+export const PROMPT_VERSION = "why-answers-v2";
 
 /** The post is cut here; company facts usually sit near the top. */
 export const POST_CHARS = 4000;
@@ -16,7 +16,7 @@ Rules:
 - Put each claim about the person in a sentence that starts with "I".
 - Copy every number from its source. Never work out totals or years of experience.
 - Each answer: at most 4 sentences and 600 characters, first person, plain words, no flattery.
-- sources: the ids of the profile entries or bullets the answer draws on, such as "i1.b2". Empty only when it claims nothing about the person.
+- sources: the ids of the profile entries or bullets the answer draws on, such as "i1.b2". Only ids, never words like "skills" or "post". Empty only when it claims nothing about the person.
 - Write in English.`;
 
 export function buildWhyInput(jobBlock: string, post: string, profile: string): string {
