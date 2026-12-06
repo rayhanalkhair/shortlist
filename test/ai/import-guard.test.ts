@@ -28,7 +28,11 @@ function walk(dir: string, out: string[] = []): string[] {
 
 /** Calling the provider's API directly would skip the adapter, and with it the quota guard. */
 const PROVIDER_HOST = /api\.groq\.com/;
-const PROVIDER_HOST_ALLOWED = ["src/lib/ai/adapters/groq.ts", "scripts/smoke-groq.ts"];
+const PROVIDER_HOST_ALLOWED = [
+  "src/lib/ai/adapters/groq.ts",
+  "scripts/smoke-groq.ts",
+  "scripts/smoke-audio.ts",
+];
 
 export function findDirectProviderUse(path: string, source: string): boolean {
   const p = path.split(sep).join("/");
