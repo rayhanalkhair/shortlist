@@ -45,6 +45,10 @@ export async function createPgDb(adminUrl: string, folder = MIGRATIONS): Promise
   const url = new URL(adminUrl);
   url.pathname = `/${name}`;
   const pool = new Pool({ connectionString: url.toString() });
+  // `DROP DATABASE ... WITH (FORCE)` can reach a connection that is still closing; the server then
+  // sends "terminating connection" (57P01), which the pool re-emits. Without a listener Node treats
+  // that as an unhandled error and fails the whole run, although every test passed.
+  pool.on("error", () => undefined);
   const db = drizzleNodePg({ client: pool });
   await migrateNodePg(db, { migrationsFolder: folder });
 
