@@ -1,5 +1,5 @@
 /** Bump when the prompt changes; stored on every ai_calls row. */
-export const PROMPT_VERSION = "parse-job-v1";
+export const PROMPT_VERSION = "parse-job-v2";
 
 /**
  * Job text sent to the model, in characters (spec §5.1). Longer posts are cut for the model only;
@@ -23,7 +23,7 @@ Rules:
 - salary.currency is a three-letter ISO 4217 code such as IDR, USD or SGD. salary.min and salary.max are plain numbers ("25 juta" is 25000000).
 - language is the language the post is written in.
 - mustHaves are requirements the post requires. niceToHaves are those it prefers. skill is the single tool or ability named, or null.
-- redFlags are warning signs of a scam or a poor post: asking for money up front, moving contact to a chat app, pay that is implausible for the role, a vague role, no company name, asking for personal documents early, seniority that does not match the pay or duties. Use an empty array when there are none.
+- redFlags are warning signs of a scam or a poor post: asking for money up front, moving contact to a chat app, pay that is implausible for the role, a vague role, no company name, asking for personal documents early, seniority that does not match the pay or duties, and pressure to overwork ("we are a family", expected long hours or weekends; code "other"). Asking for money up front is always high severity. Use an empty array when there are none.
 - evidence is a short quote copied word for word from the post. Never paraphrase it.`;
 
 export function buildJobInput(text: string): string {
