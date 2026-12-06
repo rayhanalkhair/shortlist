@@ -1,0 +1,1 @@
+ALTER TABLE "mock_sessions" ADD COLUMN "finishing_at" timestamp with time zone;

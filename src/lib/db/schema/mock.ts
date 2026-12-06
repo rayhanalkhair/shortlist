@@ -62,6 +62,8 @@ export const mockSessions = pgTable(
     summary: jsonb("summary").$type<MockSummary>(),
     createdAt: ts("created_at").notNull().defaultNow(),
     finishedAt: ts("finished_at"),
+    /** Set while one request is writing the summary, so two Finish clicks make one AI call. */
+    finishingAt: ts("finishing_at"),
   },
   (t) => [
     uniqueIndex("mock_sessions_one_active")

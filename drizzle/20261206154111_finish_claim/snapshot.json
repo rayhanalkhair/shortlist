@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c58ed855-75c3-4d3e-8d77-ac96796700ea",
+  "prevIds": [
+    "fb961bbc-cf98-4e02-81f2-269d741af04d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mock_sessions",
+        "finishing_at"
+      ],
+      "writes": [
+        "s|col|public.mock_sessions.finishing_at",
+        "n|col|public.mock_sessions.finishing_at",
+        "e|col|public.mock_sessions.finishing_at"
+      ],
+      "reads": [
+        "n|tbl|public.mock_sessions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mock_sessions",
+        "name": "finishing_at",
+        "type": "timestamp with time zone",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

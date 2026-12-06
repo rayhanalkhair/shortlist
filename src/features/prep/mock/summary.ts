@@ -1,4 +1,5 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, lt, or } from "drizzle-orm";
+import { AI_PENDING_STALE_MS } from "@/config/ai";
 import type { AiClient } from "@/lib/ai/types";
 import { mockSessions, mockTurns } from "@/lib/db/schema/index";
 import type { Db } from "@/lib/db/types";
@@ -65,16 +66,53 @@ export async function finishSession(
   const turns = await answeredTurns(db, ownerId, sessionId);
   if (turns.length === 0) return fail("validation", "Answer at least one question first.");
 
-  const generated = await ai.generate({
-    feature: "mock_summary",
-    ownerId,
-    targetId: sessionId,
-    promptVersion: SUMMARY_PROMPT_VERSION,
-    system: SUMMARY_SYSTEM_PROMPT,
-    input: buildSummaryInput(turns),
-    schema: MockSummaryResult,
-  });
-  if (!generated.ok) return generated;
+  // One request writes the summary. The claim is a single conditional update, so it holds on a real
+  // server where two requests run at once. A claim older than the stale limit is taken over, so a
+  // request that died cannot block finishing for good.
+  const [claim] = await db
+    .update(mockSessions)
+    .set({ finishingAt: new Date() })
+    .where(
+      and(
+        ownedSession(ownerId, sessionId),
+        eq(mockSessions.status, "active"),
+        or(
+          isNull(mockSessions.finishingAt),
+          lt(mockSessions.finishingAt, new Date(Date.now() - AI_PENDING_STALE_MS)),
+        ),
+      ),
+    )
+    .returning({ id: mockSessions.id });
+  if (!claim) {
+    const [now] = await db.select().from(mockSessions).where(ownedSession(ownerId, sessionId));
+    if (now?.status === "finished") return ok({ id: sessionId });
+    return fail("conflict", "The summary is already being written. Wait a moment.");
+  }
+  const release = () =>
+    db
+      .update(mockSessions)
+      .set({ finishingAt: null })
+      .where(and(ownedSession(ownerId, sessionId), eq(mockSessions.status, "active")));
+
+  let generated;
+  try {
+    generated = await ai.generate({
+      feature: "mock_summary",
+      ownerId,
+      targetId: sessionId,
+      promptVersion: SUMMARY_PROMPT_VERSION,
+      system: SUMMARY_SYSTEM_PROMPT,
+      input: buildSummaryInput(turns),
+      schema: MockSummaryResult,
+    });
+  } catch (error) {
+    await release();
+    throw error;
+  }
+  if (!generated.ok) {
+    await release();
+    return generated;
+  }
   const { overall, top3Fixes, readiness } = generated.data;
 
   const summary = {
@@ -86,7 +124,7 @@ export async function finishSession(
     readiness,
   };
   // Closed only if no answer arrived that the summary did not see.
-  return db.transaction(async (tx) => {
+  const closed = await db.transaction(async (tx) => {
     const [now] = await tx
       .select({ status: mockSessions.status })
       .from(mockSessions)
@@ -106,4 +144,6 @@ export async function finishSession(
       .where(ownedSession(ownerId, sessionId));
     return ok({ id: sessionId });
   });
+  if (!closed.ok) await release();
+  return closed;
 }
