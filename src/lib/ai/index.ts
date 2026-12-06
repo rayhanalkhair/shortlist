@@ -2,15 +2,15 @@ import "server-only";
 import { getDb } from "@/lib/db";
 import { env } from "@/lib/env";
 import { createAiClient } from "./client";
-import type { AiClient } from "./types";
+import type { FullAiClient } from "./types";
 
-let cached: AiClient | undefined;
+let cached: FullAiClient | undefined;
 
 /**
  * The app's AI client: Groq when a key is set. Without a key, development and tests get the fake
  * provider; a production build gets it only with AI_PROVIDER=fake, and otherwise fails closed.
  */
-export function getAiClient(): AiClient {
+export function getAiClient(): FullAiClient {
   cached ??= createAiClient({
     db: getDb(),
     provider: env.AI_PROVIDER,

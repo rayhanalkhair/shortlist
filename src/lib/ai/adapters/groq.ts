@@ -3,6 +3,10 @@ import {
   type ProviderAdapter,
   type ProviderRequest,
   type ProviderResponse,
+  type SpeakProviderRequest,
+  type SpeakProviderResponse,
+  type TranscribeProviderRequest,
+  type TranscribeProviderResponse,
 } from "../types";
 
 export interface GroqOptions {
@@ -14,6 +18,33 @@ export interface GroqOptions {
 interface GroqCompletion {
   choices?: { message?: { content?: string | null }; finish_reason?: string }[];
   usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
+}
+
+/** Turns a refused or failed response into the adapter's errors: short codes, no body. */
+function failure(response: Response): ProviderError {
+  if (response.status === 429) {
+    const header = Number.parseInt(response.headers.get("retry-after") ?? "", 10);
+    return new ProviderError(
+      "rate_limited",
+      "http_429",
+      "The AI provider is rate limiting requests.",
+      Number.isFinite(header) && header >= 0 ? header : null,
+    );
+  }
+  return new ProviderError(
+    "upstream",
+    `http_${String(response.status)}`,
+    `The AI provider answered with an error (HTTP ${String(response.status)}).`,
+  );
+}
+
+function unreachable(error: unknown): ProviderError {
+  const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+  return new ProviderError(
+    "upstream",
+    timedOut ? "timeout" : "network",
+    timedOut ? "The AI provider took too long to answer." : "Could not reach the AI provider.",
+  );
 }
 
 /**
@@ -28,6 +59,80 @@ export function createGroqAdapter({
 }: GroqOptions): ProviderAdapter {
   return {
     name: "groq",
+    async transcribe(request: TranscribeProviderRequest): Promise<TranscribeProviderResponse> {
+      const form = new FormData();
+      form.set("model", request.model);
+      form.set("response_format", "verbose_json");
+      form.set("temperature", "0");
+      form.set(
+        "file",
+        new Blob([new Uint8Array(request.audio)], { type: request.contentType }),
+        request.fileName,
+      );
+      let response: Response;
+      try {
+        response = await fetchImpl(`${baseUrl}/openai/v1/audio/transcriptions`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${apiKey}` },
+          body: form,
+          signal: AbortSignal.timeout(request.timeoutMs),
+        });
+      } catch (error) {
+        throw unreachable(error);
+      }
+      if (!response.ok) throw failure(response);
+      let body: { text?: unknown; duration?: unknown };
+      try {
+        body = (await response.json()) as { text?: unknown; duration?: unknown };
+      } catch {
+        throw new ProviderError(
+          "upstream",
+          "bad_response",
+          "The AI provider sent an unreadable answer.",
+        );
+      }
+      if (typeof body.text !== "string") {
+        throw new ProviderError(
+          "upstream",
+          "bad_response",
+          "The AI provider sent an unreadable answer.",
+        );
+      }
+      return {
+        text: body.text,
+        seconds:
+          typeof body.duration === "number" && Number.isFinite(body.duration) && body.duration >= 0
+            ? body.duration
+            : null,
+      };
+    },
+    async speak(request: SpeakProviderRequest): Promise<SpeakProviderResponse> {
+      let response: Response;
+      try {
+        response = await fetchImpl(`${baseUrl}/openai/v1/audio/speech`, {
+          method: "POST",
+          headers: { authorization: `Bearer ${apiKey}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            model: request.model,
+            voice: request.voice,
+            input: request.text,
+            response_format: "wav",
+          }),
+          signal: AbortSignal.timeout(request.timeoutMs),
+        });
+      } catch (error) {
+        throw unreachable(error);
+      }
+      if (!response.ok) throw failure(response);
+      if (!response.body) {
+        throw new ProviderError(
+          "upstream",
+          "bad_response",
+          "The AI provider sent an unreadable answer.",
+        );
+      }
+      return { body: response.body, contentType: "audio/wav" };
+    },
     async complete(request: ProviderRequest): Promise<ProviderResponse> {
       let response: Response;
       try {

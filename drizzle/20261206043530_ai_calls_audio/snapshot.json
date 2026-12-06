@@ -1,0 +1,101 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fb961bbc-cf98-4e02-81f2-269d741af04d",
+  "prevIds": [
+    "230e50c4-a286-48e4-a968-cce51dad91d0"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ai_calls",
+        "audio_seconds"
+      ],
+      "writes": [
+        "s|col|public.ai_calls.audio_seconds",
+        "n|col|public.ai_calls.audio_seconds",
+        "e|col|public.ai_calls.audio_seconds"
+      ],
+      "reads": [
+        "n|tbl|public.ai_calls",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ai_calls"
+      ],
+      "writes": [
+        "s|ck|public.ai_calls.ai_calls_audio_seconds_check",
+        "n|ck|public.ai_calls.ai_calls_audio_seconds_check",
+        "e|ck|public.ai_calls.ai_calls_audio_seconds_check",
+        "n|con|public.ai_calls.ai_calls_audio_seconds_check"
+      ],
+      "reads": [
+        "n|tbl|public.ai_calls",
+        "n|sch|public",
+        "n|col|public.ai_calls.audio_seconds"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ai_calls"
+      ],
+      "writes": [
+        "s|ck|public.ai_calls.ai_calls_feature_check"
+      ],
+      "reads": [
+        "n|tbl|public.ai_calls",
+        "n|sch|public",
+        "n|col|public.ai_calls.feature",
+        "e|col|public.ai_calls.feature"
+      ],
+      "sqlHash": "5280ac206fdcdf91"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_calls",
+        "name": "audio_seconds",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ai_calls",
+        "name": "ai_calls_audio_seconds_check",
+        "value": "\"audio_seconds\" is null or \"audio_seconds\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"ai_calls\",\"ai_calls_feature_check\"]",
+      "set": {
+        "value": "\"feature\" in ('import', 'parse_job', 'fit', 'tailor', 'critic', 'cover_letter', 'star_draft', 'questions', 'mock_turn', 'mock_summary', 'lead_extract', 'triage', 'why_answers', 'stt', 'tts')"
+      }
+    }
+  ]
+}

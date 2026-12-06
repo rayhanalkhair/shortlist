@@ -506,6 +506,19 @@ export function defineDbSuite(label: string, setup: () => Promise<TestDbHandle>,
         }
       });
 
+      it("accepts the audio features with seconds, and refuses negative seconds", async () => {
+        const owner = await newOwner();
+        for (const feature of ["stt", "tts"]) {
+          await handle.db
+            .insert(aiCalls)
+            .values({ ...call(owner, feature, null), audioSeconds: 12 });
+        }
+        await expectDbError(
+          handle.db.insert(aiCalls).values({ ...call(owner, "stt", null), audioSeconds: -1 }),
+          /check/i,
+        );
+      });
+
       it("allows only one pending call per owner + feature + target", async () => {
         const owner = await newOwner();
         const target = crypto.randomUUID();

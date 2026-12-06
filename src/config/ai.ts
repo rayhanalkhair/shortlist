@@ -1,4 +1,4 @@
-import type { AiFeature } from "@/lib/db/schema/ai-calls";
+import type { TextAiFeature } from "@/lib/db/schema/ai-calls";
 
 /** Groq's free catalog changes; model ids live only here. */
 export const AI_MODELS = {
@@ -20,7 +20,7 @@ export interface FeatureConfig {
  * Per-feature model and budget (spec §5.1). The prompt version is not here: each feature's
  * `prompt.ts` owns `PROMPT_VERSION` and passes it with the call.
  */
-export const AI_FEATURES: Record<AiFeature, FeatureConfig> = {
+export const AI_FEATURES: Record<TextAiFeature, FeatureConfig> = {
   import: { model: AI_MODELS.large, maxOutputTokens: 2500, reasoningEffort: "low" },
   parse_job: { model: AI_MODELS.small, maxOutputTokens: 1500, reasoningEffort: "low" },
   fit: { model: AI_MODELS.small, maxOutputTokens: 1200, reasoningEffort: "low" },
@@ -84,3 +84,50 @@ export const AI_PENDING_STALE_MS = (AI_MAX_DURATION_SECONDS + 30) * 1000;
 
 /** Abort the provider call before the platform kills the function. */
 export const AI_PROVIDER_TIMEOUT_MS = (AI_MAX_DURATION_SECONDS - 10) * 1000;
+
+/** Groq's audio models. Both worked or were refused as noted in `AUDIO_LIMITS`. */
+export const AUDIO_MODELS = {
+  stt: "whisper-large-v3-turbo",
+  tts: "canopylabs/orpheus-v1-english",
+} as const;
+
+/** The voice Orpheus speaks with. Unverified: Orpheus refused every call until its terms are accepted. */
+export const TTS_VOICE = "diana";
+
+/**
+ * Audio limits (spec �10.4). Check marks say what a live call showed on 2026-12-06 (`pnpm smoke:audio`):
+ *  - VERIFIED stt: both `whisper-large-v3-turbo` and `whisper-large-v3` took a 2 s 16 kHz mono
+ *    WAV and returned `duration` in `verbose_json`; the response header `x-ratelimit-limit-requests`
+ *    was 2000 (per day: the reset time is under a minute away from the first call, the header
+ *    counts down per request).
+ *  - NOT VERIFIED, from Groq's public docs as recalled, never shown by a live call: Whisper 20
+ *    requests/min, 7,200 audio seconds/hour, 28,800 audio seconds/day, 25 MB per upload (we cap far
+ *    lower), the container list (flac mp3 mp4 mpeg mpga m4a ogg opus wav webm), Orpheus input
+ *    length per request, and Orpheus free-tier requests and tokens.
+ *  - BLOCKED tts: Groq answers HTTP 400 `model_terms_required` until the org admin accepts the
+ *    Orpheus terms in the console. Nothing about Orpheus has been seen live.
+ * Our own numbers sit a little under the documented ones, because the guard only sees calls made
+ * through this app.
+ */
+export const AUDIO_LIMITS = {
+  /** The upload cap, under Vercel's 4.5 MB request cap. */
+  maxUploadBytes: 4 * 1024 * 1024,
+  /** What a person may record, and what Whisper must also report (spec �10.4). */
+  maxAnswerSeconds: 120,
+  stt: {
+    requestsPerMinute: 18,
+    requestsPerDay: 1_900,
+    secondsPerHour: 7_000,
+    secondsPerDay: 28_000,
+  },
+  tts: {
+    requestsPerMinute: 9,
+    requestsPerDay: 90,
+    secondsPerHour: 3_000,
+    secondsPerDay: 7_000,
+    /** Longer questions are not spoken: they show as text. Unverified. */
+    maxInputChars: 200,
+    /** Speaking rate used to estimate a clip's length before it exists. */
+    charsPerSecond: 14,
+  },
+} as const;

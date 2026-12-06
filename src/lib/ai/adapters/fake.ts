@@ -4,10 +4,42 @@ import {
   type ProviderAdapter,
   type ProviderRequest,
   type ProviderResponse,
+  type SpeakProviderRequest,
+  type SpeakProviderResponse,
+  type TranscribeProviderRequest,
+  type TranscribeProviderResponse,
 } from "../types";
 import { FAKE_FIXTURES } from "./fixtures";
 
 export const FAKE_FAILURE_MARKER = "[[fake:error]]";
+
+/** What the fake transcriber hears, whatever it is given (invented). */
+export const FAKE_TRANSCRIPT =
+  "At my last job I cut the report page load time from nine seconds to two by caching the slowest query.";
+
+/** Half a second of silence as WAV: enough for a browser to play, nothing to reveal. */
+export function silentWav(): Uint8Array {
+  const rate = 8000;
+  const samples = rate / 2;
+  const out = new Uint8Array(44 + samples * 2);
+  const v = new DataView(out.buffer);
+  const tag = (o: number, s: string) => {
+    for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i));
+  };
+  tag(0, "RIFF");
+  v.setUint32(4, 36 + samples * 2, true);
+  tag(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  tag(36, "data");
+  v.setUint32(40, samples * 2, true);
+  return out;
+}
 
 /**
  * A fixture may only name what it was shown. A mock turn suggests the first listed story, if any.
@@ -45,6 +77,28 @@ export function createFakeAdapter(
 ): ProviderAdapter {
   return {
     name: "fake",
+    transcribe(request: TranscribeProviderRequest): Promise<TranscribeProviderResponse> {
+      // The marker cannot be spoken, so a forced failure is keyed on the file name.
+      if (request.fileName.includes("fake-error")) {
+        return Promise.reject(new ProviderError("upstream", "forced", "Forced by the file name."));
+      }
+      return Promise.resolve({ text: FAKE_TRANSCRIPT, seconds: 1 });
+    },
+    speak(request: SpeakProviderRequest): Promise<SpeakProviderResponse> {
+      if (request.text.includes(FAKE_FAILURE_MARKER)) {
+        return Promise.reject(new ProviderError("upstream", "forced", "Forced by the marker."));
+      }
+      const bytes = silentWav();
+      return Promise.resolve({
+        body: new ReadableStream<Uint8Array>({
+          start(controller) {
+            controller.enqueue(bytes);
+            controller.close();
+          },
+        }),
+        contentType: "audio/wav",
+      });
+    },
     complete(request: ProviderRequest): Promise<ProviderResponse> {
       // Lets a test or a local run see the failure path: put this marker in the pasted text.
       if (request.input.includes(FAKE_FAILURE_MARKER)) {

@@ -142,6 +142,7 @@ export function defineLeadSuite(label: string, setup: () => Promise<TestDbHandle
         leads: [{ link: "l1", title: "Job", company: null, location: null }],
       });
       const full: typeof client = {
+        ...client,
         generate: async (request) => {
           const result = await client.generate(request);
           await handle.db.update(aiCalls).set({ totalTokens: 3000 });

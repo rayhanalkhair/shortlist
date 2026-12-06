@@ -10,6 +10,8 @@ export interface ReserveArgs {
   model: string;
   promptVersion: string;
   estTokens: number;
+  /** Audio features only: the estimated seconds of audio. */
+  audioSeconds?: number;
 }
 
 type FinalStatus = Exclude<(typeof aiCalls.$inferSelect)["status"], "pending">;
@@ -22,6 +24,8 @@ export interface FinishArgs {
   inputTokens?: number;
   outputTokens?: number;
   totalTokens?: number;
+  /** Audio features: the measured seconds, replacing the estimate. */
+  audioSeconds?: number;
 }
 
 /**
@@ -55,6 +59,7 @@ export async function finishCall(db: Db, id: string, args: FinishArgs): Promise<
       inputTokens: args.inputTokens ?? null,
       outputTokens: args.outputTokens ?? null,
       totalTokens: args.totalTokens ?? null,
+      ...(args.audioSeconds !== undefined && { audioSeconds: args.audioSeconds }),
     })
     .where(eq(aiCalls.id, id));
 }

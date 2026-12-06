@@ -218,3 +218,103 @@ describe("groq adapter responses and errors", () => {
     expect(text).not.toContain("INPUT-SECRET");
   });
 });
+
+describe("groq audio", () => {
+  const STT = "https://api.groq.com/openai/v1/audio/transcriptions";
+  const TTS = "https://api.groq.com/openai/v1/audio/speech";
+  const webm = Uint8Array.from([0x1a, 0x45, 0xdf, 0xa3, 9, 9]);
+  const sttRequest = {
+    model: "whisper-large-v3-turbo",
+    audio: webm,
+    fileName: "answer.webm",
+    contentType: "audio/webm",
+    timeoutMs: 5000,
+  };
+
+  it("sends the recording as a file with the key, and reads text and duration", async () => {
+    let captured: { auth: string | null; form: FormData } | undefined;
+    server.use(
+      http.post(STT, async ({ request }) => {
+        captured = { auth: request.headers.get("authorization"), form: await request.formData() };
+        return HttpResponse.json({ text: "hello there", duration: 3.4 });
+      }),
+    );
+    const heard = await adapter().transcribe?.(sttRequest);
+    expect(heard).toEqual({ text: "hello there", seconds: 3.4 });
+    expect(captured?.auth).toBe(`Bearer ${KEY}`);
+    expect(captured?.form.get("model")).toBe("whisper-large-v3-turbo");
+    expect(captured?.form.get("response_format")).toBe("verbose_json");
+    const file = captured?.form.get("file");
+    expect(file).toBeInstanceOf(File);
+    expect((file as File).name).toBe("answer.webm");
+    expect((file as File).size).toBe(webm.length);
+  });
+
+  it("reports a missing duration as unknown, not zero", async () => {
+    server.use(http.post(STT, () => HttpResponse.json({ text: "hi" })));
+    expect(await adapter().transcribe?.(sttRequest)).toEqual({ text: "hi", seconds: null });
+  });
+
+  it("maps 429 with retry-after, other errors and unreadable bodies without leaking anything", async () => {
+    server.use(
+      http.post(
+        STT,
+        () =>
+          new HttpResponse("slow down " + KEY, { status: 429, headers: { "retry-after": "7" } }),
+      ),
+    );
+    await expect(adapter().transcribe?.(sttRequest)).rejects.toMatchObject({
+      kind: "rate_limited",
+      retryAfterSeconds: 7,
+    });
+    server.use(http.post(STT, () => new HttpResponse("secret body " + KEY, { status: 500 })));
+    const error = (await adapter()
+      .transcribe?.(sttRequest)
+      .catch((e: unknown) => e)) as Error;
+    expect(error).toMatchObject({ kind: "upstream", code: "http_500" });
+    expect(error.message).not.toContain(KEY);
+    expect(error.message).not.toContain("secret body");
+    server.use(http.post(STT, () => HttpResponse.json({ nothing: true })));
+    await expect(adapter().transcribe?.(sttRequest)).rejects.toMatchObject({
+      code: "bad_response",
+    });
+  });
+
+  it("asks for wav speech with the voice and text, and hands back the stream", async () => {
+    let sent: Record<string, unknown> | undefined;
+    server.use(
+      http.post(TTS, async ({ request }) => {
+        sent = (await request.json()) as Record<string, unknown>;
+        return new HttpResponse(new Uint8Array([1, 2, 3]), {
+          headers: { "content-type": "audio/wav" },
+        });
+      }),
+    );
+    const speech = await adapter().speak?.({
+      model: "canopylabs/orpheus-v1-english",
+      voice: "diana",
+      text: "Why this role?",
+      timeoutMs: 5000,
+    });
+    expect(sent).toEqual({
+      model: "canopylabs/orpheus-v1-english",
+      voice: "diana",
+      input: "Why this role?",
+      response_format: "wav",
+    });
+    expect(speech?.contentType).toBe("audio/wav");
+    const read = await new Response(speech?.body).arrayBuffer();
+    expect(new Uint8Array(read)).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  it("maps the terms-not-accepted refusal to an upstream error with a short code", async () => {
+    server.use(
+      http.post(TTS, () =>
+        HttpResponse.json({ error: { code: "model_terms_required" } }, { status: 400 }),
+      ),
+    );
+    await expect(
+      adapter().speak?.({ model: "m", voice: "diana", text: "Hi", timeoutMs: 5000 }),
+    ).rejects.toMatchObject({ kind: "upstream", code: "http_400" });
+  });
+});

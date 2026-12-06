@@ -40,9 +40,17 @@ export const AI_FEATURE_NAMES = [
   "lead_extract",
   "triage",
   "why_answers",
+  "stt",
+  "tts",
 ] as const;
 
 export type AiFeature = (typeof AI_FEATURE_NAMES)[number];
+
+/** Speech to text and text to speech: metered in seconds of audio, not tokens (spec §5, §10.4). */
+export type AudioFeature = "stt" | "tts";
+
+/** Features that go through the chat completions endpoint. */
+export type TextAiFeature = Exclude<AiFeature, AudioFeature>;
 
 const featureList = sql.raw(AI_FEATURE_NAMES.map((f) => `'${f}'`).join(", "));
 
@@ -60,6 +68,11 @@ export const aiCalls = pgTable(
     model: text("model").notNull(),
     promptVersion: text("prompt_version").notNull(),
     estTokens: integer("est_tokens").notNull(),
+    /**
+     * Seconds of audio, for `stt` and `tts` only: the estimate while pending, the measured value
+     * once finished. Null for text features.
+     */
+    audioSeconds: integer("audio_seconds"),
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
     totalTokens: integer("total_tokens"),
@@ -71,6 +84,7 @@ export const aiCalls = pgTable(
   },
   (t) => [
     check("ai_calls_feature_check", sql`${t.feature} in (${featureList})`),
+    check("ai_calls_audio_seconds_check", sql`${t.audioSeconds} is null or ${t.audioSeconds} >= 0`),
     index("ai_calls_model_created_idx").on(t.model, t.createdAt),
     // One pending call per owner + feature + target: the DB-level claim.
     uniqueIndex("ai_calls_pending_claim")

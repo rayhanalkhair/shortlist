@@ -1,0 +1,3 @@
+ALTER TABLE "ai_calls" ADD COLUMN "audio_seconds" integer;--> statement-breakpoint
+ALTER TABLE "ai_calls" ADD CONSTRAINT "ai_calls_audio_seconds_check" CHECK ("audio_seconds" is null or "audio_seconds" >= 0);--> statement-breakpoint
+ALTER TABLE "ai_calls" DROP CONSTRAINT "ai_calls_feature_check", ADD CONSTRAINT "ai_calls_feature_check" CHECK ("feature" in ('import', 'parse_job', 'fit', 'tailor', 'critic', 'cover_letter', 'star_draft', 'questions', 'mock_turn', 'mock_summary', 'lead_extract', 'triage', 'why_answers', 'stt', 'tts'));

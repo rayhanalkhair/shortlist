@@ -1,6 +1,12 @@
 import { and, eq, gte, inArray, lt, notInArray, sql } from "drizzle-orm";
-import { AI_FEATURES, AI_PENDING_STALE_MS, BACKGROUND_LIMITS, GROQ_LIMITS } from "@/config/ai";
-import { aiCalls } from "@/lib/db/schema";
+import {
+  AI_FEATURES,
+  AI_PENDING_STALE_MS,
+  AUDIO_LIMITS,
+  BACKGROUND_LIMITS,
+  GROQ_LIMITS,
+} from "@/config/ai";
+import { aiCalls, type AudioFeature, type TextAiFeature } from "@/lib/db/schema";
 import { isUniqueViolation } from "@/lib/db/errors";
 import type { Db } from "@/lib/db/types";
 import { fail, ok, type Result } from "@/lib/result";
@@ -26,7 +32,7 @@ const BACKGROUND_FEATURES = Object.entries(AI_FEATURES)
   .filter(([, config]) => config.background)
   .map(([feature]) => feature);
 
-export const priorityOf = (feature: keyof typeof AI_FEATURES): Priority =>
+export const priorityOf = (feature: TextAiFeature): Priority =>
   AI_FEATURES[feature].background ? "background" : "interactive";
 
 const DAY_MS = 86_400_000;
@@ -145,24 +151,91 @@ export async function readUsage(db: Pick<Db, "select">, model: string, now: Date
   );
 }
 
+/** What an audio model has used: seconds in the day and the hour, and calls in the day and minute. */
+export interface AudioUsage {
+  daySeconds: number;
+  hourSeconds: number;
+  dayCalls: number;
+  minuteCalls: number;
+}
+
+export type AudioQuotaReason =
+  | "audio_too_long"
+  | "audio_day_seconds"
+  | "audio_day_requests"
+  | "audio_hour_seconds"
+  | "audio_minute_requests";
+
+const HOUR_MS = 3_600_000;
+
+/** Same shape of decision as `evaluateQuota`, for the seconds and requests of an audio model. */
+export function evaluateAudioQuota(
+  feature: AudioFeature,
+  estSeconds: number,
+  usage: AudioUsage,
+  now: Date,
+): QuotaDecision {
+  const L = AUDIO_LIMITS[feature];
+  const block = (reason: AudioQuotaReason, day: boolean): QuotaDecision => ({
+    ok: false,
+    reason: reason as QuotaReason,
+    message: day
+      ? "The daily voice limit is reached. It resets at 07:00 WIB. You can type instead."
+      : "The voice limit for now is reached. Try again in a few minutes, or type instead.",
+    resetsAt: day ? nextUtcMidnight(now) : null,
+  });
+  if (estSeconds > AUDIO_LIMITS.maxAnswerSeconds) {
+    return {
+      ok: false,
+      reason: "audio_too_long" as QuotaReason,
+      message: "That recording is too long. Keep an answer under two minutes.",
+      resetsAt: null,
+    };
+  }
+  if (usage.daySeconds + estSeconds > L.secondsPerDay) return block("audio_day_seconds", true);
+  if (usage.dayCalls >= L.requestsPerDay) return block("audio_day_requests", true);
+  if (usage.hourSeconds + estSeconds > L.secondsPerHour) return block("audio_hour_seconds", false);
+  if (usage.minuteCalls >= L.requestsPerMinute) return block("audio_minute_requests", false);
+  return { ok: true };
+}
+
+/** What this audio model has used today, in the last hour and the last minute, across all owners. */
+export async function readAudioUsage(
+  db: Pick<Db, "select">,
+  model: string,
+  now: Date,
+): Promise<AudioUsage> {
+  const minuteStart = new Date(now.getTime() - MINUTE_MS).toISOString();
+  const hourStart = new Date(now.getTime() - HOUR_MS).toISOString();
+  const seconds = sql`coalesce(${aiCalls.audioSeconds}, 0)`;
+  const [row] = await db
+    .select({
+      daySeconds: sql<number>`coalesce(sum(${seconds}), 0)::int`,
+      hourSeconds: sql<number>`coalesce(sum(case when ${aiCalls.createdAt} > ${hourStart}::timestamptz then ${seconds} else 0 end), 0)::int`,
+      dayCalls: sql<number>`count(*)::int`,
+      minuteCalls: sql<number>`(count(*) filter (where ${aiCalls.createdAt} > ${minuteStart}::timestamptz))::int`,
+    })
+    .from(aiCalls)
+    .where(
+      and(
+        eq(aiCalls.model, model),
+        gte(aiCalls.createdAt, startOfUtcDay(now)),
+        notInArray(aiCalls.status, [...UNCOUNTED_STATUSES]),
+      ),
+    );
+  return row ?? { daySeconds: 0, hourSeconds: 0, dayCalls: 0, minuteCalls: 0 };
+}
+
+type Decide = (tx: Pick<Db, "select">, at: Date) => Promise<QuotaDecision>;
+
 /**
- * Check the limits and write the `pending` row in ONE transaction, serialised per model by an
- * advisory lock. That is what stops two parallel calls from both passing a nearly full window:
- * the second one waits, then sees the first one's pending row in its sums.
- *
- * Refusals are recorded as `blocked_quota` rows (visible, but not counted). A duplicate pending
- * call for the same owner, feature and target returns `conflict`. Pending rows left by dead calls
- * (older than `AI_PENDING_STALE_MS`) are closed as `abandoned` first, so they cannot block retries.
- *
- * Correctness depends on READ COMMITTED: after waiting for the lock, the usage read must see the
- * previous holder's pending row. The isolation level is therefore pinned, not left to defaults.
- * The clock is read after the lock is held, so waiting for it never ages a row out of its window.
- * `now` is only for tests.
+ * Lock, reap, decide, write: the one transaction every reservation runs (see `reserveWithQuota`).
  */
-export async function reserveWithQuota(
+async function reserveGuarded(
   db: Db,
   args: ReserveArgs,
-  now?: Date,
+  now: Date | undefined,
+  decide: Decide,
 ): Promise<Result<{ id: string }>> {
   try {
     return await db.transaction(
@@ -181,12 +254,7 @@ export async function reserveWithQuota(
               lt(aiCalls.createdAt, new Date(at.getTime() - AI_PENDING_STALE_MS)),
             ),
           );
-        const decision = evaluateQuota(
-          args.estTokens,
-          await readUsage(tx, args.model, at),
-          at,
-          priorityOf(args.feature),
-        );
+        const decision = await decide(tx, at);
         if (!decision.ok) {
           await tx.insert(aiCalls).values({
             ...args,
@@ -206,4 +274,49 @@ export async function reserveWithQuota(
     }
     throw error;
   }
+}
+
+/**
+ * Check the limits and write the `pending` row in ONE transaction, serialised per model by an
+ * advisory lock. That is what stops two parallel calls from both passing a nearly full window:
+ * the second one waits, then sees the first one's pending row in its sums.
+ *
+ * Refusals are recorded as `blocked_quota` rows (visible, but not counted). A duplicate pending
+ * call for the same owner, feature and target returns `conflict`. Pending rows left by dead calls
+ * (older than `AI_PENDING_STALE_MS`) are closed as `abandoned` first, so they cannot block retries.
+ *
+ * Correctness depends on READ COMMITTED: after waiting for the lock, the usage read must see the
+ * previous holder's pending row. The isolation level is therefore pinned, not left to defaults.
+ * The clock is read after the lock is held, so waiting for it never ages a row out of its window.
+ * `now` is only for tests.
+ */
+export function reserveWithQuota(
+  db: Db,
+  args: ReserveArgs & { feature: TextAiFeature },
+  now?: Date,
+): Promise<Result<{ id: string }>> {
+  return reserveGuarded(db, args, now, async (tx, at) =>
+    evaluateQuota(
+      args.estTokens,
+      await readUsage(tx, args.model, at),
+      at,
+      priorityOf(args.feature),
+    ),
+  );
+}
+
+/** The same guard for speech to text and text to speech, counted in seconds of audio. */
+export function reserveAudioWithQuota(
+  db: Db,
+  args: ReserveArgs & { feature: AudioFeature; audioSeconds: number },
+  now?: Date,
+): Promise<Result<{ id: string }>> {
+  return reserveGuarded(db, args, now, async (tx, at) =>
+    evaluateAudioQuota(
+      args.feature,
+      args.audioSeconds,
+      await readAudioUsage(tx, args.model, at),
+      at,
+    ),
+  );
 }
