@@ -663,6 +663,32 @@
       "saved": "Saved as a draft.",
       "link": "Open the STAR bank"
     },
+    "voice": {
+      "heading": "Voice",
+      "hear": "Hear the question",
+      "stopHearing": "Stop the audio",
+      "loadingAudio": "Loading audio…",
+      "hearFailed": "The audio is not available right now. Read the question above.",
+      "record": "Record answer",
+      "again": "Record again",
+      "stop": "Stop recording",
+      "note": "Up to 2 minutes. The recording is turned into text and is not saved. The text goes into your answer box, where you can change it.",
+      "state": {
+        "requesting": "Waiting for the microphone. Allow it in the browser prompt.",
+        "recording": "Recording. Press Stop recording when you are done.",
+        "uploading": "Sending the recording…",
+        "transcribing": "Turning your voice into text…",
+        "done": "Your words are in the answer box. Read them, fix any mistakes, then get feedback."
+      },
+      "denied": "The microphone is blocked for this site. Allow it in your browser's site settings, usually the icon next to the address, then press Record again. You can also type your answer.",
+      "unsupported": "This browser cannot record audio. Type your answer instead.",
+      "error": {
+        "generic": "The recording could not be turned into text. Try again, or type your answer.",
+        "network": "The recording did not reach the server. Check the connection and try again, or type your answer.",
+        "missing": "No microphone was found. Connect one and try again, or type your answer.",
+        "short": "That recording was too short. Press Record answer and speak for a moment."
+      }
+    },
     "unsent": "Your answer was not sent. Copy it if you still need it.",
     "sendFirst": "Send or clear your answer before finishing.",
     "abandonTitle": "Abandon this interview?",

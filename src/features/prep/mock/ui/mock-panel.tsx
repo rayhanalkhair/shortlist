@@ -26,6 +26,7 @@ import { ANSWER_MAX_CHARS } from "../schema";
 import { FeedbackCard } from "./feedback-card";
 import { SaveAsStory } from "./save-as-story";
 import { Summary } from "./summary";
+import { VoiceAnswer } from "./voice/voice-answer";
 import type { SessionView } from "./view";
 
 type Doing = "start" | "abandon" | "answer" | "finish";
@@ -378,11 +379,23 @@ export function MockPanel({
     );
   };
   const over = answer.length > ANSWER_MAX_CHARS;
+  /** Spoken words join what is already typed, in the box where they can be corrected. */
+  const addTranscript = (text: string) => {
+    setDraft({ key, text: answer.trim() ? `${answer.trimEnd()} ${text}` : text });
+    requestAnimationFrame(() => field.current?.focus());
+  };
 
   return (
     <div className="flex flex-col gap-4">
       {progress(next.number)}
       {question(next.question, t(`kind.${next.kind}`), next.isFollowUp)}
+      <VoiceAnswer
+        key={next.seq}
+        sessionId={sessionId}
+        seq={next.seq}
+        disabled={pending}
+        onTranscript={addTranscript}
+      />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="answer" className="text-sm font-medium">
           {t("answer")}
