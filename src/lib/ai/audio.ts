@@ -39,3 +39,34 @@ export function parseSeconds(value: unknown): number | null {
 
 /** Text with no letter or digit in it (Whisper hears silence as a dot) is not an answer. */
 export const hasSpeech = (text: string) => /[\p{L}\p{N}]/u.test(text);
+
+/**
+ * Reads a request body into memory, refusing it the moment it passes `max` bytes, so a body that
+ * lies about (or hides) its length never fills memory. Returns null when it is too big.
+ */
+export async function readCapped(
+  body: ReadableStream<Uint8Array> | null,
+  max: number,
+): Promise<Uint8Array | null> {
+  if (!body) return new Uint8Array();
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
+}

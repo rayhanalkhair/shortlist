@@ -367,3 +367,30 @@ describe("the public reviewer page", () => {
     }
   });
 });
+
+describe("voice routes (phase 12)", () => {
+  const VOICE = [
+    "src/app/api/mock/[sessionId]/audio/route.ts",
+    "src/app/api/mock/[sessionId]/tts/route.ts",
+  ];
+
+  it("exist, are owner-only and are not on the public allowlist", () => {
+    for (const path of VOICE) {
+      const file = files.find((f) => f.path === path);
+      expect(file, path).toBeDefined();
+      expect(checkRouteSource(path, file?.source ?? "")).toEqual([]);
+      expect(file?.source, path).toMatch(/export const POST = withOwner</);
+      expect(Object.keys(PUBLIC_ROUTES), path).not.toContain(routePathOf(path));
+    }
+  });
+
+  it("are caught if the owner wrapper is removed", () => {
+    for (const path of VOICE) {
+      const source = (files.find((f) => f.path === path)?.source ?? "").replace(
+        /export const POST = withOwner</,
+        "export const POST = <",
+      );
+      expect(checkRouteSource(path, source), path).toHaveLength(1);
+    }
+  });
+});

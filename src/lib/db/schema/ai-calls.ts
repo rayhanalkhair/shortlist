@@ -46,7 +46,7 @@ export const AI_FEATURE_NAMES = [
 
 export type AiFeature = (typeof AI_FEATURE_NAMES)[number];
 
-/** Speech to text and text to speech: metered in seconds of audio, not tokens (spec §5, §10.4). */
+/** Speech to text and text to speech: metered in seconds of audio, not tokens (spec ï¿½5, ï¿½10.4). */
 export type AudioFeature = "stt" | "tts";
 
 /** Features that go through the chat completions endpoint. */
