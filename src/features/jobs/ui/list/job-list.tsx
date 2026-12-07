@@ -4,6 +4,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { JobPage } from "../../service";
 import { JOB_PAGE_SIZE, JOB_STATUSES, type JobStatus } from "../../status";
+import { modeUnlessInLocation } from "../place";
 import { Pill, QUALITY_TONE, STATUS_TONE } from "../pill";
 import { ScoreBadge } from "../score-badge";
 
@@ -79,7 +80,7 @@ export async function JobList({ data, status }: { data: JobPage; status: JobStat
                     {[
                       job.company,
                       job.location,
-                      job.workMode === "unknown" ? null : t(`mode.${job.workMode}`),
+                      modeUnlessInLocation(job.location, job.workMode, (mode) => t(`mode.${mode}`)),
                     ]
                       .filter(Boolean)
                       .join(" · ")}

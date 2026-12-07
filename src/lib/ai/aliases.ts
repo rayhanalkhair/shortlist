@@ -49,6 +49,16 @@ export function buildAliases(items: AliasSource[]) {
 
 export type Aliases = ReturnType<typeof buildAliases>;
 
+/**
+ * Like resolveAliases, but for free-form citations. Text that is not shaped like an alias (a label
+ * such as "skills" or "post") is dropped; an alias-shaped id that does not exist is still a
+ * fabrication and fails.
+ */
+export function resolveCitations(aliases: Aliases, list: string[]): Result<AliasTarget[]> {
+  const shaped = list.map((s) => s.trim()).filter((s) => ALIAS.test(s));
+  return resolveAliases(aliases, shaped);
+}
+
 /** Resolves every alias or fails naming the unknown ones (code `schema`). */
 export function resolveAliases(aliases: Aliases, list: string[]): Result<AliasTarget[]> {
   const resolved: AliasTarget[] = [];

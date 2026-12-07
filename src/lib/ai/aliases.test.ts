@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildAliases, resolveAliases } from "./aliases";
+import { buildAliases, resolveAliases, resolveCitations } from "./aliases";
 
 const items = [
   { id: "item-a", bullets: [{ id: "bullet-a1" }, { id: "bullet-a2" }] },
@@ -86,5 +86,21 @@ describe("resolveAliases", () => {
 
   it("accepts an empty list", () => {
     expect(resolveAliases(aliases, [])).toEqual({ ok: true, data: [] });
+  });
+});
+
+describe("resolveCitations", () => {
+  const aliases = buildAliases(items);
+
+  it("drops labels that are not shaped like an alias", () => {
+    expect(resolveCitations(aliases, ["Skills", "post", " i2 "])).toEqual({
+      ok: true,
+      data: [{ kind: "item", itemId: "item-b" }],
+    });
+  });
+
+  it("still refuses an alias-shaped id that does not exist", () => {
+    const result = resolveCitations(aliases, ["skills", "i99"]);
+    expect(result).toMatchObject({ ok: false, error: { code: "schema" } });
   });
 });

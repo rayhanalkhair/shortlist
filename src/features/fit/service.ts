@@ -2,7 +2,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { AI_FEATURES, GROQ_LIMITS } from "@/config/ai";
 import { getBank } from "@/features/profile/service";
 import { getJob } from "@/features/jobs/service";
-import { resolveAliases, type AliasTarget } from "@/lib/ai/aliases";
+import { resolveCitations, type AliasTarget } from "@/lib/ai/aliases";
 import { CHARS_PER_TOKEN } from "@/lib/ai/estimate";
 import { toGroqSchema } from "@/lib/ai/json-schema";
 import type { AiClient } from "@/lib/ai/types";
@@ -71,7 +71,7 @@ export async function assessFit(
   for (const r of answer.requirements.slice(0, 40)) {
     // A listed skill is cited by name (spec §5); everything else must be an alias that was shown.
     const named = r.evidence.flatMap((e) => skillByKey.get(e.trim().toLowerCase()) ?? []);
-    const evidence = resolveAliases(
+    const evidence = resolveCitations(
       profile.aliases,
       r.evidence.filter((e) => !skillByKey.has(e.trim().toLowerCase())),
     );
@@ -86,7 +86,7 @@ export async function assessFit(
       note: r.note ? clip(r.note, 300) || null : null,
     });
   }
-  const relevant = resolveAliases(profile.aliases, answer.relevantItems);
+  const relevant = resolveCitations(profile.aliases, answer.relevantItems);
   if (!relevant.ok) return fail("schema", unknown);
 
   const [row] = await db

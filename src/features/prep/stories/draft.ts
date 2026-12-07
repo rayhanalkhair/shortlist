@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { AI_FEATURES, GROQ_LIMITS } from "@/config/ai";
 import { hashTarget } from "@/features/jobs/clean";
 import { getBank } from "@/features/profile/service";
-import { resolveAliases } from "@/lib/ai/aliases";
+import { resolveCitations } from "@/lib/ai/aliases";
 import { CHARS_PER_TOKEN } from "@/lib/ai/estimate";
 import { toGroqSchema } from "@/lib/ai/json-schema";
 import type { AiClient } from "@/lib/ai/types";
@@ -62,7 +62,7 @@ export async function draftStory(
   if (!generated.ok) return generated;
   const answer = generated.data;
 
-  if (!resolveAliases(entries.aliases, answer.sources).ok) {
+  if (!resolveCitations(entries.aliases, answer.sources).ok) {
     return fail("schema", "The AI referred to profile entries that do not exist. Try again.");
   }
   const story = {

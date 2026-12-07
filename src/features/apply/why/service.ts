@@ -6,6 +6,7 @@ import { getJob, type JobRow } from "@/features/jobs/service";
 import { getBank, type Bank } from "@/features/profile/service";
 import { buildJobBlock } from "@/features/resumes/prompt";
 import { CHARS_PER_TOKEN } from "@/lib/ai/estimate";
+import { resolveCitations } from "@/lib/ai/aliases";
 import { toGroqSchema } from "@/lib/ai/json-schema";
 import type { AiClient } from "@/lib/ai/types";
 import { applicationAnswers } from "@/lib/db/schema/index";
@@ -119,13 +120,11 @@ export async function writeWhyAnswers(
     ["why_company", generated.data.whyCompany],
     ["why_role", generated.data.whyRole],
   ] as const) {
-    const ids: string[] = [];
-    for (const alias of answer.sources) {
-      const target = profile.aliases.resolve(alias.trim());
-      if (!target)
-        return fail("schema", "The AI referred to entries that do not exist. Try again.");
-      ids.push(target.kind === "item" ? target.itemId : target.bulletId);
+    const cited = resolveCitations(profile.aliases, answer.sources);
+    if (!cited.ok) {
+      return fail("schema", "The AI referred to entries that do not exist. Try again.");
     }
+    const ids = cited.data.map((t) => (t.kind === "item" ? t.itemId : t.bulletId));
     const text = answer.text.replace(/\s+/g, " ").trim();
     if (!text) return fail("schema", "The AI left an answer empty. Try again.");
     if (text.length > WHY_MAX_CHARS) {

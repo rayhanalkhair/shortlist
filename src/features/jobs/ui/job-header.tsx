@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
 import type { JobRow } from "../service";
 import { Pill, QUALITY_TONE } from "./pill";
+import { modeUnlessInLocation } from "./place";
 import { ScoreBadge } from "./score-badge";
 
 /** The top of a job: where you came from and what it is. The tabs are passed in. */
@@ -19,7 +20,7 @@ export async function JobHeader({
   const line = [
     job.company,
     job.location,
-    job.workMode === "unknown" ? null : t(`mode.${job.workMode}`),
+    modeUnlessInLocation(job.location, job.workMode, (mode) => t(`mode.${mode}`)),
     job.employmentType,
     job.seniority,
   ]

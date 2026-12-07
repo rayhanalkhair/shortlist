@@ -238,7 +238,7 @@
     "isNew": "{name}, new",
     "saved": "{name}, already saved",
     "ready": "Ready to apply",
-    "summaryCount": "{entries, plural, one {# entry} other {# entries}} and {skills, plural, one {# skill} other {# skills}}.",
+    "summaryCount": "{entries, plural, =1 {# entry} other {# entries}} and {skills, plural, =1 {# skill} other {# skills}}.",
     "apply": "Apply import",
     "applying": "Applying",
     "discard": "Discard",
@@ -253,7 +253,7 @@
   },
   "jobs": {
     "title": "Jobs",
-    "count": "{count, plural, =0 {No jobs yet} one {# job tracked} other {# jobs tracked}}",
+    "count": "{count, plural, =0 {No jobs yet} =1 {# job tracked} other {# jobs tracked}}",
     "paste": "Paste a job",
     "all": "All",
     "filter": "Filter by status",
@@ -386,7 +386,7 @@
       "profile": "Open your profile"
     },
     "skill": "your skill {name}",
-    "unchecked": "{count, plural, one {# requirement was} other {# requirements were}} not checked because the list is long."
+    "unchecked": "{count, plural, =1 {# requirement was} other {# requirements were}} not checked because the list is long."
   },
   "critic": {
     "title": "AI critic",
@@ -599,7 +599,7 @@
     },
     "resume": {
       "title": "You have an interview in progress.",
-      "text": "{count, plural, =0 {No answers yet.} one {# answer so far.} other {# answers so far.}} Resume it, or abandon it and start a new one.",
+      "text": "{count, plural, =0 {No answers yet.} =1 {# answer so far.} other {# answers so far.}} Resume it, or abandon it and start a new one.",
       "go": "Resume",
       "abandon": "Abandon"
     },

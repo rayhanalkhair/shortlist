@@ -119,7 +119,7 @@ export function defineFitSuite(label: string, setup: () => Promise<TestDbHandle>
       for (const over of [
         { requirements: [{ ...requirement, evidence: ["i9"] }] },
         { requirements: [{ ...requirement, evidence: ["i1.b7"] }] },
-        { relevantItems: ["React"] },
+        { relevantItems: ["i9"] },
       ]) {
         const res = await assessFit(handle.db, scripted(answer(over)).client, owner, jobId);
         expect(code(res)).toBe("schema");
@@ -127,13 +127,17 @@ export function defineFitSuite(label: string, setup: () => Promise<TestDbHandle>
       expect(await getLatestFit(handle.db, owner, jobId)).toBeNull();
     });
 
-    it("accepts a listed skill cited by name, and no other name", async () => {
+    it("accepts a listed skill cited by name, and keeps no other name as evidence", async () => {
       const { owner, jobId } = await ready();
       must(await addSkills(handle.db, owner, [{ name: "React" }]));
       const requirement = { text: "React", kind: "must", status: "met", note: null };
       const cite = (name: string) =>
         scripted(answer({ requirements: [{ ...requirement, evidence: [name] }] })).client;
-      expect(code(await assessFit(handle.db, cite("Kubernetes"), owner, jobId))).toBe("schema");
+      // A label the model made up ("Kubernetes", "Skills") is dropped, never stored as evidence.
+      must(await assessFit(handle.db, cite("Kubernetes"), owner, jobId));
+      expect((await getLatestFit(handle.db, owner, jobId))?.fit.requirements[0]?.evidence).toEqual(
+        [],
+      );
       must(await assessFit(handle.db, cite(" react "), owner, jobId));
       const latest = await getLatestFit(handle.db, owner, jobId);
       expect(latest?.fit.requirements[0]?.evidence).toEqual(["skill:React"]);

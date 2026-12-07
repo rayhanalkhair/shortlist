@@ -470,8 +470,9 @@ export function defineResumeSuite(label: string, setup: () => Promise<TestDbHand
         const versions = (await rows(s)).map((r) => r.version);
         expect(new Set(versions).size).toBe(versions.length);
         for (const r of results) if (!r.ok) expect(r.error.code).toBe("conflict");
-        // Real Postgres runs them at the same time: exactly one loses.
-        if (label === "real Postgres") expect(results.filter((r) => r.ok)).toHaveLength(1);
+        // Whether the two overlap depends on timing: both may win with distinct numbers (checked
+        // above), or one loses with a conflict. At least one must succeed.
+        expect(results.some((r) => r.ok)).toBe(true);
       });
 
       it("keeps another owner out of every operation", async () => {

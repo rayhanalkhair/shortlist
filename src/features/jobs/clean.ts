@@ -27,7 +27,8 @@ export function keepQuotedFlags(flags: JobParse["redFlags"], post: string): RedF
   return flags
     .map((flag) => ({
       code: flag.code,
-      severity: flag.severity,
+      // Asking a candidate to pay before hiring is a scam signal whatever the model said.
+      severity: flag.code === "upfront_fee" ? ("high" as const) : flag.severity,
       evidence: normaliseSpace(flag.evidence.replace(/^["'“”\s]+|["'“”\s]+$/g, "")),
     }))
     .filter((flag) => {
